@@ -113,6 +113,20 @@
         <span id="assumption-label">Fasad dan proporsi mengacu pada foto dokumentasi PDIKM</span>
       </div>
 
+      <details class="environment-panel">
+        <summary><span id="environment-title">Cahaya &amp; skala</span> <output id="solar-time">10:00</output></summary>
+        <div class="environment-options">
+          <label for="solar-hour"><span id="solar-hour-label">Waktu (00–24 jam)</span></label>
+          <input id="solar-hour" type="range" min="0" max="24" step="0.05" value="10" aria-describedby="solar-time" />
+          <div class="solar-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          <button id="solar-cycle" type="button" aria-pressed="false">Siklus matahari–bulan</button>
+          <button id="interior-lamps" type="button" aria-pressed="true">Lampu ruangan</button>
+          <button id="texture-hd" type="button" aria-pressed="true">Tekstur HD (AI) / foto</button>
+          <small id="texture-status">Rekonstruksi HD berbantuan AI · belum validasi motif</small>
+          <button id="human-scale" type="button" aria-pressed="false">Acuan manusia 175 cm</button>
+          <small>Siklus demonstrasi 4 menit. Ukuran model ±22,4 × 8 m; belum denah ukur. Mata pengunjung 164 cm.</small>
+        </div>
+      </details>
       <div class="toolbar">
         <div class="tool-group">
           <button id="day-night" aria-pressed="false" type="button">
@@ -197,7 +211,9 @@
     <h2 id="ref-title">Rujukan Visual Rumah Gadang PDIKM</h2>
     <p id="ref-intro">Seluruh geometri mengacu pada satu bangunan fisik yang sama: Rumah Gadang Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau (PDIKM) di Kelurahan Silaing Bawah, Padang Panjang.</p>
     <div id="reference-gallery"></div>
+    <p>Mode tekstur HD menggunakan rekonstruksi berbantuan AI dari foto rujukan. Bukan foto asli, bukan reproduksi motif yang telah divalidasi ahli. Mode foto tersedia pada panel Cahaya &amp; skala.</p>
     <p id="ref-disclosure" class="reference-disclosure">Siluet atap gonjong, fasad depan, ukiran serambi, dan ruang pamer dalam mengacu langsung pada keenam foto di atas. Ukuran metrik presisi, fasad belakang, serta mekanisme ayun engsel pintu merupakan pendekatan prosedural.</p>
+    <p>Dokumentasi tambahan: <a href="https://commons.wikimedia.org/wiki/File:PDIKM_Padang_Panjang.jpg" target="_blank" rel="noopener">PDIKM 4608 × 3456 — Adhmi, CC BY-SA 4.0</a>.</p>
     <a id="ref-link" href="./references/sources.md" target="_blank" rel="noopener">Lihat dokumen atribusi dan lisensi lengkap (sources.md) ↗</a>
   </dialog>
 

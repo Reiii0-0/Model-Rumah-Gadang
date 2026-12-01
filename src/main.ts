@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DoorState } from './doors';
+import { ornamentSourceStatus, setHDTexture } from './model/ornament';
 import { buildHouse } from './model/house';
 import type { ModelPhase } from './model/house';
+import { createDaylight } from './scene/daylight';
+import { createHumanScale } from './scene/humanScale';
+import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
 import { SITE } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
@@ -56,33 +60,12 @@ controls.touches.ONE = THREE.TOUCH.ROTATE;
 controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
 controls.autoRotateSpeed = 1.0;
 
-const hemi = new THREE.HemisphereLight('#fcf1dc', '#777b63', 2.1);
-scene.add(hemi);
-const ambient = new THREE.AmbientLight('#d9e2df', 0.35);
-scene.add(ambient);
-
-const sun = new THREE.DirectionalLight('#fff0d0', 3.2);
-sun.position.set(-18, 26, 22);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, {
-  left: -25,
-  right: 25,
-  top: 23,
-  bottom: -22,
-  near: 1,
-  far: 90,
-});
-sun.shadow.normalBias = 0.035;
-sun.shadow.bias = -0.0002;
-sun.shadow.radius = 3;
-scene.add(sun);
-sun.target.position.set(0, 3, 0);
-scene.add(sun.target);
-
-const doorwayLight = new THREE.PointLight('#ffb66d', 0, 18, 1.5);
-doorwayLight.position.set(0, 4.1, 5.9);
-scene.add(doorwayLight);
+const daylight = createDaylight(scene);
+const {sun,hemi} = daylight;
+const humanScale = createHumanScale();scene.add(humanScale);
+let lampsEnabled=true;
+let lightPresetTarget: number | null = 10;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const phase = (params.get('phase') || 'interaction') as ModelPhase;
 const house = buildHouse(phase);
@@ -157,7 +140,7 @@ const walk = new WalkMode({
   house,
   door,
   hud: el('walk-hud'),
-  text: () => ({ doorBlocked: uiText[lang].walkDoorBlocked }),
+  text: () => ({ doorBlocked: uiText[lang].walkDoorBlocked, doorOpen: uiText[lang].walkDoorOpen, doorClose: uiText[lang].walkDoorClose, doorApproach: uiText[lang].walkDoorApproach }),
   toggleDoor: () => toggleDoor(),
   selectFromObject: (obj) => selectFromObject(obj),
   acceptKey: isAppShortcut,
@@ -291,6 +274,11 @@ function setLanguage(nextLang: Lang) {
   const t = uiText[lang];
   document.documentElement.lang = lang === 'min' ? 'min' : 'id';
   const isMin = lang === 'min';
+  el('environment-title').textContent=isMin?'Cahayo & skala':'Cahaya & skala';
+  el('solar-hour-label').textContent=isMin?'Waktu (00–24 jam)':'Waktu (00–24 jam)';
+  el('solar-cycle').textContent=isMin?'Siklus matohari–bulan':'Siklus matahari–bulan';
+  el('interior-lamps').textContent=isMin?'Lampu ruangan':'Lampu ruangan';
+  el('human-scale').textContent=isMin?'Acuan urang 175 cm':'Acuan manusia 175 cm';
   el('lang-toggle').setAttribute('aria-pressed', String(isMin));
   el('lang-pill-id').classList.toggle('active', !isMin);
   el('lang-pill-min').classList.toggle('active', isMin);
@@ -419,10 +407,19 @@ function setView(view: View) {
 function resize() {
   const width = viewport.clientWidth;
   const height = viewport.clientHeight;
-  camera.aspect = width / height;
+  if(width<=0 || height<=0)return;
+  const nextAspect=width/height;
+  // Preserve horizontal framing when the viewport narrows, without resetting the orbit.
+  if(!walk.active && activeView!=='interior') {
+    const offset=camera.position.clone().sub(controls.target);
+    const length=offset.length();
+    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35,95)/length));
+  }
+  camera.aspect = nextAspect;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
   camera.updateMatrixWorld();
+  renderer.render(scene,camera);
 }
 
 function selectPart(id: PartId | null) {
@@ -576,7 +573,10 @@ function toggleDoor(): string | null {
 }
 
 function toggleNight() {
+  daylight.setRunning(false);
+  el('solar-cycle').setAttribute('aria-pressed','false');
   night = !night;
+  lightPresetTarget=night?22:10;
   document.body.classList.toggle('night', night);
   el('day-night').setAttribute('aria-pressed', String(night));
   el('light-label').textContent = night ? uiText[lang].nightLabel : uiText[lang].dayLabel;
@@ -611,6 +611,23 @@ document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) =>
 el('lang-toggle').addEventListener('click', toggleLanguage);
 el('reset-camera').addEventListener('click', () => setView('perspective'));
 el('day-night').addEventListener('click', toggleNight);
+el<HTMLInputElement>('solar-hour').addEventListener('input',(event)=>{
+  daylight.setRunning(false);lightPresetTarget=null;
+  daylight.setHour(Number((event.target as HTMLInputElement).value));
+  el('solar-cycle').setAttribute('aria-pressed','false');
+});
+el('solar-cycle').addEventListener('click',()=>{
+  const running=!daylight.snapshot().running;daylight.setRunning(running);lightPresetTarget=null;
+  el('solar-cycle').setAttribute('aria-pressed',String(running));
+});
+reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){daylight.setRunning(false);el('solar-cycle').setAttribute('aria-pressed','false');}});
+el('texture-hd').addEventListener('click',()=>{
+  const enabled=!ornamentSourceStatus.hdEnabled;setHDTexture(enabled);
+  el('texture-hd').setAttribute('aria-pressed',String(enabled));
+  el('texture-status').textContent=enabled?'Rekonstruksi HD berbantuan AI · belum validasi motif':'Cuplikan foto PDIKM · detail dibatasi resolusi asli';
+});
+el('interior-lamps').addEventListener('click',()=>{lampsEnabled=!lampsEnabled;el('interior-lamps').setAttribute('aria-pressed',String(lampsEnabled));});
+el('human-scale').addEventListener('click',()=>{humanScale.visible=!humanScale.visible;el('human-scale').setAttribute('aria-pressed',String(humanScale.visible));});
 el('door-button').addEventListener('click', () => {
   const refused = toggleDoor();
   if (refused) walk.showMessage(refused);
@@ -685,10 +702,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-const dayBg = new THREE.Color('#e8e2d5');
-const nightBg = new THREE.Color('#141f26');
-const daySun = new THREE.Color('#fff0d0');
-const nightSun = new THREE.Color('#9ebfff');
 
 let previousTime = performance.now();
 let frameCount = 0;
@@ -704,21 +717,24 @@ function frame(time: number) {
   house.doorLeft.rotation.y = -door.angle;
   house.doorRight.rotation.y = door.angle;
 
-  const targetNight = night ? 1 : 0;
-  nightMix = THREE.MathUtils.lerp(nightMix, targetNight, 1 - Math.exp(-5 * dt));
-  if (Math.abs(nightMix - targetNight) < 0.002) nightMix = targetNight;
-
-  (scene.background as THREE.Color).copy(dayBg).lerp(nightBg, nightMix);
-  (scene.fog as THREE.Fog).color.copy(scene.background as THREE.Color);
-
-  const indoor = walk.active ? walk.isIndoors() || cutaway : activeView === 'interior' || cutaway;
-  hemi.intensity = THREE.MathUtils.lerp(indoor ? 3.1 : 2.1, indoor ? 1.3 : 0.65, nightMix);
-  ambient.intensity = THREE.MathUtils.lerp(indoor ? 0.95 : 0.35, indoor ? 0.45 : 0.22, nightMix);
-  sun.intensity = THREE.MathUtils.lerp(3.2, 1.1, nightMix);
-  sun.color.copy(daySun).lerp(nightSun, nightMix);
-
-  doorwayLight.position.set(indoor ? -0.9 : 0, indoor ? 4.35 : 4.1, indoor ? 1.4 : 5.9);
-  doorwayLight.intensity = indoor ? THREE.MathUtils.lerp(18, 32, nightMix) : nightMix * 35;
+  const skyState=daylight.snapshot();
+  if(!skyState.running && lightPresetTarget !== null) {
+    const targetHour=lightPresetTarget;
+    const diff=targetHour-skyState.hour;
+    daylight.setHour(Math.abs(diff)<.01?targetHour:skyState.hour+diff*(1-Math.exp(-5*dt)));
+  }
+  nightMix=daylight.update(dt);
+  if(skyState.running || lightPresetTarget===null) {
+    night=nightMix>.5;
+    document.body.classList.toggle('night',night);
+    el('day-night').setAttribute('aria-pressed',String(night));
+    el('light-label').textContent=night?uiText[lang].nightLabel:uiText[lang].dayLabel;
+  }
+  for(const light of house.lampLights) light.visible=lampsEnabled;
+  for(const material of house.lampMaterials) material.emissiveIntensity=lampsEnabled?1.8:0;
+  const hours=daylight.snapshot().hour;
+  if(document.activeElement!==el('solar-hour')) el<HTMLInputElement>('solar-hour').value=String(hours);
+  el('solar-time').textContent=`${String(Math.floor(hours)).padStart(2,'0')}:${String(Math.floor(hours%1*60)).padStart(2,'0')}`;
 
   // Walking keeps the tighter 50 ms step: larger steps could tunnel through thin colliders.
   if (walk.active) walk.update(Math.min(rawDt, 0.05));
@@ -734,11 +750,26 @@ requestAnimationFrame(frame);
 const diagnostics = {
   snapshot: () => ({
     ready: true,
+    ornamentHDLoaded:ornamentSourceStatus.hdLoaded,
+    ornamentHDEnabled:ornamentSourceStatus.hdEnabled,
+    ornamentHDError:ornamentSourceStatus.hdError,
+    ornamentPhotoLoaded: ornamentSourceStatus.loaded,
+    ornamentPhotoError: ornamentSourceStatus.error,
     phase,
     lang,
     selected,
     night,
     nightMix,
+    solar: daylight.snapshot(),
+    solarScreen: {
+      sun: new THREE.Vector3().fromArray(daylight.snapshot().sunDiscPosition).project(camera).toArray(),
+      moon: new THREE.Vector3().fromArray(daylight.snapshot().moonDiscPosition).project(camera).toArray(),
+    },
+    lampsEnabled,
+    lampPositions: house.lampLights.map(l=>l.position.toArray()),
+    playerHeight: PLAYER_HEIGHT,
+    eyeHeight: EYE_HEIGHT,
+    scaleVisible:humanScale.visible,
     doorOpen: door.open,
     doorAngle: door.angle,
     cutaway,
@@ -749,6 +780,7 @@ const diagnostics = {
     walking: walk.active,
     camera: camera.position.toArray(),
     target: controls.target.toArray(),
+    fov: camera.fov,
     exposure: renderer.toneMappingExposure,
     hemi: hemi.intensity,
     sun: sun.intensity,

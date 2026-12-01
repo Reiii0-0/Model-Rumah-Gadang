@@ -1,6 +1,6 @@
 # Rumah Gadang 3D Interaktif — PDIKM Padang Panjang
 
-Aplikasi web 3D interaktif berbasis **Three.js + TypeScript + Vite** yang merekonstruksi bangunan utama **Rumah Gadang Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau (PDIKM)** di Padang Panjang, Sumatera Barat, lengkap dengan interior ruang pamer, antarmuka khas **Marawa Tiga Warna**, serta alih bahasa **Bahasa Indonesia (`ID`) ↔ Baso Minang (`MIN`)**.
+Aplikasi web 3D interaktif berbasis **Three.js + TypeScript + Vite** untuk merekonstruksi bangunan utama **Rumah Gadang PDIKM** di Padang Panjang, Sumatera Barat. Aplikasi menyediakan tur kamera, mode jalan museum, interior, kontrol cahaya 24 jam, serta antarmuka Bahasa Indonesia dan Baso Minang.
 
 > **Live Demo (Firebase Hosting):** <https://rumah-gadang-pdikm.web.app>
 
@@ -26,6 +26,7 @@ Tempelkan tautan video kelompok pada kolom di bawah ini sebelum pengumpulan:
 - **Aplikasi langsung (Firebase Hosting):** <https://rumah-gadang-pdikm.web.app>
 - **Tautan video presentasi & demo:** `[TEMPEL_TAUTAN_VIDEO_KELOMPOK_DI_SINI]`
 - **Draf salindia presentasi:** [`docs/presentasi.md`](./docs/presentasi.md)
+- **Naskah lisan penjelasan repo, dibagi menjadi progress empat orang:** [`docs/naskah-presentasi.md`](./docs/naskah-presentasi.md)
 
 ## Struktur direktori proyek
 
@@ -33,14 +34,17 @@ Tempelkan tautan video kelompok pada kolom di bawah ini sebelum pengumpulan:
 .
 ├── .github/workflows/ci.yml      # Pipeline GitHub Actions (typecheck, simulasi walk, build, Playwright E2E)
 ├── docs/
-│   └── presentasi.md             # Draf salindia presentasi & slot tautan video kelompok
+│   ├── presentasi.md             # Draf presentasi & slot tautan video kelompok
+│   └── naskah-presentasi.md      # Naskah lisan untuk menjelaskan keseluruhan repo
 ├── evidence/
 │   ├── final/                    # Tangkapan layar verifikasi lintas sudut & ukuran layar
-│   └── test-results.json         # Laporan hasil uji terotomasi Playwright (23/23 pass)
+│   └── test-results.json         # Laporan hasil uji terotomasi Playwright (24/24 pass)
 ├── public/
-│   └── favicon.svg               # Ikon tab situs bernuansa Marawa
+│   ├── favicon.svg               # Ikon tab aplikasi
+│   └── textures/                 # Atlas tekstur WebP untuk model
 ├── references/
-│   ├── photos/                   # Enam foto referensi asli Wikimedia Commons (objek tunggal)
+│   ├── photos/                   # Foto referensi asli bangunan PDIKM yang sama
+│   ├── generated/                # Master tekstur rekonstruksi AI dan provenansinya
 │   ├── metadata.json             # Metadata terstruktur & hash SHA-256 foto referensi
 │   └── sources.md                # Sumber asli, fotografer, lisensi, tanggal akses, dan asumsi
 ├── scripts/
@@ -49,10 +53,13 @@ Tempelkan tautan video kelompok pada kolom di bawah ini sebelum pengumpulan:
 │   ├── fetch-references.py       # Pengunduh ulang foto referensi & pembuat metadata SHA-256
 │   ├── package-source.py         # Pengemas ZIP sumber tanpa node_modules & artefak build
 │   ├── sync-references.mjs       # Penyinkron references/ ke public/references/ saat dev/build
-│   ├── test-browser.mjs          # Suite pengujian WebGL & responsivitas Playwright
+│   ├── test-browser.mjs          # Suite regresi WebGL & responsivitas Playwright
+│   ├── test-environment.mjs      # Pemeriksaan cahaya, skala, kontrol, dan mode jalan
+│   └── check-ornament.mjs        # Pemeriksaan pola dari beragam sudut pandang
 │   └── walk-sim.mjs              # Simulasi headless gerak & tabrakan mode jalan (16 skenario)
 ├── src/
 │   ├── model/
+│   │   ├── ornament.ts           # Atlas, crop panel, dan pemetaan UV tetap
 │   │   ├── house.ts              # Geometri prosedural eksterior (gonjong, badan, tonggak, ukiran)
 │   │   ├── interior.ts           # Geometri interior ruang pamer, prasasti, etalase, dan plafon
 │   │   ├── layout.ts             # Ukuran bersama (lantai, dinding, tangga, serambi, anjuang) untuk model & mode jalan
@@ -69,6 +76,7 @@ Tempelkan tautan video kelompok pada kolom di bawah ini sebelum pengumpulan:
 │   │   ├── picker.ts             # Raycast kursor ke pintu atau komponen, dengan oklusi
 │   │   ├── overlay.ts            # Wireframe collider untuk debug
 │   │   └── types.ts              # Kontrak WalkWorld, Collidable, Interactable
+│   ├── scene/                    # Langit matahari/bulan dan figur skala manusia
 │   ├── doors.ts                  # Status & animasi pintu bersama (tombol, D, klik di mode jalan)
 │   ├── main.ts                   # Scene Three.js, pencahayaan, raycasting, animasi, dan UI
 │   ├── style.css                 # Sistem desain Marawa & Songket responsif
@@ -156,24 +164,26 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 1. **Model 3D prosedural 8 komponen semantik ([`src/model/`](./src/model/)):**
    - `roof` (**ATOK · Atap & Gonjong**): Tiga pasang atap pelana melengkung enam gonjong utama, gonjong ketujuh serambi, lis perak, dan mahkota puncak.
    - `body` (**BADAN · Badan & Anjuang**): Lantai panggung berundak, dinding papan merah tua miring keluar, teluk ujung (*anjuang*) lebih tinggi di kiri-kanan, dan bidang *gable*.
-   - `pillars` (**TONGGAK · Tiang & Kolong**): 33 tiang penopang pada grid $11 \times 3$, batu sandi, kisi bambu kolong, dan lengkungan bawah.
+   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, kisi bambu kolong, dan lengkungan bawah.
    - `stairs` (**JANJANG · Tangga Masuk**): Tangga batu bersumbu tengah dengan pipi tangga merah bata dan pegangan kayu.
    - `doors` (**SURAMBI · Pintu & Serambi**): Serambi berukir di bawah papan nama PDIKM dan dua daun pintu berengsel yang dapat berputar membuka dan menutup.
    - `windows` (**JANDELA · Jendela Fasad**): Bukaan kaca berbingkai krem dengan kisi kayu di sepanjang fasad serta jendela sudut *anjuang*.
-   - `ornaments` (**UKIRAN · Ukiran Minang**): Motif sulur prosedural (*Aka Cino*, *Pucuak Rabuang*, *Itiak Pulang Patang*) dan papan nama PDIKM.
-   - `interior` (**PUSTAKA · Ruang Dalam PDIKM**): Lantai tikar rotan, panggung *anjuang*, plafon miring anyaman bambu (`ceilingGroup` yang dapat dibuka via mode potong atap), tiga lampu gantung bercabang enam, prasasti peresmian, meja tamu mahoni, enam etalase kaca, bingkai foto arsip, dan meja baca perpustakaan.
+   - `ornaments` (**UKIRAN · Ukiran Minang**): Panel berbingkai dengan skala dan crop tetap, papan nama PDIKM, serta pembanding foto ukiran. Tekstur awal adalah interpretasi AI dari foto PDIKM, bukan salinan autentik yang sudah diverifikasi ahli.
+   - `interior` (**PUSTAKA · Ruang Dalam PDIKM**): Lantai tikar rotan, panggung *anjuang*, plafon miring anyaman bambu (`ceilingGroup` yang dapat dibuka via mode potong atap), tiga lampu gantung bercabang enam, panel informasi rekonstruksi, meja tamu mahoni, enam etalase kaca, bingkai foto referensi, dan meja baca perpustakaan.
 
 2. **Pencahayaan, bayangan, dan material PBR ([`src/main.ts`](./src/main.ts), [`src/model/materials.ts`](./src/model/materials.ts)):**
-   - Kombinasi `HemisphereLight`, `AmbientLight`, dan matahari terarah `DirectionalLight` berbayangan lembut (`PCFShadowMap` $2048 \times 2048$).
-   - Transisi halus mode Siang/Malam yang mengubah warna langit, kabut, arah/warna cahaya matahari, dan menyalakan `PointLight` hangat di serambi maupun ruang dalam.
-   - *Tone mapping* `ACESFilmicToneMapping` dengan penggeser eksposur ($0{,}50$–$1{,}80$).
+   - Cahaya lingkungan, matahari terarah, bayangan, dan pengendalian eksposur `ACESFilmicToneMapping`.
+   - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Lintasan benda langit dibuat bergaya agar tampak pada kamera, bukan simulasi astronomis.
+   - Tujuh lampu interior tetap di chandelier dan armatur plafon, dengan tombol nyala/mati.
 
 3. **Antarmuka khas Minangkabau & Mode Dwibahasa `ID` / `MIN` ([`src/style.css`](./src/style.css), [`src/model/parts.ts`](./src/model/parts.ts)):**
-   - Palet **Marawa Tiga Warna** (*Hitam Siriah* `#1c1815`, *Merah Kesumba* `#7a231d`, *Kuning Kunyik* `#b8892e`) dan ornamen tenun **Pucuk Rebung**.
+   - Palet antarmuka bernuansa Marawa dan garis dekoratif untuk membingkai informasi. Pola tekstur pada model diberi label sebagai interpretasi AI, bukan motif tradisional terverifikasi.
    - Tombol alih bahasa `ID / MIN` atau pintasan keyboard **`L`** menerjemahkan seluruh antarmuka, kontrol, panduan, sumber foto, serta kedelapan komponen arsitektur ke dalam **Baso Minang** asli.
-   - Mendukung penuh mouse, layar sentuh satu/dua jari (*pinch* & *pan*), serta responsif dari layar lebar ($1440 \times 960$) hingga ponsel ($360 \times 740$ dan lanskap $844 \times 390$).
+   - Mendukung kontrol kamera mouse dan gestur sentuh satu/dua jari (*pinch* & *pan*), dengan tata letak responsif. Pemeriksaan layar dilakukan pada desktop, tablet, dan ponsel emulasi Chromium.
 
-4. **Mode jalan orang pertama ([`src/walk/`](./src/walk/)):** Pengunjung naik tangga, membuka pintu serambi, melangkahi ambang, berkeliling aula, dan naik ke *anjuang* dengan tabrakan terhadap dinding, tiang, pagar, dan perabot. Lihat bagian [Mode jalan](#mode-jalan-orang-pertama).
+4. **Skala dan tur museum:** Acuan figur manusia 175 cm dengan tinggi mata 164 cm dapat ditampilkan dari panel **Cahaya & skala**. Dimensi bangunan masih perkiraan berbasis foto.
+
+5. **Mode jalan orang pertama ([`src/walk/`](./src/walk/)):** Pengunjung naik tangga, membuka pintu serambi, melewati lantai penghubung, berkeliling aula, dan naik ke *anjuang* dengan tabrakan terhadap dinding, tiang, pagar, dan perabot. Lihat bagian [Mode jalan](#mode-jalan-orang-pertama).
 
 ## Daftar kontrol pengguna
 
@@ -190,6 +200,11 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 | Ganti mode siang / malam | - | `Siang` / `Malam` | `N` |
 | Mulai / hentikan tur kamera | Sentuh kanvas untuk berhenti | `Tur kamera` / `Hentikan tur` | `T` |
 | Atur kecerahan (*exposure*) | Geser *slider* `Eksposur` | `0.50` – `1.80` | Panah kiri/kanan saat fokus |
+| Atur waktu 24 jam | Geser `Waktu (00–24 jam)` di **Cahaya & skala** | Slider waktu | Panah, Home, End |
+| Jalankan/jeda siklus langit | - | `Siklus matahari–bulan` | Enter/Space saat fokus |
+| Nyalakan/matikan lampu museum | - | `Lampu ruangan` | Enter/Space saat fokus |
+| Bandingkan tekstur panel | - | `Tekstur HD (AI) / foto` | Enter/Space saat fokus |
+| Tampilkan acuan skala 175 cm | - | `Acuan manusia 175 cm` | Enter/Space saat fokus |
 | Buka panduan & sumber foto | - | `Panduan` dan `Sumber Foto` | `Esc` (tutup dialog) |
 | Masuk / keluar mode jalan | - | `Jalan` / `Selesai jalan`, atau tombol sudut pandang | `J` masuk, `Esc` atau `J` keluar |
 
@@ -199,7 +214,7 @@ Di dalam mode jalan:
 |---|---|
 | Jalan / lari | `W` `A` `S` `D`, tahan `Shift` untuk lari |
 | Melihat sekeliling | Tahan tombol kiri lalu seret (gaya "tarik dunia": seret ke kiri, pandangan berputar ke kanan) |
-| Buka / tutup pintu serambi | Klik daun pintu dari jarak ≤ 2,5 m, atau tombol `Buka pintu` |
+| Buka / tutup pintu serambi | Klik daun pintu dari jarak ≤ 2,5 m, tekan `E` di dekat pintu, atau tombol `Buka pintu` |
 | Pilih komponen | Klik bagian rumah (kartu detail tetap tampil) |
 | Wireframe collider & info debug | `` ` `` (di bawah `Esc`) |
 | Tetap aktif | `L` (bahasa) dan `N` (siang/malam); pintasan huruf lain dimatikan agar tidak bentrok dengan `WASD` |
@@ -218,10 +233,10 @@ Mode jalan dimulai di jalan setapak menghadap tangga. Bila dibuka dari sudut pan
 ### Keputusan desain
 
 - **Tanpa *pointer lock*.** Kursor tetap terlihat agar komponen dan pintu bisa diklik. Klik dan seret dibedakan dengan ambang 4 piksel.
-- **Tanpa *physics engine* dan tanpa gravitasi.** Pemain adalah silinder (jari-jari 0,3 m, tinggi 1,8 m) melawan kotak sejajar sumbu (AABB). Gerak diproses per sumbu agar pemain menyusur dinding. Tinggi mata (1,6 m) mengejar `getGroundHeight(x, z)` dengan peluruhan eksponensial, sehingga hasilnya sama di 30 maupun 144 FPS.
+- **Tanpa *physics engine* dan tanpa gravitasi.** Pemain adalah silinder (jari-jari 0,3 m, tinggi 1,75 m) melawan kotak sejajar sumbu (AABB). Gerak diproses per sumbu agar pemain menyusur dinding. Tinggi mata (1,64 m) mengejar `getGroundHeight(x, z)` dengan peluruhan eksponensial, sehingga hasilnya sama di 30 maupun 144 FPS.
 - **Langkah waktu dibatasi 50 ms** di mode jalan (orbit tetap 0,5 s), sehingga lari 5,4 m/s paling jauh 0,27 m per frame dan tidak bisa menembus dinding. Akibatnya, pada perangkat yang sangat lambat gerak ikut melambat.
 - **Tangga = bidang miring halus** yang melewati tengah tiap anak tangga. Anak tangga hanya visual; galat kaki terhadap anak tangga paling besar ±0,1 m.
-- **Ambang pintu dilangkahi.** Pita *sill* setinggi 0,42 m di depan pintu menjadi tinggi pijakan 2,49 m, sehingga pandangan naik sedikit lalu turun.
+- **Jalur masuk rata.** Pita ambang berhenti di tepi bukaan; lantai serambi 2,045 dan aula 2,07 unit tersambung dengan selisih 2,5 cm.
 - **Panggung padat dari tanah.** Satu AABB menutup kolong; dari lantai atas puncaknya sama dengan kaki pemain sehingga diabaikan.
 - **Naik ke *anjuang* hanya lewat celah pagar** di tengah, melalui undakan perantara (2,07 → 2,30 → 2,58 m).
 - **Pintu = kotak statis.** Satu kotak menutup lubang pintu saat tertutup, dua kotak menempati posisi daun saat terbuka penuh. Menutup pintu ditolak bila pengunjung berdiri di ambang.
@@ -232,14 +247,14 @@ Mode jalan dimulai di jalan setapak menghadap tangga. Bila dibuka dari sudut pan
 1. Collider berupa AABB. Prasasti yang diputar memakai kotak yang sedikit lebih besar, dan pegangan tangga yang miring didekati satu kotak tegak setinggi maksimum.
 2. Daun pintu yang sedang berayun tidak punya collider, dan pintu tidak mendorong pemain.
 3. `getGroundHeight` mengasumsikan satu permukaan per titik $(x, z)$; kolong tidak bisa dimasuki dan tidak ada lompat atau jatuh.
-4. Tiang depan `column-0-3.65` berdiri tepat di balik pintu masuk. Pengunjung masuk lewat celah sekitar 0,8 m di kiri atau kanannya; geometri model tidak diubah.
-5. Celah antara meja tamu dan etalase tengah (0,42 m) lebih sempit dari badan pemain, sehingga tidak bisa dilewati.
+4. Dua posisi tiang di sumbu pintu ditiadakan untuk membuka jalur lurus. Ini adaptasi navigasi yang belum dibuktikan denah asli, bukan simulasi struktur bangunan.
+5. Meja tamu digeser ke kanan agar koridor masuk lapang; posisi perabot tetap merupakan perkiraan visual, bukan hasil survei.
 6. Semua collider (±70 kotak) diperiksa linear tiap frame. Cukup untuk ukuran ini; model yang jauh lebih rinci memerlukan grid spasial atau BVH.
 7. Tanpa *pointer lock*, satu seretan dibatasi lebar layar. Mode jalan tidak tersedia di layar sentuh.
 
 ## Sumber foto referensi
 
-Seluruh foto referensi disimpan di [`references/photos/`](./references/photos/) dengan metadata SHA-256 di [`references/metadata.json`](./references/metadata.json) serta dokumentasi atribusi di [`references/sources.md`](./references/sources.md). Keenam foto menampilkan satu bangunan nyata yang sama (**Rumah Gadang PDIKM Padang Panjang**, diakses 3 November 2026):
+Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan metadata SHA-256 di [`references/metadata.json`](./references/metadata.json), metadata foto tambahan di [`references/hd-photo-metadata.json`](./references/hd-photo-metadata.json), serta dokumentasi atribusi di [`references/sources.md`](./references/sources.md). Foto-foto tersebut menampilkan satu bangunan nyata yang sama (**Rumah Gadang PDIKM Padang Panjang**, diakses 3 November 2026):
 
 1. **`pdikm-official.jpg`** — Tampak depan utama ([Kemdikbud RI](https://commons.wikimedia.org/wiki/File:Rumah_Gadang_Minangkabau_PDIKM,_Padang_Panjang.jpg), Domain Publik `PD-IDGov`)
 2. **`pdikm-center.jpg`** — Sudut dekat atap, fasad, dan kolong ([Detlef Langer](https://commons.wikimedia.org/wiki/File:Minangkabau_Center.JPG), `CC BY-SA 3.0`)
@@ -247,22 +262,45 @@ Seluruh foto referensi disimpan di [`references/photos/`](./references/photos/) 
 4. **`pdikm-view-3.jpg`** — Serambi depan, tangga, dan sayap kanan ([Pemkot Padang Panjang](https://commons.wikimedia.org/wiki/File:Pdikm_padangpanjang_3.jpg), `PD-IDGov`)
 5. **`pdikm-carving.jpg`** — Detail ukiran dinding dan kolong ([Pemkot Padang Panjang](https://commons.wikimedia.org/wiki/File:Rumitnya_Ukiran_Minang.jpg), `PD-IDGov`)
 6. **`pdikm-interior.jpg`** — Ruang pamer dalam PDIKM ([`SpartacksCompatriot`](https://commons.wikimedia.org/wiki/File:Inside_the_PDIKM.JPG), `CC BY-SA 3.0`)
+7. **`pdikm-hd-adhmi.jpg`** — Tampak depan dari gerbang ([Adhmi](https://commons.wikimedia.org/wiki/File:PDIKM_Padang_Panjang.jpg), `CC BY-SA 4.0`); digunakan untuk proporsi, bukan detail ukiran.
 
 ## Asumsi model dan keterbatasan
 
 1. **Sisi belakang dan samping murni adalah asumsi rekonstruksi:** Sumber foto terbuka menampilkan fasad depan, serambi, sudut tiga perempat depan, detail ukiran, dan ruang pamer dalam, tanpa dokumentasi sisi belakang atau tampak samping tegak lurus. Sisi belakang dan samping dibangun simetris mengikuti modul fasad depan dan ditandai eksplisit pada UI (`Tampak belakang · asumsi`).
 2. **Proporsi berbasis pengamatan visual foto:** Ukuran model memakai skala pendekatan ($1\text{ unit} \approx 1\text{ meter}$) dari foto referensi, bukan gambar ukur lapangan.
-3. **Tekstur dan motif ukiran prosedural:** Ukiran sulur, anyaman bambu, tikar rotan, dan prasasti digambar secara prosedural di kanvas 2D tanpa menempelkan potongan foto asli.
+3. **Tekstur dan ornamen:** Pola awal adalah atlas interpretasi AI dari foto PDIKM, dengan provenansi di `references/generated/README.md`; foto ukiran asli tersedia sebagai pembanding. Proporsi motif dipertahankan dalam panel berbingkai, tetapi ketepatan ukiran belum diverifikasi ahli budaya. Anyaman dan tikar masih prosedural. Isi bingkai adalah foto referensi; papan informasi bukan salinan prasasti asli.
 4. **Tata letak sudut interior & halaman luar:** Elemen tengah ruang dalam mengikuti `pdikm-interior.jpg`, sedangkan penataan ke sudut *anjuang* di luar cakupan kamera merupakan rekonstruksi simetris; dua bangunan *rangkiang* terpisah di halaman luar tidak dimodelkan.
 5. **Mekanisme engsel pintu:** Sumbu engsel tepi dan sudut buka $\approx 86{,}4^\circ$ dirancang sebagai simulasi interaktif.
 
+## Tekstur, skala, dan status verifikasi
+
+- Atlas awal adalah **interpretasi digital berbantuan AI berukuran 1254 × 1254 px**, dibuat dari foto ukiran PDIKM. Foto asli tetap dapat dipilih sebagai pembanding. Rincian dan batas penggunaan ada di [`references/generated/README.md`](./references/generated/README.md).
+- Panel motif menempel pada muka ukiran saja. Ukuran UV dikunci pada geometri, crop atlas menghindari bingkai dan sel tetangga, sedangkan tepi panel memakai kayu. Detail dibuat konsisten saat kamera berputar; motifnya sendiri belum divalidasi ahli budaya.
+- Satu unit model diperlakukan kira-kira sebagai satu meter. Figur acuan 175 cm dan tinggi mata 164 cm membantu membaca skala, tetapi model sekitar 22,4 × 8 m belum diverifikasi dengan gambar ukur atau survei PDIKM. [Catatan riset ukuran dan interior](./references/research-scale-interior.md).
+- Slider 24 jam mengendalikan lintasan matahari dan bulan bergaya. Tujuh armatur interior berada tetap di bangunan. Tata ruang sebagian interior dan sisi belakang/samping masih rekonstruksi berdasarkan foto.
+
+### Pemeriksaan yang tercatat
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Build produksi (`npm run build`) | Lulus; Vite memberi peringatan bundle JavaScript di atas 500 kB |
+| Simulasi gerak (`npm run sim:walk`) | 16 skenario lulus |
+| Regresi browser (`npm run test:e2e`) | 24 skenario lulus; Chromium dengan SwiftShader |
+| Cahaya, skala, kontrol, dan mode jalan (`node scripts/test-environment.mjs`) | 9 pemeriksaan lulus |
+| Tekstur dari sudut dan ukuran layar (`node scripts/check-ornament.mjs`) | Depan, samping, belakang, perspektif, dekat/miring, 768/390 px; tanpa error browser |
+
+Laporan dan tangkapan layar ada di [`evidence/`](./evidence/). SwiftShader menguji perilaku dan gambar, bukan kinerja GPU perangkat nyata. Safari/WebKit dan ponsel fisik belum diuji.
+
 ## Daftar periksa kelompok (minggu 10 dan minggu 16)
 
-### Minggu 10 (persetujuan objek dan referensi)
-1. Minta persetujuan dosen terkait pemakaian enam foto terbuka Wikimedia Commons (atau lengkapi foto sendiri bila diwajibkan, khususnya tampak belakang dan samping).
-2. Isi daftar nama lengkap dan NRP anggota kelompok di [`docs/presentasi.md`](./docs/presentasi.md).
+### Minggu 10
 
-### Minggu 16 (demonstrasi akhir dan pengumpulan final)
-1. Rekam video presentasi dan demo interaktif aplikasi (orbit $360^\circ$, zoom, pan, pemilihan 8 komponen, alih bahasa `ID / MIN`, tampilan interior & *cutaway*, animasi pintu, mode siang/malam, *exposure*, tur kamera, dan mode jalan).
-2. Tempelkan tautan video pada `README.md` ini dan [`docs/presentasi.md`](./docs/presentasi.md).
-3. Jalankan `npm run package` untuk menghasilkan arsip ZIP terbaru sebelum pengumpulan final.
+1. Minta persetujuan dosen untuk objek Rumah Gadang PDIKM.
+2. Tambahkan foto yang diambil kelompok sendiri jika diwajibkan dan catat tautan, fotografer, lisensi, tanggal, serta sudut pengambilan di [`references/sources.md`](./references/sources.md).
+3. Isi nama dan NRP anggota kelompok di [`docs/presentasi.md`](./docs/presentasi.md).
+
+### Minggu 16
+
+1. Rekam presentasi kelompok dan demo orbit, mode jalan, pintu, lampu, siklus waktu, serta pembanding tekstur.
+2. Tempel tautan video di README dan dokumen presentasi.
+3. Jalankan `npm run package` untuk membuat ZIP sumber terbaru tanpa `node_modules`.

@@ -1,0 +1,1 @@
+CHN05664.jpg was inspected and rejected: the photographed building has a different roof/entrance arrangement from the selected PDIKM object. It is not a model reference. Source: https://commons.wikimedia.org/wiki/File:CHN05664.jpg (Anguci, CC BY-SA 4.0). Accessed 2026-12-01.

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { panelCapUV, panelFaceUV } from './ornament';
 import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {hasColumn,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -11,6 +12,7 @@ export interface House {
   root: THREE.Group; parts: Record<PartId, THREE.Group>; doorLeft: THREE.Group; doorRight: THREE.Group; ceilingGroup: THREE.Group;
   /** World-space boxes of free-standing interior furniture, measured before static merging. */
   furniture: FurnitureBounds[];
+  lampLights: THREE.Light[]; lampMaterials: THREE.MeshStandardMaterial[];
 }
 
 export function buildHouse(phase: ModelPhase = 'interaction'): House {
@@ -29,7 +31,24 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   function box(parent: THREE.Object3D, name: string, size: [number,number,number], p: [number,number,number], material: THREE.Material) {
     const key = size.join(','); let geometry = cache.get(key);
     if (!geometry) { geometry = new THREE.BoxGeometry(...size); cache.set(key,geometry); }
-    const mesh = new THREE.Mesh(geometry,material); mesh.name=name; mesh.position.set(...p); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+    const decorated = surfaces && (material===surfaces.ornament || material===surfaces.verticalOrnament);
+    const mesh = new THREE.Mesh(geometry,decorated ? timber : material); mesh.name=name; mesh.position.set(...p); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh);
+    if(decorated) {
+      // Only the outward face carries carving. Edges and backs remain solid timber.
+      const endFace=size[0]<size[2], width=endFace?size[2]:size[0], height=size[1];
+      const vertical=material===surfaces.verticalOrnament;
+      const columns=Math.max(1,Math.ceil(width/(vertical?.55:1)));
+      const gap=.025, cell=(width-gap*(columns-1))/columns;
+      for(let i=0;i<columns;i++) {
+        const face=new THREE.Mesh(panelFaceUV(new THREE.PlaneGeometry(cell-.024,height-.024),cell-.024,height-.024,vertical),material);
+        face.name=`${name}-inlay-${i}`;
+        const along=-width/2+cell/2+i*(cell+gap);
+        if(endFace) {face.rotation.y=Math.sign(p[0])*Math.PI/2;face.position.set(Math.sign(p[0])*(size[0]/2+.002),0,along);}
+        else {face.rotation.y=p[2]<0?Math.PI:0;face.position.set(along,0,Math.sign(p[2]||1)*(size[2]/2+.002));}
+        face.position.add(mesh.position);face.receiveShadow=true;parent.add(face);
+      }
+    }
+    return mesh;
   }
   function tube(parent: THREE.Object3D, name: string, points: THREE.Vector3[], radius: number, material: THREE.Material) {
     const curve = new THREE.CatmullRomCurve3(points);
@@ -44,12 +63,16 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   }
   const ceilingGroup = interiorBuild.ceilingGroup;
   for (const x of COLUMN_X) for (const z of COLUMN_Z) {
+    if (!hasColumn(x,z)) continue;
     box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height,COLUMN.size],[x,COLUMN.centerY,z],timber);
     box(parts.pillars,`stone-foot-${x}-${z}`,[.52,.24,.52],[x,.12,z],stone);
   }
   for (const z of [-WALL.z,WALL.z]) {
     const isFront=z>0;
-    box(parts.body,`sill-band-${z}`,[FLOOR.length,SILL.height,WALL.thickness],[0,SILL.centerY,z],red);
+    if (isFront) {
+      for (const [a,b] of [[-FLOOR.length/2,FRONT_OPENING.xMin],[FRONT_OPENING.xMax,FLOOR.length/2]])
+        box(parts.body,`sill-band-${z}-${a}`,[b-a,SILL.height,WALL.thickness],[(a+b)/2,SILL.centerY,z],red);
+    } else box(parts.body,`sill-band-${z}`,[FLOOR.length,SILL.height,WALL.thickness],[0,SILL.centerY,z],red);
     box(parts.body,`upper-frieze-${z}`,[FLOOR.length,.4,WALL.thickness],[0,5.2,z],red);
     for (let i=0;i<COLUMN_X.length;i++) {
       const x=COLUMN_X[i];
@@ -118,8 +141,15 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   // Central porch gable, whose two concave verges meet at a seventh peak with finial.
   const gable = new THREE.Shape();gable.moveTo(-1.65,5.05);gable.bezierCurveTo(-.65,5.7,-.28,6.75,0,9.1);gable.bezierCurveTo(.28,6.75,.65,5.7,1.65,5.05);gable.closePath();
   const gableGeo=new THREE.ExtrudeGeometry(gable,{depth:.13,bevelEnabled:false,curveSegments:30});
-  const guv=gableGeo.getAttribute('uv');for(let i=0;i<guv.count;i++)guv.setXY(i,(guv.getX(i)+1.65)/3.3,(guv.getY(i)-5.05)/4.05);
-  const gableMesh=new THREE.Mesh(gableGeo,surfaces?.ornament||red);gableMesh.position.z=5.6;gableMesh.name='porch-gable';gableMesh.castShadow=true;parts.doors.add(gableMesh);
+  panelCapUV(gableGeo);
+  const gableMesh=new THREE.Mesh(gableGeo,[timber,timber]);gableMesh.position.z=5.6;gableMesh.name='porch-gable';gableMesh.castShadow=true;parts.doors.add(gableMesh);
+  if(surfaces) {
+    // Framed rows fitted inside the observed concave gable silhouette, not one stretched image.
+    for(const [y,count] of [[5.60,7],[6.15,3],[6.70,1],[7.25,1]] as const) {
+      for(let i=0;i<count;i++)box(parts.ornaments,`gable-inlay-${y}-${i}`,[.22,.46,.025],[(i-(count-1)/2)*.255,y,5.744],surfaces.verticalOrnament);
+      box(parts.ornaments,`gable-divider-${y}`,[count*.255,.035,.03],[0,y-.255,5.75],trim);
+    }
+  }
   tube(parts.roof,'porch-finial',[new THREE.Vector3(0,9.1,5.7),new THREE.Vector3(0,9.85,5.7)],.024,silver);
   for(let b=0;b<3;b++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.068-b*.012,8,6),silver);bead.position.set(0,9.24+b*.17,5.7);parts.roof.add(bead);}
   for(const side of [-1,1]) {
@@ -133,12 +163,22 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     box(parts.doors,`porch-pillar-${side}`,[...PORCH.pillar.size],[side*PORCH.pillar.x,PORCH.pillar.centerY,PORCH.pillar.z],timber);
     box(parts.doors,`porch-side-panel-${side}`,[...PORCH.sidePanel.size],[side*PORCH.sidePanel.x,PORCH.sidePanel.centerY,PORCH.sidePanel.z],red);
   }
+  for(const side of [-1,1]) {
+    box(parts.pillars,`porch-support-${side}`,[.25,1.93,.3],[side*PORCH.pillar.x,.965,PORCH.pillar.z],timber);
+    box(parts.pillars,`porch-support-foot-${side}`,[.45,.18,.48],[side*PORCH.pillar.x,.09,PORCH.pillar.z],stone);
+    // Close the entrance passage sides; the front doorway remains unobstructed.
+    box(parts.doors,`porch-side-wall-${side}`,[.14,2.98,1.65],[side*1.34,3.535,4.875],timber);
+    if(surfaces) for(const z of [4.35,4.85,5.35]) {
+      box(parts.ornaments,`porch-side-inset-${side}-${z}`,[.025,2.68,.44],[side*1.425,3.535,z],surfaces.verticalOrnament);
+      box(parts.doors,`porch-inner-lining-${side}-${z}`,[.025,2.68,.44],[side*1.255,3.535,z],surfaces.bambooWeave);
+    }
+  }
   box(parts.doors,'porch-landing',[...PORCH.landing.size],[...PORCH.landing.center],timber);
   box(parts.doors,'porch-lintel',[2.6,.26,.3],[0,5.04,5.58],trim);
   const porchArch=new THREE.Shape();porchArch.moveTo(-.9,4.92);porchArch.lineTo(.9,4.92);porchArch.lineTo(.9,3.88);porchArch.bezierCurveTo(.75,4.02,.76,4.42,.48,4.58);porchArch.quadraticCurveTo(.22,4.74,0,4.74);porchArch.quadraticCurveTo(-.22,4.74,-.48,4.58);porchArch.bezierCurveTo(-.76,4.42,-.75,4.02,-.9,3.88);porchArch.closePath();
   const porchArchGeo=new THREE.ExtrudeGeometry(porchArch,{depth:.08,bevelEnabled:false,curveSegments:14});
-  const pauv=porchArchGeo.getAttribute('uv');for(let i=0;i<pauv.count;i++)pauv.setXY(i,(pauv.getX(i)+.9)/1.8,(pauv.getY(i)-3.88)/1.04);
-  const porchArchMesh=new THREE.Mesh(porchArchGeo,surfaces?.ornament||red);porchArchMesh.position.z=5.59;porchArchMesh.castShadow=true;porchArchMesh.name='porch-arch';parts.doors.add(porchArchMesh);
+  panelCapUV(porchArchGeo);
+  const porchArchMesh=new THREE.Mesh(porchArchGeo,[red,timber]);porchArchMesh.position.z=5.59;porchArchMesh.castShadow=true;porchArchMesh.name='porch-arch';parts.doors.add(porchArchMesh);
   tube(parts.doors,'porch-arch-trim',[new THREE.Vector3(-.9,3.88,5.68),new THREE.Vector3(-.75,4.28,5.68),new THREE.Vector3(-.48,4.58,5.68),new THREE.Vector3(0,4.74,5.68),new THREE.Vector3(.48,4.58,5.68),new THREE.Vector3(.75,4.28,5.68),new THREE.Vector3(.9,3.88,5.68)],.025,trim);
   const doorLeft=new THREE.Group();doorLeft.name='door-left-hinge';doorLeft.position.set(-DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ);parts.doors.add(doorLeft);
   const doorRight=new THREE.Group();doorRight.name='door-right-hinge';doorRight.position.set(DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ);parts.doors.add(doorRight);
@@ -153,23 +193,25 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   }
   if(detailed) {
     const ornament=surfaces!.ornament;
-    for(const z of [-3.99,3.99]) for(const x of [-10,-8,-6,-4,-2,2,4,6,8,10]) {
+    for(const z of [-3.99,3.99]) for(const x of COLUMN_X) {
+      if(z>0 && x===0)continue;
       const dy=Math.abs(x)===10?.26:0;
       box(parts.pillars,`infill-${x}-${z}`,[1.55,.85+dy*.4,.08],[x,.7+dy*.2,z-.12*Math.sign(z)],under);
-      box(parts.ornaments,`lower-panel-${x}-${z}`,[1.82,.43,.07],[x,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
+      for(const offset of [-.45,.45])box(parts.ornaments,`lower-panel-${x}-${z}-${offset}`,[.86,.37,.035],[x+offset,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
       const arch=new THREE.Shape();arch.moveTo(-.99,1.94+dy*.5);arch.lineTo(.99,1.94+dy*.5);arch.lineTo(.99,.68+dy*.35);arch.bezierCurveTo(.82,.77+dy*.35,.92,1.15+dy*.4,.60,1.30+dy*.45);arch.quadraticCurveTo(.3,1.48+dy*.45,0,1.48+dy*.45);arch.quadraticCurveTo(-.3,1.48+dy*.45,-.60,1.30+dy*.45);arch.bezierCurveTo(-.92,1.15+dy*.4,-.82,.77+dy*.35,-.99,.68+dy*.35);arch.closePath();
-      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});const uv=geo.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+1)/2,uv.getY(i)/2);
-      const fascia=new THREE.Mesh(geo,ornament);fascia.position.set(x,0,z+.12*Math.sign(z));fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${x}-${z}`;parts.ornaments.add(fascia);
+      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
+      const fascia=new THREE.Mesh(geo,[red,timber]);fascia.position.set(x,0,z+.12*Math.sign(z));fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${x}-${z}`;parts.ornaments.add(fascia);
+      box(parts.ornaments,`arcade-header-${x}-${z}`,[1.88,.27,.025],[x,1.78+dy*.5,z+.215*Math.sign(z)],ornament);
       const pts=[new THREE.Vector3(-.99,.68+dy*.35,0),new THREE.Vector3(-.9,.95+dy*.38,0),new THREE.Vector3(-.6,1.30+dy*.45,0),new THREE.Vector3(0,1.48+dy*.45,0),new THREE.Vector3(.6,1.30+dy*.45,0),new THREE.Vector3(.9,.95+dy*.38,0),new THREE.Vector3(.99,.68+dy*.35,0)].map(p=>p.add(new THREE.Vector3(x,0,z+.23*Math.sign(z))));tube(parts.ornaments,`arcade-trim-${x}-${z}`,pts,.026,trim);
-      box(parts.ornaments,`vertical-carving-${x}-${z}`,[.55,2.48-dy*.4,.05],[x-.62,3.73+dy*.5,z+.15*Math.sign(z)],ornament);
-      box(parts.ornaments,`top-carving-${x}-${z}`,[1.35,.91-dy*.35,.05],[x+.25,4.55+dy*.45,z+.15*Math.sign(z)],ornament);
-      box(parts.ornaments,`fine-carving-${x}-${z}`,[.16,2.48-dy*.4,.05],[x+.85,3.73+dy*.5,z+.15*Math.sign(z)],ornament);
+      box(parts.ornaments,`vertical-carving-${x}-${z}`,[.51,2.42-dy*.4,.035],[x-.62,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
+      for(let strip=-1;strip<=1;strip++)box(parts.ornaments,`top-carving-${x}-${z}-${strip}`,[.32,.91-dy*.35,.05],[x+.20+strip*.37,4.55+dy*.45,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
+      box(parts.ornaments,`fine-carving-${x}-${z}`,[.13,2.42-dy*.4,.035],[x+.85,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
     }
-    for(const x of [-11.24,11.24]) for(let j=0;j<8;j++)box(parts.ornaments,`end-panel-${x}-${j}`,[.04,3.3,.85],[x,3.75,-3.5+j],ornament);
-    for(const side of [-1,1])box(parts.ornaments,`porch-carving-${side}`,[.38,2.9,.04],[side*1.08,3.55,5.73],ornament);
+    for(const x of [-11.24,11.24]) for(let j=0;j<8;j++)box(parts.ornaments,`end-panel-${x}-${j}`,[.04,3.3,.85],[x,3.75,-3.5+j],surfaces!.verticalOrnament);
+    for(const side of [-1,1])box(parts.ornaments,`porch-carving-${side}`,[.38,2.9,.04],[side*1.08,3.55,5.73],surfaces!.verticalOrnament);
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.23,.42),createSignMaterial());sign.position.set(0,5.29,5.76);sign.name='pdikm-sign';parts.ornaments.add(sign);
   }
   for(const [id,group] of Object.entries(parts))if(id!=='doors')mergeStaticPart(group);
   mergeStaticPart(ceilingGroup);
-  return {root,parts,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture};
+  return {root,parts,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture,lampLights:interiorBuild.lampLights,lampMaterials:interiorBuild.lampMaterials};
 }

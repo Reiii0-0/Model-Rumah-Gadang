@@ -1,0 +1,24 @@
+{
+  "testedAt": "2026-12-01T02:43:21.424Z",
+  "checks": [
+    "HD reconstruction atlas loads; reference-photo comparison toggles without resource errors",
+    "24-hour slider: pointer input and keyboard; sun/moon inside front viewport",
+    "175 cm stature, 164 cm eye height and visible measuring mannequin",
+    "Sun position advances; keyboard pause freezes time",
+    "Moon visible and sunlight off at night",
+    "Seven fixed lamp sources; lamp toggle works; positions independent of visitor",
+    "Closed porch side walls preserve straight entrance traversal",
+    "Environment controls at 1440, 768, 390 px without horizontal overflow",
+    "Reduced motion leaves solar animation paused"
+  ],
+  "errors": [],
+  "renderer": "Chromium SwiftShader; no GPU FPS claim",
+  "buildAsset": "index-Bg88-f8_.js",
+  "visualReview": [
+    "Front panel spacing and gable inlays",
+    "Close entrance side, solid walls and texture sharpness",
+    "Sun at 10:00 and moon at 22:00",
+    "Interior lamps on and off",
+    "390px resized canvas renders model"
+  ]
+}

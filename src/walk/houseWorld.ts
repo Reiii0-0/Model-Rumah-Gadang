@@ -1,6 +1,7 @@
 import { Box3, Vector3 } from 'three';
 import type { FurnitureBounds } from '../model/interior';
 import {
+  hasColumn,
   ANJUANG,
   ANJUANG_FLOOR_TOP,
   ANJUANG_STEP_TOP,
@@ -13,7 +14,6 @@ import {
   INNER_LINING,
   PORCH,
   PORCH_TOP,
-  SILL_TOP,
   SITE,
   STAIRS,
   WALL,
@@ -51,8 +51,8 @@ const WALL_TOP = 5.4;
 const COLUMN_BAND = 0.33;
 /** Pegangan tangga tertinggi (ujung atas pipa pegangan). */
 const STAIR_RAIL_TOP = 2.95;
-/** Pagar tak terlihat di sisi serambi yang terbuka (jatuh 2 m ke tanah). */
-const PORCH_GUARD = { height: 1.0, thickness: 0.1 } as const;
+
+
 
 // --- Tangga --------------------------------------------------------------------------
 // Pijakan tangga = bidang miring halus yang melewati TENGAH tiap anak tangga, setengah
@@ -126,6 +126,7 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   const h = COLUMN_BAND / 2;
   for (const x of COLUMN_X) {
     for (const z of COLUMN_Z) {
+      if (!hasColumn(x,z)) continue;
       add(`tiang ${x},${z}`, [x - h, FLOOR_TOP, z - h], [x + h, columnTop, z + h]);
     }
   }
@@ -141,13 +142,13 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   addMirrored('pagar anjuang depan', riserX[0], riserX[1], [FLOOR_TOP, railTop], [spanFront[0], liningZ]);
 
   // --- Serambi dan tangga ------------------------------------------------------------
-  // Sisi serambi terbuka di model; pagar tak terlihat mencegah pemain jatuh 2 m.
+  // Solid panelled passage sides, including the inner lining and outer ornament.
   addMirrored(
-    'pagar sisi serambi',
-    porchX,
-    porchX + PORCH_GUARD.thickness,
-    [FLOOR_TOP, FLOOR_TOP + PORCH_GUARD.height],
-    [wallOuterZ, porchZ[1]],
+    'dinding sisi serambi',
+    PORCH.sideWall.innerX,
+    PORCH.sideWall.outerX,
+    [FLOOR_TOP, PORCH.sideWall.topY],
+    [PORCH.sideWall.zMin, PORCH.sideWall.zMax],
   );
   // Tiang dan panel ukir serambi mengapit pintu.
   const pillar = PORCH.pillar;
@@ -183,8 +184,8 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
       if (ax >= stepXMin && Math.abs(z) < stepZ) return ANJUANG_STEP_TOP;
       return HALL_FLOOR_TOP;
     }
-    // Ambang pintu: dilangkahi, mata naik sedikit lalu turun lagi.
-    if (x > FRONT_OPENING.xMin && x < FRONT_OPENING.xMax && z >= insideZ && z <= wallOuterZ) return SILL_TOP;
+    // Clear, level connection from porch to hall; the red band stops at the opening.
+    if (x > FRONT_OPENING.xMin && x < FRONT_OPENING.xMax && z >= insideZ && z <= wallOuterZ) return HALL_FLOOR_TOP;
     if (ax <= porchX && z > wallOuterZ && z <= porchZ[1]) return Math.max(PORCH_TOP, stairHeight(x, z));
     return Math.max(siteHeight(x, z), stairHeight(x, z));
   }

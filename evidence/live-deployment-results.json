@@ -1,0 +1,16 @@
+{
+  "url": "https://rumah-gadang-pdikm.web.app/",
+  "scripts": [
+    "https://rumah-gadang-pdikm.web.app/assets/index-Bg88-f8_.js"
+  ],
+  "checks": [
+    "latest production bundle",
+    "HD atlas loads",
+    "24-hour slider and visible moon",
+    "175 cm player",
+    "seven interior lamps",
+    "HD/photo toggle",
+    "no page errors"
+  ],
+  "errors": []
+}

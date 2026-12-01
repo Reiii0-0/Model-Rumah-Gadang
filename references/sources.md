@@ -91,8 +91,28 @@ Foto utama: `pdikm-official.jpg`. Foto berbeda tahun dan kondisi cahaya; warna m
 - Pencarian awal kategori Commons: https://commons.wikimedia.org/wiki/Category:Minangkabau_Culture_Documentation_and_Information_Center
 - Kandidat `Landskap PDIKM.jpg` tidak digunakan: unduhan dibatasi HTTP 429.
 - Status lisensi dicatat sesuai halaman Commons, bukan kesimpulan hukum baru. Foto Detlef Langer dan SpartacksCompatriot digunakan dengan atribusi dan lisensi CC BY-SA 3.0.
-- Pola ornamen, anyaman bambu, dan bingkai foto aplikasi digambar prosedural; foto tidak dipakai sebagai tekstur permukaan.
+- Ukiran memakai cuplikan foto `pdikm-carving.jpg`; anyaman bambu dan tikar masih pendekatan prosedural. Isi bingkai memakai foto referensi PDIKM, bukan potret sejarah buatan.
 
 ## Untuk tugas minggu 10
 
 Lengkapi foto kelompok dari objek yang disetujui dosen. Bila menggunakan foto daring sebagai pengganti, kelompok perlu meminta keputusan dosen; unduhan ini tidak memenuhi otomatis instruksi “take several pictures”.
+
+## Riwayat adaptasi awal — digantikan revisi panel dan HD di bawah
+
+- `src/model/ornament.ts` mengambil bagian dalam panel ukiran pada foto `pdikm-carving.jpg` (1024 × 682), kredit Pemerintah Kota Padang Panjang, lisensi PD-IDGov. Empat titik sumber, urut kiri-atas, kanan-atas, kanan-bawah, kiri-bawah: (608,580), (798,599), (798,647), (608,627). Panel dipetakan ulang ke kanvas 384 × 128 dan diulang dengan skala 0,8 × 0,24 unit. Foto asli tidak diubah. Warna foto mencakup pencahayaan saat pemotretan; bukan albedo terukur atau relief 3D.
+- Identifikasi nama motif tradisional dihapus karena belum diverifikasi. Tekstur berasal dari foto asli, tetapi susunan ulang pada model belum disahkan ahli budaya Minangkabau.
+- Foto `pdikm-official.jpg` (Kemdikbud RI, PD-IDGov) dan `pdikm-view-2.jpg` (Pemkot Padang Panjang, PD-IDGov) ditampilkan dalam bingkai sebagai **foto referensi PDIKM**. Itu bukan inventaris koleksi asli museum. Prasasti model kini berlabel informasi rekonstruksi; bentuk Garuda abstrak dihilangkan sampai tersedia aset yang akurat.
+- Dua posisi grid tiang pada x=0, z=3,65 dan z=0 ditiadakan pada model dan collider, menyisakan 31 tiang. Pita ambang depan berhenti di tepi bukaan; meja penerima tamu digeser 0,75 unit ke kanan. Ini penyesuaian navigasi, bukan kesimpulan denah struktur asli. Perlu foto/denah tambahan sebelum diklaim sebagai rekonstruksi arsitektur presisi.
+
+
+## Revisi panel, skala, dan interior (1 Desember 2026)
+
+Transformasi cuplikan kecil di atas telah digantikan panel horizontal dan vertikal lengkap. Koordinat, sumber penelitian tambahan, batas kepastian ukuran, serta asumsi interior dijelaskan dalam [audit penelitian](research-scale-interior.md). Foto asli tidak dimodifikasi.
+
+### Tambahan referensi keseluruhan gedung (1 Desember 2026)
+
+`photos/pdikm-hd-adhmi.jpg`: [PDIKM Padang Panjang](https://commons.wikimedia.org/wiki/File:PDIKM_Padang_Panjang.jpg), Adhmi, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), 4608 × 3456. Tampak depan dari gerbang/halaman. Asli tidak diubah; metadata dalam `hd-photo-metadata.json`. Foto ini untuk proporsi umum, bukan detail ukiran dekat.
+
+### Atlas panel rekonstruksi berbantuan AI
+
+Mode HD memakai atlas digital 1254 × 1254, dibuat 1 Desember 2026 dengan imagegen dari `pdikm-center.jpg` (Detlef Langer, CC BY-SA 3.0) dan `pdikm-carving.jpg` (Pemkot, PD-IDGov). **Bukan foto asli atau salinan motif yang tervalidasi.** Adaptasi didistribusikan CC BY-SA 3.0. Pilihan mode foto tersedia. [Provenansi, batas akurasi, dan perintah pengemasan](generated/README.md).

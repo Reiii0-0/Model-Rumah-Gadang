@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createArchivalPhotoMaterial, createPlaqueMaterial } from './materials';
-import { ANJUANG, COLUMN_X, COLUMN_Z, FRONT_DOOR_BAY, HALL_FLOOR, INNER_LINING } from './layout';
+import { hasColumn, ANJUANG, COLUMN_X, COLUMN_Z, FRONT_DOOR_BAY, HALL_FLOOR, INNER_LINING } from './layout';
 
 /** Axis-aligned world box around one free-standing furniture assembly. */
 export interface FurnitureBounds {
@@ -16,6 +16,8 @@ export interface InteriorBuild {
    * extents are lost. Rotated assemblies get a conservative (larger) box.
    */
   furniture: FurnitureBounds[];
+  lampLights: THREE.Light[];
+  lampMaterials: THREE.MeshStandardMaterial[];
 }
 
 export function buildInterior(
@@ -27,6 +29,7 @@ export function buildInterior(
     mahogany: THREE.MeshStandardMaterial;
   } | null
 ): InteriorBuild {
+  const lampLights: THREE.Light[] = [];
   const group = new THREE.Group();
   group.name = 'interior';
   group.userData.partId = 'interior';
@@ -44,7 +47,6 @@ export function buildInterior(
   const mahogany = surfaces?.mahogany || mat('#6d2e1b', 0.42);
   const bamboo = surfaces?.bambooWeave || mat('#d8ceb8', 0.9);
   const rattan = surfaces?.rattanMat || mat('#c8b289', 0.76);
-  const ornament = surfaces?.ornament || mat('#6e352b', 0.82);
   const brass = mat('#c8a951', 0.32, 0.68);
   const darkBronze = mat('#3b3024', 0.45, 0.55);
   const greenStand = mat('#2e6b47', 0.65);
@@ -87,7 +89,7 @@ export function buildInterior(
     m.name = name;
     m.position.set(...pos);
     if (rotY !== 0) m.rotation.y = rotY;
-    m.castShadow = false;
+    m.castShadow = material !== vitrineGlass;
     m.receiveShadow = material !== vitrineGlass;
     parent.add(m);
     return m;
@@ -123,8 +125,9 @@ export function buildInterior(
   for (const x of COLUMN_X) {
     const floorY = Math.abs(x) === 10 ? 2.56 : 2.05;
     for (const z of COLUMN_Z) {
+      if (!hasColumn(x,z)) continue;
       box(group, `pillar-plinth-${x}-${z}`, [0.42, 0.14, 0.42], [x, floorY + 0.07, z], darkBronze);
-      box(group, `pillar-carved-band-${x}-${z}`, [0.33, 0.14, 0.33], [x, floorY + 1.05, z], ornament);
+      box(group, `pillar-carved-band-${x}-${z}`, [0.33, 0.14, 0.33], [x, floorY + 1.05, z], timber);
       box(group, `pillar-capital-${x}-${z}`, [0.36, 0.12, 0.36], [x, 5.06, z], timber);
     }
     // Transverse tie beam (balok tarik melintang) connecting front, center, and back columns
@@ -197,6 +200,13 @@ export function buildInterior(
       }
     }
   }
+  // A varied two-level photo display, matching the dense wall gallery visible in the reference.
+  for(const [i,x] of [-7.6,-5.6,-3.6,-1.6,1.6,3.6,5.6,7.6].entries()) {
+    const w=i%3===0?.72:.46, h=i%3===0?.5:.62;
+    box(group,`gallery-upper-frame-${i}`,[w+.08,h+.08,.04],[x+.18,4.52,-3.79],timber);
+    box(group,`gallery-upper-photo-${i}`,[w,h,.045],[x+.18,4.52,-3.765],i%2?photoMat0:photoMat1);
+  }
+
   // End walls interior bamboo lining
   for (const sign of [-1, 1]) {
     const x = sign * INNER_LINING.endX;
@@ -210,18 +220,10 @@ export function buildInterior(
     box(group, `end-wall-pic-${sign}`, [0.045, 0.84, 0.66], [sign * 10.885, 3.95, 0], photoMat0);
   }
 
-  // Garuda Pancasila wall emblem & presidential portraits on the upper wall (seen in pdikm-interior.jpg)
-  const garudaGroup = new THREE.Group();
-  garudaGroup.name = 'garuda-emblem';
-  garudaGroup.position.set(1.38, 4.55, -3.77);
-  group.add(garudaGroup);
-  box(garudaGroup, 'garuda-wing-left', [0.34, 0.42, 0.04], [-0.2, 0.04, 0], brass, 0.15);
-  box(garudaGroup, 'garuda-wing-right', [0.34, 0.42, 0.04], [0.2, 0.04, 0], brass, -0.15);
-  box(garudaGroup, 'garuda-shield', [0.18, 0.22, 0.06], [0, 0.02, 0.02], redStand);
-  box(garudaGroup, 'garuda-scroll', [0.36, 0.06, 0.05], [0, -0.2, 0.02], creamShelf);
+  // The national emblem is omitted until a faithful, verified asset is available.
 
   // Pillar-mounted archival frames & lantern sconces (seen on foreground pillars in pdikm-interior.jpg)
-  for (const x of [-4, -2, 0, 2, 4]) {
+  for (const x of [-4, -2, 2, 4]) {
     box(group, `pillar-notice-frame-${x}`, [0.34, 0.44, 0.03], [x, 3.38, 0.16], timber);
     box(group, `pillar-notice-pic-${x}`, [0.28, 0.38, 0.035], [x, 3.38, 0.165], photoMat1);
   }
@@ -244,16 +246,33 @@ export function buildInterior(
     ch.add(rod);
     const hub = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass);
     ch.add(hub);
+    const light=new THREE.PointLight('#ffe0b1',18,7,2);
+    light.position.set(cx,4.65,0); light.name=`chandelier-source-${cx}`;
+    lampLights.push(light);group.add(light);
     for (let a = 0; a < 6; a++) {
       const ang = (a * Math.PI) / 3;
       const rx = Math.cos(ang) * 0.42;
       const rz = Math.sin(ang) * 0.42;
-      box(ch, `ch-arm-${cx}-${a}`, [0.42, 0.025, 0.025], [rx * 0.5, -0.04, rz * 0.5], darkBronze, -ang);
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.055, 0.14, 8), lampGlass);
+      const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(rx*.6,-.24,rz*.6),new THREE.Vector3(rx,-.1,rz),new THREE.Vector3(rx,.02,rz)]);
+      ch.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.018,6,false),darkBronze));
+      const cup = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,12), lampGlass);
+      cup.scale.set(1,.7,1);
       cup.position.set(rx, 0.05, rz);
       cup.name = `ch-shade-${cx}-${a}`;
       ch.add(cup);
     }
+  }
+
+  // Tube fixtures seen attached below the cross-beams in Inside_the_PDIKM.JPG.
+  // Four fixed downlights approximate their broad emission; only two cast shadows.
+  for(const x of [-6,-2,2,6]) {
+    box(group,`tube-housing-${x}`,[.16,.08,1.3],[x,4.96,-1.9],creamShelf);
+    box(group,`tube-diffuser-${x}`,[.09,.035,1.18],[x,4.90,-1.9],lampGlass);
+    const light=new THREE.SpotLight('#fff1d8',42,8,Math.PI*.44,.65,2);
+    light.position.set(x,4.84,-1.9);light.target.position.set(x,2.05,-1.9);
+    light.name=`tube-source-${x}`;light.castShadow=Math.abs(x)===2;
+    light.shadow.mapSize.set(512,512);light.shadow.bias=-.0002;light.shadow.normalBias=.025;
+    lampLights.push(light);group.add(light,light.target);
   }
 
   // 6. Inauguration Plaque on Carved Green-and-Red Minang Stand (prasasti peresmian PDIKM in foreground)
@@ -282,7 +301,7 @@ export function buildInterior(
   // 7. Polished Mahogany Reception & Guestbook Desk (meja penerima tamu di kanan depan)
   const deskGroup = new THREE.Group();
   deskGroup.name = 'reception-desk-assembly';
-  deskGroup.position.set(2.35, 2.05, 1.85);
+  deskGroup.position.set(3.1, 2.05, 1.85);
   group.add(deskGroup);
   // Front counter & side return counter
   box(deskGroup, 'reception-front-body', [2.35, 0.82, 0.68], [0, 0.41, 0], mahogany);
@@ -327,8 +346,8 @@ export function buildInterior(
     // Transparent glass enclosure
     box(v, `${id}-glass`, [w - 0.04, h - 0.42, d - 0.04], [0, 0.38 + (h - 0.42) / 2, 0], vitrineGlass);
   }
-  addVitrine('center-right-1', 2.65, -0.35, 2.1, 0.82, 1.65);
-  addVitrine('center-right-2', 5.25, -0.35, 2.1, 0.82, 1.65);
+  addVitrine('center-right-1', 2.65, -1.5, 2.1, 0.7, 1.65);
+  addVitrine('center-right-2', 5.25, -1.5, 2.1, 0.7, 1.65);
   addVitrine('rear-left-1', -5.8, -3.15, 1.85, 0.68, 1.72);
   addVitrine('rear-left-2', -3.2, -3.15, 1.85, 0.68, 1.72);
   addVitrine('rear-right-1', 3.2, -3.15, 1.85, 0.68, 1.72);
@@ -383,5 +402,5 @@ export function buildInterior(
     box: new THREE.Box3().setFromObject(g),
   }));
 
-  return { group, ceilingGroup, furniture };
+  return { group, ceilingGroup, furniture, lampLights, lampMaterials: [lampGlass] };
 }

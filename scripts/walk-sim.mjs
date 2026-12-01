@@ -90,7 +90,6 @@ try {
   const is = (label, ok, got, want) => ({ label, ok, got: String(got), want });
 
   const R = 0.3; // PLAYER_RADIUS
-  const columnBand = 0.33 / 2;
 
   // Arah: (0, 1) = W (maju ke -Z), (0, -1) = S, (1, 0) = D (kanan = +X), (-1, 0) = A.
   const scenarios = [
@@ -108,28 +107,28 @@ try {
       },
     },
     {
-      name: 'Tiang depan di balik pintu menahan jalur lurus di x = 0',
+      name: 'Jalur lurus pintu ke aula bebas tiang dan meja',
       run() {
-        const { player, run } = setup(0, 14, { doorOpen: true });
-        run(0, 1, 5);
-        return [near('z (tertahan tiang 0,3.65)', player.z, L.COLUMN_Z[2] + columnBand + R)];
+        const { player, world, run } = setup(0, 14, { doorOpen: true });
+        const { maxFeet } = run(0, 1, 5);
+        return [near('sampai aula tanpa berbelok', player.z, -1),
+          near('x tetap di sumbu pintu', player.x, 0),
+          near('lantai tanpa lonjakan ambang', maxFeet, L.HALL_FLOOR_TOP),
+          is('di dalam', world.isIndoors(player.x,player.z), world.isIndoors(player.x,player.z), 'true')];
       },
     },
     {
-      name: 'Pintu terbuka: naik, mengitari tiang, melangkahi ambang, tertahan meja tamu',
+      name: 'Lantai penghubung serambi ke aula kontinu pada seluruh lebar pintu',
       run() {
-        const { player, world, run } = setup(0, 14, { doorOpen: true });
-        run(0, 1, 4); // sampai di depan tiang, di antara daun pintu yang terbuka
-        run(1, 0, 0.2); // geser 0.6 m ke kanan, ke celah antara tiang dan kusen
-        const { maxFeet } = run(0, 1, 3);
-        const desk = furniture.find((f) => f.name === 'reception-desk-assembly');
-        return [
-          near('x (di celah kanan tiang)', player.x, 0.6),
-          near('z (tertahan meja tamu)', player.z, desk.box.max.z + R),
-          near('kaki di lantai aula', player.feet, L.HALL_FLOOR_TOP),
-          near('ambang dilangkahi (kaki tertinggi = puncak ambang)', maxFeet, L.SILL_TOP),
-          is('di dalam rumah', world.isIndoors(player.x, player.z), world.isIndoors(player.x, player.z), 'true'),
-        ];
+        const { world } = setup(0, 6);
+        let largest = 0;
+        for (const x of [-0.5,0,0.5]) {
+          let prev=world.getGroundHeight(x,5.4);
+          for(let z=5.39; z>=3.4; z-=0.01) {
+            const h=world.getGroundHeight(x,z); largest=Math.max(largest,Math.abs(h-prev)); prev=h;
+          }
+        }
+        return [is('perubahan tinggi <= 3 cm',largest<=0.03,largest,'<= 0.03')];
       },
     },
     {
@@ -156,12 +155,12 @@ try {
       },
     },
     {
-      name: 'Sisi serambi berpagar tak terlihat (tidak jatuh 2 m)',
+      name: 'Dinding samping serambi menahan pemain',
       run() {
         const { player, run } = setup(0.5, 4.8);
         run(1, 0, 2);
         return [
-          near('x (tertahan pagar sisi)', player.x, L.PORCH.landing.size[0] / 2 - R),
+          near('x (tertahan pagar sisi)', player.x, L.PORCH.sideWall.innerX - R),
           near('kaki tetap di serambi', player.feet, L.PORCH_TOP),
         ];
       },

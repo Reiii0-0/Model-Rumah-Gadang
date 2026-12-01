@@ -18,6 +18,8 @@ export const topOf = (centerY: number, height: number) => centerY + height / 2;
 /** Column grid: 11 bays along X, three rows along Z (front, center, back). */
 export const COLUMN_X = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10] as const;
 export const COLUMN_Z = [-3.65, 0, 3.65] as const;
+// Keep the central entrance aisle clear; navigation adaptation, not a surveyed structural plan.
+export const hasColumn = (x: number, z: number) => !(x === 0 && z >= 0);
 export const COLUMN = { size: 0.28, height: 5.25, centerY: 2.7 } as const;
 
 /** Raised timber floor slab that carries the whole house. */
@@ -83,6 +85,7 @@ export const ANJUANG_STEP_TOP = topOf(ANJUANG.step.centerY, ANJUANG.step.size[1]
 export const PORCH = {
   landing: { size: [2.75, 0.23, 1.8] as Vec3, center: [0, 1.93, 4.8] as Vec3 },
   pillar: { x: 1.33, z: 5.58, size: [0.25, 3.55, 0.3] as Vec3, centerY: 3.64 },
+  sideWall: { innerX: 1.24, outerX: 1.44, topY: 5.025, zMin: 4.05, zMax: 5.7 },
   sidePanel: { x: 1.08, z: 5.58, size: [0.45, 3.1, 0.22] as Vec3, centerY: 3.57 },
 } as const;
 export const PORCH_TOP = topOf(PORCH.landing.center[1], PORCH.landing.size[1]);
@@ -92,7 +95,8 @@ export const DOOR = {
   hingeX: 0.82,
   hingeY: 2.04,
   hingeZ: 5.26,
-  leaf: [0.81, 2.68, 0.12] as Vec3,
+  // 2 mm meeting overlap avoids a Float32 raycast slit at the centre seam.
+  leaf: [0.822, 2.68, 0.12] as Vec3,
   openAngle: Math.PI * 0.48,
 } as const;
 

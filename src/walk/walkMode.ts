@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { DOOR } from '../model/layout';
 import type { Object3D, PerspectiveCamera, Scene } from 'three';
 import type { DoorState } from '../doors';
 import type { House } from '../model/house';
@@ -13,7 +14,7 @@ import { DebugOverlay } from './overlay';
 import { Picker } from './picker';
 import type { MoveInput } from './types';
 
-const WALK_FOV = 70;
+const WALK_FOV = 52;
 /** Dekat dinding mata bisa hanya 0.3 m dari permukaan; near orbit (0.1) masih aman tapi lebih kecil lebih lega. */
 const WALK_NEAR = 0.05;
 /** Jarak maksimum mata ke daun pintu agar klik berlaku (m). */
@@ -24,6 +25,9 @@ const NO_MOVE = { x: 0, z: 0 } as const;
 
 export interface WalkModeText {
   doorBlocked: string;
+  doorOpen: string;
+  doorClose: string;
+  doorApproach: string;
 }
 
 export interface WalkModeOptions {
@@ -123,6 +127,7 @@ export class WalkMode {
       onHover: (x, y) => (this.hover = { x, y }),
       onKeyDown: (code) => {
         if (code === DEBUG_KEY) this.debug.toggle();
+        if (code === 'KeyE') this.interactDoor();
       },
       acceptKey: this.o.acceptKey,
     });
@@ -160,6 +165,7 @@ export class WalkMode {
   /** dt dalam detik, sudah dibatasi pemanggil. */
   update(dt: number): void {
     if (!this.active || !this.player) return;
+    this.updateProjection();
     this.player.update(dt);
     this.colliders.update();
 
@@ -202,13 +208,35 @@ export class WalkMode {
     };
   }
 
+  updateProjection(): void {
+    if (!this.active) return;
+    const camera = this.o.camera;
+    // Cap horizontal FOV on wide screens as well as vertical FOV.
+    const fov = Math.min(WALK_FOV, 2 * Math.atan(Math.tan(85 * Math.PI / 360) / camera.aspect) * 180 / Math.PI);
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
+
+  private nearDoor(): boolean {
+    const p = this.player;
+    return !!p && Math.abs(p.x) < DOOR.hingeX + 0.15 && Math.abs(p.z - DOOR.hingeZ) <= DOOR_REACH;
+  }
+
+  private interactDoor(): void {
+    if (!this.nearDoor()) { this.showMessage(this.o.text().doorApproach); return; }
+    const msg = this.o.toggleDoor();
+    if (msg) this.showMessage(msg);
+    else this.messageTimer = 0;
+  }
+
   private click(x: number, y: number): void {
     const result = this.picker.pick(x, y);
     if (result?.target) {
       const msg = result.target.onInteract();
       if (msg) this.showMessage(msg);
+      else this.messageTimer = 0;
       return;
     }
+    if (result?.outOfReach) { this.showMessage(this.o.text().doorApproach); return; }
     this.o.selectFromObject(result?.hit.object ?? null);
   }
 
@@ -221,6 +249,7 @@ export class WalkMode {
   private renderHud(): void {
     const p = this.player!;
     const lines: string[] = [];
+    if (this.nearDoor()) lines.push(this.o.door.open ? this.o.text().doorClose : this.o.text().doorOpen);
     if (this.debug.visible) {
       const deg = (r: number) => ((r * 180) / Math.PI).toFixed(0);
       const active = this.world.collidables.filter((c) => c.enabled).length;

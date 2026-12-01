@@ -333,7 +333,7 @@ try {
     // Past the column behind the door (right-hand gap), over the raised threshold, into the hall.
     await teleport(0.6, 4.6);
     await holdKey('KeyW', () => window.__app.walk.snapshot().indoors);
-    await waitForCondition(() => window.__app.snapshot().hemi > 3);
+    await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 7);
     let w = await walkSnap();
     assert.ok(w.z < 3.89 && w.feet > 2.06, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
     await teleport(0.6, 2.9, 0.35);
@@ -376,6 +376,39 @@ try {
     await waitForCondition(() => !window.__app.snapshot().walking);
     assert.equal((await snapshot()).view, 'interior');
     await page.locator('#reset-camera').click();
+  });
+
+  await check('Entrance regression: centre click, E, continuous straight aisle, calibrated FOV and real carving texture', async () => {
+    await waitForCondition(() => window.__app.snapshot().ornamentPhotoLoaded);
+    assert.equal((await snapshot()).ornamentPhotoError, '');
+    await page.locator('#walk-button').click();
+    await page.keyboard.press('KeyE');
+    assert.equal((await snapshot()).doorOpen, false, 'E cannot open a distant door');
+    await teleport(0, 6.6);
+    const r = await page.locator('canvas').boundingBox();
+    await page.mouse.click(r.x+r.width/2, r.y+r.height/2);
+    await waitForCondition(() => window.__app.snapshot().doorAngle > 1.4);
+    assert.ok((await snapshot()).fov <= 52, 'walk vertical FOV is capped');
+    await page.keyboard.press('KeyE');
+    await waitForCondition(() => window.__app.snapshot().doorAngle < 0.01);
+    await page.keyboard.press('KeyE');
+    await waitForCondition(() => window.__app.snapshot().doorAngle > 1.4);
+    await holdKey('KeyW', () => window.__app.walk.snapshot().z < 1.8);
+    const p = await walkSnap();
+    assert.ok(Math.abs(p.x)<0.01 && p.indoors, 'walk through the whole entrance without sidestepping');
+    assert.ok(Math.abs(p.eyeY-p.feet-1.64)<0.03, 'human eye height maintained');
+    await capturePng('evidence/final/walk-clear-aisle.png');
+    await teleport(0, 2.8, -0.7);
+    await capturePng('evidence/final/walk-human-scale.png');
+    await page.setViewportSize({width:1920,height:800});
+    await waitForCondition(() => window.__app.snapshot().fov < 52);
+    const rect=await page.locator('canvas').boundingBox();
+    const vfov=(await snapshot()).fov;
+    assert.ok(2*Math.atan(Math.tan(vfov*Math.PI/360)*rect.width/rect.height)*180/Math.PI<=85.1);
+    await page.setViewportSize({width:1440,height:960});
+    await page.keyboard.press('Escape');
+    await page.locator('#door-button').click();
+    await waitForCondition(() => window.__app.snapshot().doorAngle < 0.01);
   });
 
   await check('Help dialog and six licensed reference photos work in the production build', async () => {

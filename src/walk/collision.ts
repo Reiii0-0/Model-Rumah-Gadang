@@ -14,14 +14,9 @@ import type { Collidable } from './types';
  */
 
 export const PLAYER_RADIUS = 0.3;
-/** Tinggi mata (kamera) dari kaki. */
-export const EYE_HEIGHT = 1.6;
-/**
- * Tinggi badan dari kaki = mata + 0.2 m (ruang untuk dahi dan ubun-ubun).
- * Diturunkan dari EYE_HEIGHT supaya keduanya tidak bisa berselisih: mengubah tinggi mata
- * otomatis mengubah kotak mana yang dianggap 'kena kepala' (mis. ambang atas pintu).
- */
-export const PLAYER_HEIGHT = EYE_HEIGHT + 0.2;
+/** Reference visitor: 175 cm stature; eye level approximated 11 cm below crown. */
+export const PLAYER_HEIGHT = 1.75;
+export const EYE_HEIGHT = PLAYER_HEIGHT - 0.11;
 /**
  * Kotak yang puncaknya tidak lebih dari ini di atas kaki tidak menghalangi (bisa dilangkahi),
  * mis. tikar atau ambang pintu. Tangga TIDAK memakai ini: tangga ditangani getGroundHeight.

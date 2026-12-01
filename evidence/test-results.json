@@ -1,6 +1,6 @@
 {
-  "testedAt": "2026-11-21T08:10:28.617Z",
-  "browser": "158.0.4370.33",
+  "testedAt": "2026-11-30T20:18:11.681Z",
+  "browser": "159.0.8154.6",
   "renderer": "Chromium headless / SwiftShader; touch emulated through CDP",
   "results": [
     {
@@ -60,6 +60,10 @@
       "status": "pass"
     },
     {
+      "name": "Entrance regression: centre click, E, continuous straight aisle, calibrated FOV and real carving texture",
+      "status": "pass"
+    },
+    {
       "name": "Help dialog and six licensed reference photos work in the production build",
       "status": "pass"
     },
@@ -97,19 +101,68 @@
     }
   ],
   "errors": [],
-  "warnings": [
-    "[.WebGL-0x503c0062ca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[.WebGL-0x503c0062ca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[.WebGL-0x503c0062ca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[.WebGL-0x503c0062ca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
-  ],
+  "warnings": [],
   "stats": {
     "ready": true,
+    "ornamentPhotoLoaded": true,
+    "ornamentPhotoError": "",
     "phase": "interaction",
     "lang": "id",
     "selected": null,
     "night": false,
     "nightMix": 0,
+    "solar": {
+      "hour": 10,
+      "running": false,
+      "sunPosition": [
+        -21.87567169789029,
+        22.197485914090862,
+        -46.66809962216594
+      ],
+      "moonVisible": false,
+      "sunVisible": true
+    },
+    "lampsEnabled": true,
+    "lampPositions": [
+      [
+        -5.2,
+        4.65,
+        0
+      ],
+      [
+        0,
+        4.65,
+        0
+      ],
+      [
+        5.2,
+        4.65,
+        0
+      ],
+      [
+        -6,
+        4.84,
+        -1.9
+      ],
+      [
+        -2,
+        4.84,
+        -1.9
+      ],
+      [
+        2,
+        4.84,
+        -1.9
+      ],
+      [
+        6,
+        4.84,
+        -1.9
+      ]
+    ],
+    "playerHeight": 1.75,
+    "eyeHeight": 1.64,
+    "scaleVisible": false,
     "doorOpen": false,
     "doorAngle": 0,
     "cutaway": false,
@@ -128,18 +181,19 @@
       4.7,
       0
     ],
+    "fov": 34,
     "exposure": 1.1,
-    "hemi": 2.1,
-    "sun": 3.2,
-    "sunColor": "fff0d0",
+    "hemi": 1.45,
+    "sun": 3.0210800361436867,
+    "sunColor": "ffeac8",
     "shadowEnabled": true,
     "shadowMap": [
       2048,
       2048
     ],
-    "drawCalls": 92,
-    "triangles": 124978,
-    "frameCount": 123,
+    "drawCalls": 368,
+    "triangles": 269738,
+    "frameCount": 117,
     "canvas": [
       554,
       184

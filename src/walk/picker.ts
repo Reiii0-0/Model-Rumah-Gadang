@@ -7,6 +7,7 @@ export interface PickResult {
   hit: Intersection;
   /** Interactable pemilik hit bila ada DAN dalam jangkauan, selain itu null. */
   target: Interactable | null;
+  outOfReach: boolean;
 }
 
 /**
@@ -31,6 +32,7 @@ export class Picker {
     const rect = this.canvas.getBoundingClientRect();
     // Koordinat layar -> NDC (-1..1), sumbu Y dibalik (layar ke bawah, NDC ke atas).
     this.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.scene.updateMatrixWorld(true);
     this.camera.updateMatrixWorld();
     this.raycaster.setFromCamera(this.ndc, this.camera);
 
@@ -40,7 +42,7 @@ export class Picker {
     if (!hit) return null;
 
     const owner = this.owner(hit.object);
-    return { hit, target: owner && hit.distance <= owner.maxDistance ? owner : null };
+    return { hit, target: owner && hit.distance <= owner.maxDistance ? owner : null, outOfReach: !!owner && hit.distance > owner.maxDistance };
   }
 
   /** Naik ke parent sampai ketemu objek yang terdaftar sebagai interactable. */

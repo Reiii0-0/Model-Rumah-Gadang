@@ -1,0 +1,149 @@
+{
+  "shots": [
+    "front",
+    "side",
+    "back",
+    "perspective"
+  ],
+  "errors": [],
+  "checks": [
+    "front/side/back/perspective",
+    "close and oblique",
+    "identical pixels at fixed camera across time",
+    "tablet and mobile overflow"
+  ],
+  "snapshot": {
+    "ready": true,
+    "ornamentHDLoaded": true,
+    "ornamentHDEnabled": true,
+    "ornamentHDError": "",
+    "ornamentPhotoLoaded": true,
+    "ornamentPhotoError": "",
+    "phase": "interaction",
+    "lang": "id",
+    "selected": null,
+    "night": false,
+    "nightMix": 0,
+    "solar": {
+      "hour": 10,
+      "running": false,
+      "sunDiscPosition": [
+        -27.50309331963074,
+        22.86564239755613,
+        -88.00989862281835
+      ],
+      "moonDiscPosition": [
+        27.50309331963074,
+        -22.86564239755613,
+        -88.00989862281835
+      ],
+      "sunPosition": [
+        -15.922843500838848,
+        16.23800349332197,
+        -50.95309920268431
+      ],
+      "moonVisible": false,
+      "sunVisible": true
+    },
+    "solarScreen": {
+      "sun": [
+        0.4352539483315764,
+        0.7069092402917407,
+        0.999527325024088
+      ],
+      "moon": [
+        1.8335851652178892,
+        -0.3675894690070739,
+        0.999366721783317
+      ]
+    },
+    "lampsEnabled": true,
+    "lampPositions": [
+      [
+        -5.2,
+        4.65,
+        0
+      ],
+      [
+        0,
+        4.65,
+        0
+      ],
+      [
+        5.2,
+        4.65,
+        0
+      ],
+      [
+        -6,
+        4.84,
+        -1.9
+      ],
+      [
+        -2,
+        4.84,
+        -1.9
+      ],
+      [
+        2,
+        4.84,
+        -1.9
+      ],
+      [
+        6,
+        4.84,
+        -1.9
+      ]
+    ],
+    "playerHeight": 1.75,
+    "eyeHeight": 1.64,
+    "scaleVisible": false,
+    "doorOpen": false,
+    "doorAngle": 0,
+    "cutaway": false,
+    "roofVisible": true,
+    "ceilingVisible": true,
+    "touring": false,
+    "view": "perspective",
+    "walking": false,
+    "camera": [
+      33.384645849013204,
+      17.386165422625023,
+      61.761594820674425
+    ],
+    "target": [
+      0,
+      4.7,
+      0
+    ],
+    "fov": 34,
+    "exposure": 1.1,
+    "hemi": 1.45,
+    "sun": 3.0210800361436867,
+    "sunColor": "ffeac8",
+    "shadowEnabled": true,
+    "shadowMap": [
+      2048,
+      2048
+    ],
+    "drawCalls": 407,
+    "triangles": 276092,
+    "frameCount": 35,
+    "canvas": [
+      390,
+      462
+    ],
+    "parts": [
+      "roof",
+      "body",
+      "pillars",
+      "stairs",
+      "doors",
+      "windows",
+      "ornaments",
+      "interior"
+    ],
+    "antialias": true
+  },
+  "renderer": "Chromium SwiftShader"
+}

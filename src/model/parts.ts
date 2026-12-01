@@ -64,7 +64,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Kolong',
       category: 'FONDASI PANGGUNG · UMPAK BATU SANDI',
       description:
-        'Tiga puluh tiang kayu juha menopang lantai panggung di atas batu sandi agar tahan guncangan gempa. Bagian kolong ditutup kisi bambu diagonal dengan lengkungan ukir di sepanjang tepi bawah.',
+        'Model memakai 31 tiang kayu pada batu sandi; dua posisi grid di jalur masuk dikosongkan untuk navigasi. Susunan ini belum diverifikasi sebagai denah struktur asli. Bagian kolong ditutup kisi bambu diagonal dengan lengkungan ukir di sepanjang tepi bawah.',
       evidence:
         'Barisan tiang luar dan tonggak ruang dalam merujuk foto eksterior serta ruang pamer PDIKM.',
     },
@@ -73,7 +73,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Sandi Batu',
       category: 'TONGGAK PANGGUANG · BATU SANDI',
       description:
-        'Tigo puluah tonggak kayu manopang lantai pangguang di ateh batu sandi supayo tahan guncangan gampo. Bagian kolong ditutuik kisi bambu basilang jo langkuang ukia di tapi bawah.',
+        'Model mamakai 31 tonggak; duo posisi di jalan masuak dikosongkan untuak bajalan. Susunan iko alun diverifikasi sebagai denah asli. Bagian kolong ditutuik kisi bambu basilang jo langkuang ukia di tapi bawah.',
       evidence:
         'Barisan tonggak lua jo tonggak ruang dalam marujuak foto lua sarato ruang pamer PDIKM.',
     },
@@ -145,21 +145,21 @@ export const partInfo = {
     tag: 'UKIRAN',
     id: {
       title: 'Ukiran Minang',
-      subtitle: 'Aka Cino & Pucuak Rabuang',
-      category: 'RAGAM HIAS · MARAWA TIGA WARNA',
+      subtitle: 'Panel foto / rekonstruksi HD (AI)',
+      category: 'PANEL RUJUKAN · INTERPRETASI DIGITAL',
       description:
-        'Bidang papan dihiasi motif sulur Aka Cino, Pucuak Rabuang, dan Itiak Pulang Patang dengan perpaduan warna merah kesumba, kuning kunyit keemasan, dan hitam sirih, dilengkapi papan nama PDIKM.',
+        'Mode HD memakai interpretasi panel berbantuan AI dari foto PDIKM. Mode foto tersedia untuk perbandingan. Nama dan ketepatan motif belum diverifikasi ahli budaya.',
       evidence:
-        'Merujuk foto Rumitnya Ukiran Minang. Pola relief direkonstruksi secara prosedural dengan tekstur kanvas resolusi tinggi.',
+        'Rujukan: foto Pemkot Padang Panjang (PD-IDGov) dan Detlef Langer (CC BY-SA 3.0). Atlas HD adalah adaptasi digital, bukan dokumentasi objek asli.',
     },
     min: {
       title: 'Ukiran Minang',
-      subtitle: 'Aka Cino & Pucuak Rabuang',
-      category: 'RAGAM UKIA · WARNA MARAWA',
+      subtitle: 'Panel foto / rekonstruksi HD (AI)',
+      category: 'PANEL RUJUAKAN · INTERPRETASI DIGITAL',
       description:
-        'Bidang papan dihiasi ukiran Aka Cino, Pucuak Rabuang, jo Itiak Pulang Patang dalam paduan warna sirah kasumbo, kuniang kunyik ameh, jo itam siriah, langkok jo papan namo PDIKM.',
+        'Mode HD mamakai interpretasi panel babantuan AI dari foto PDIKM. Mode foto ado untuak pambandiang. Namo jo katepatan motif alun dipariso ahli budaya.',
       evidence:
-        'Marujuak foto Rumitnya Ukiran Minang. Pola ukia disusun sacaro prosedural jo tekstur kanvas.',
+        'Rujuakan: Pemkot Padang Panjang jo Detlef Langer. Atlas HD adolah adaptasi digital, bukan foto objek asli.',
     },
   },
   interior: {
@@ -169,16 +169,16 @@ export const partInfo = {
       subtitle: 'Galeri & Pustaka Budaya',
       category: 'INTERIOR DOKUMENTASI · TIKAR ROTAN & PLAFON BAMBU',
       description:
-        'Aula pamer berlantai tikar rotan dan berplafon anyaman bambu miring, memuat balok pengikat tiang berukir, meja buku tamu, prasasti peresmian, etalase manuskrip kaca, rak pustaka, dan lampu gantung antik.',
+        'Aula pamer berlantai tikar rotan dan berplafon anyaman bambu miring, memuat balok pengikat tiang berukir, meja tamu, panel informasi model, etalase kaca, foto referensi PDIKM, dan lampu gantung. Isi koleksi tidak direkonstruksi sebagai artefak asli.',
       evidence:
-        'Merujuk foto Inside the PDIKM.JPG (CC BY-SA 3.0). Perabot di luar cakupan lensa kamera disusun secara simetris.',
+        'Merujuk foto Inside the PDIKM.JPG (CC BY-SA 3.0). Tata letak perabot dan jalur masuk diadaptasi untuk navigasi; bukan denah terukur.',
     },
     min: {
       title: 'Ruang Dalam PDIKM',
       subtitle: 'Ruang Pamer & Pustaka Adat',
       category: 'RUANG DALAM · LAPIK ROTAN & LOTENG BAMBU',
       description:
-        'Ruang pamer balantai lapik rotan jo loteng anyaman bambu miriang, mamuek balok pangikek tonggak baukia, meja buku tamu, prasasti parasmian, lamari kaco naskah kuno, rak buku, jo lampu gantuang.',
+        'Ruang pamer balantai lapik rotan jo loteng anyaman bambu miriang, mamuek balok pangikek tonggak baukia, meja tamu, panel informasi model, lamari kaco, foto rujuakan PDIKM, jo lampu gantuang. Isi koleksi bukan salinan artefak asli.',
       evidence:
         'Marujuak foto Inside the PDIKM.JPG (CC BY-SA 3.0). Susunan parabot di lua jangkauan foto disusun sacaro simetris.',
     },
@@ -230,7 +230,7 @@ export const uiText = {
       default: 'Fasad dan proporsi mengacu pada foto dokumentasi PDIKM',
       back: 'Sisi belakang disusun simetris karena ketiadaan foto pembanding',
       interior: 'Ruang dalam mengacu pada foto Inside the PDIKM.JPG (CC BY-SA 3.0)',
-      walk: 'Tabrakan didekati kotak sejajar sumbu · tinggi mata 1,6 m',
+      walk: 'Tabrakan didekati kotak sejajar sumbu · badan 1,75 m · mata 1,64 m',
     },
     dayLabel: 'Siang',
     nightLabel: 'Malam',
@@ -243,8 +243,11 @@ export const uiText = {
     walkStartLabel: 'Jalan',
     walkStopLabel: 'Selesai jalan',
     walkHint:
-      'W A S D jalan · Shift lari · Tahan dan seret untuk melihat · Klik pintu untuk buka/tutup · Klik bagian rumah untuk detail · Esc keluar',
+      'W A S D jalan · Shift lari · Tahan dan seret untuk melihat · Klik daun pintu atau E di dekat pintu untuk buka/tutup · Klik bagian rumah untuk detail · Esc keluar',
     walkDoorBlocked: 'Menyingkir dari ambang pintu dulu',
+    walkDoorOpen: 'E · Buka pintu / klik daun pintu',
+    walkDoorClose: 'E · Tutup pintu / klik daun pintu',
+    walkDoorApproach: 'Dekati pintu (maks. 2,5 m), lalu klik daun pintu atau tekan E.',
     resetLabel: 'Reset',
     exposureLabel: 'Eksposur',
     gestureHint:
@@ -321,7 +324,7 @@ export const uiText = {
       default: 'Fasad muko jo ukuran marujuak foto dokumentasi PDIKM',
       back: 'Sisi balakang disusun simetris karano alun ado foto pamandiang',
       interior: 'Ruang dalam marujuak foto Inside the PDIKM.JPG (CC BY-SA 3.0)',
-      walk: 'Tabrakan didakati kotak sajajar sumbu · tinggi mato 1,6 m',
+      walk: 'Tabrakan didakati kotak sajajar sumbu · badan 1,75 m · mato 1,64 m',
     },
     dayLabel: 'Siang',
     nightLabel: 'Malam',
@@ -334,8 +337,11 @@ export const uiText = {
     walkStartLabel: 'Bajalan',
     walkStopLabel: 'Baranti bajalan',
     walkHint:
-      'W A S D bajalan · Shift balari · Tahan jo gesa untuak mancaliak · Klik pintu untuak bukak/tutuik · Klik bagian rumah untuak keterangan · Esc kalua',
+      'W A S D bajalan · Shift balari · Tahan jo gesa untuak mancaliak · Klik daun pintu atau E di dakek pintu untuak bukak/tutuik · Klik bagian rumah untuak keterangan · Esc kalua',
     walkDoorBlocked: 'Manyisiahlah dari ambang pintu dulu',
+    walkDoorOpen: 'E · Bukak pintu / klik daun pintu',
+    walkDoorClose: 'E · Tutuik pintu / klik daun pintu',
+    walkDoorApproach: 'Dakeki pintu (maks. 2,5 m), lalu klik daun pintu atau takan E.',
     resetLabel: 'Reset',
     exposureLabel: 'Cahayo',
     gestureHint:

@@ -1186,3 +1186,17 @@ body.night .status-dot {
     animation-duration: 0.01ms !important;
   }
 }
+
+.environment-panel {position:absolute;left:24px;bottom:150px;z-index:5;max-width:270px;background:#f6f1e6ed;border:1px solid #c9baa0;border-radius:7px;padding:9px 12px;color:#302b27;font-size:12px;}
+.environment-panel summary {cursor:pointer;font-weight:650;min-height:32px;}
+.environment-panel output {margin-left:12px;font-variant-numeric:tabular-nums;}
+.environment-options {display:grid;gap:8px;padding-top:10px;}
+.environment-options button {min-height:40px;border:1px solid #b7a88c;border-radius:4px;background:#eee6d7;color:#302b27;cursor:pointer;}
+.environment-options button[aria-pressed="true"] {background:#7f281e;color:white;}
+.environment-options small {line-height:1.5;}
+@media(max-width:700px){.environment-panel{left:12px;bottom:190px;max-width:215px;padding:6px 9px;font-size:11px;}}
+
+#solar-hour {width:100%;min-height:32px;accent-color:#852e23;cursor:ew-resize;}
+.solar-ticks {display:flex;justify-content:space-between;font-size:10px;margin-top:-10px;}
+
+.environment-options {max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;}
