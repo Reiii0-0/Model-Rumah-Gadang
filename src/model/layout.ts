@@ -26,6 +26,20 @@ export const COLUMN = { size: 0.28, height: 5.25, centerY: 2.7 } as const;
 export const FLOOR = { length: 22.4, depth: 8, thickness: 0.28, centerY: 1.9 } as const;
 export const FLOOR_TOP = topOf(FLOOR.centerY, FLOOR.thickness);
 
+/**
+ * Raised kolong. The house above the floor is built in floor-relative coordinates and
+ * lifted as a whole by FLOOR_LIFT; columns and stairs stay on the ground. Every Y value
+ * in this file is floor-relative except the ground-anchored ones (COLUMN, STAIRS, SITE).
+ *
+ * Design assumptions, not a survey: underside of the floor beams KOLONG_CLEAR above the
+ * ground, beams BEAM_DEPTH deep below the slab. The final lift is
+ * KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thickness / 2); it stays 0 until the
+ * kolong structure (columns, beams) is in place.
+ */
+export const KOLONG_CLEAR = 2.0;
+export const BEAM_DEPTH = 0.15;
+export const FLOOR_LIFT = 0;
+
 /** Long facade walls sit at z = ±WALL.z; gable end walls at x = ±WALL.endX. */
 export const WALL = { z: 4, endX: 11.1, thickness: 0.22 } as const;
 

@@ -1,6 +1,7 @@
 import { Box3, Vector3 } from 'three';
 import type { DoorState } from '../doors';
 import { DOOR } from '../model/layout';
+import { lifted } from './houseWorld';
 import type { Collidable } from './types';
 
 /** Tambahan tebal collider di depan/belakang daun, supaya pemain tidak menempel ke kayu. */
@@ -29,7 +30,7 @@ export class DoorColliders {
     private occupied: (box: Box3) => boolean,
   ) {
     const [, height, thickness] = DOOR.leaf;
-    const y0 = DOOR.hingeY;
+    const y0 = lifted(DOOR.hingeY);
     const half = thickness / 2 + MARGIN;
     this.closed = {
       name: 'pintu (tertutup)',
@@ -74,7 +75,7 @@ function openLeafBox(side: -1 | 1): Box3 {
   const rotY = side * DOOR.openAngle; // kiri: -angle, kanan: +angle
   const cos = Math.cos(rotY);
   const sin = Math.sin(rotY);
-  const hinge = new Vector3(side * DOOR.hingeX, DOOR.hingeY, DOOR.hingeZ);
+  const hinge = new Vector3(side * DOOR.hingeX, lifted(DOOR.hingeY), DOOR.hingeZ);
   const box = new Box3();
   const half = thickness / 2 + MARGIN;
   // Empat sudut daun di ruang lokal engsel (daun terbentang ke arah -side di X).
