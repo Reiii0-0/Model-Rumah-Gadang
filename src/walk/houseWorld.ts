@@ -19,6 +19,7 @@ import {
   STAIRS,
   WALL,
   stepCenterZ,
+  stepTop,
   topOf,
 } from '../model/layout';
 import type { Pose } from './controller';
@@ -50,8 +51,8 @@ const HOUSE_OUTER = { x: 11.25, z: 4.25 } as const;
 const WALL_TOP = 5.4;
 /** Tiang di dalam rumah dibungkus cincin ukir selebar ini, setinggi dada. */
 const COLUMN_BAND = 0.33;
-/** Pegangan tangga tertinggi (ujung atas pipa pegangan). */
-const STAIR_RAIL_TOP = 2.95;
+/** Pegangan tangga tertinggi (ujung atas pipa pegangan + 0.1), sama dengan house.ts. */
+const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.topRise + 0.1;
 
 
 

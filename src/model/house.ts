@@ -185,11 +185,12 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const [leafW,leafH]=DOOR.leaf;
   for(const [pivot,s] of [[doorLeft,1],[doorRight,-1]] as const){box(pivot,`door-leaf-${s}`,[...DOOR.leaf],[s*leafW/2,leafH/2,0],timber);for(const y of [.63,1.91]) box(pivot,`door-inset-${s}-${y}`,[.57,1.0,.04],[s*.405,y,.075],red);box(pivot,`door-handle-${s}`,[.035,.2,.08],[s*.69,1.23,.12],silver);}
   for(let i=0;i<STAIRS.steps;i++) {const h=stepTop(i);box(parts.stairs,`entry-step-${i}`,[STAIRS.width,h,STAIRS.depth],[0,h/2,stepCenterZ(i)],stone);}
-  box(parts.stairs,'stair-base-pad',[2.95,.14,.85],[0,.07,9.52],stone);
+  box(parts.stairs,'stair-base-pad',[2.95,.14,.85],[0,.07,STAIRS.firstZ+.42],stone);
+  const rail=STAIRS.rail,railFoot=new THREE.Vector2(stepTop(0)+rail.footRise,STAIRS.firstZ+rail.footZOffset),railTop=new THREE.Vector2(stepTop(STAIRS.steps-1)+rail.topRise,rail.topZ);
   for(const side of [-1,1]){
     for(let i=0;i<STAIRS.steps;i++){const h=stepTop(i)+STAIRS.cheek.extra;box(parts.stairs,`stair-cheek-${side}-${i}`,[STAIRS.cheek.width,h,.38],[side*STAIRS.cheek.x,h/2,stepCenterZ(i)],red);}
-    tube(parts.stairs,`stair-handrail-${side}`,[new THREE.Vector3(side*STAIRS.cheek.x,.95,9.2),new THREE.Vector3(side*STAIRS.cheek.x,2.85,5.7)],.045,timber);
-    for(const t of [0,.33,.66,1])box(parts.stairs,`rail-post-${side}-${t}`,[.065,.85,.065],[side*STAIRS.cheek.x,.5+t*1.9,9.2-t*3.5],timber);
+    tube(parts.stairs,`stair-handrail-${side}`,[new THREE.Vector3(side*STAIRS.cheek.x,railFoot.x,railFoot.y),new THREE.Vector3(side*STAIRS.cheek.x,railTop.x,railTop.y)],.045,timber);
+    for(const t of [0,.33,.66,1]){const p=railFoot.clone().lerp(railTop,t);box(parts.stairs,`rail-post-${side}-${t}`,[.065,rail.postHeight,.065],[side*STAIRS.cheek.x,p.x-rail.postDrop,p.y],timber);}
   }
   if(detailed) {
     const ornament=surfaces!.ornament;

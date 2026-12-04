@@ -114,18 +114,30 @@ export const DOOR = {
   openAngle: Math.PI * 0.48,
 } as const;
 
-/** Stone entry stair rising from the path (+z) to the porch (-z). */
+/**
+ * Stone entry stair rising from the path (+z) to the porch (-z). Ground-anchored.
+ * The top step stays at topZ next to the porch; the step count follows the lifted porch
+ * height, so the stair grows towards the path as FLOOR_LIFT increases.
+ */
+const STAIR_RISE = 0.2;
+const STAIR_PITCH = 0.36;
+const STAIR_TOP_Z = 5.86;
+const STAIR_STEPS = Math.floor((PORCH_TOP + FLOOR_LIFT) / STAIR_RISE);
 export const STAIRS = {
-  steps: 10,
-  rise: 0.2,
+  steps: STAIR_STEPS,
+  rise: STAIR_RISE,
   /** Center-to-center distance between steps along z. */
-  pitch: 0.36,
+  pitch: STAIR_PITCH,
   /** Depth of each step block along z. */
   depth: 0.37,
   width: 2.45,
+  /** Center z of the highest step, next to the porch. */
+  topZ: STAIR_TOP_Z,
   /** Center z of the lowest step. */
-  firstZ: 9.1,
+  firstZ: STAIR_TOP_Z + (STAIR_STEPS - 1) * STAIR_PITCH,
   cheek: { x: 1.29, width: 0.14, extra: 0.12 },
+  /** Handrail ends: height above the first/last step top, and the porch-side z. */
+  rail: { footRise: 0.75, footZOffset: 0.1, topRise: 0.85, topZ: 5.7, postHeight: 0.85, postDrop: 0.45 },
 } as const;
 export const stepCenterZ = (i: number) => STAIRS.firstZ - i * STAIRS.pitch;
 export const stepTop = (i: number) => (i + 1) * STAIRS.rise;
