@@ -750,6 +750,7 @@ requestAnimationFrame(frame);
 const diagnostics = {
   snapshot: () => ({
     ready: true,
+    floorLift: FLOOR_LIFT,
     ornamentHDLoaded:ornamentSourceStatus.hdLoaded,
     ornamentHDEnabled:ornamentSourceStatus.hdEnabled,
     ornamentHDError:ornamentSourceStatus.hdError,
