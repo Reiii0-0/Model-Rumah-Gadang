@@ -40,6 +40,23 @@ export const KOLONG_CLEAR = 2.0;
 export const BEAM_DEPTH = 0.15;
 export const FLOOR_LIFT = KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thickness / 2);
 
+/**
+ * Carved skirt hanging from the front and back floor edge, in front of the column rows at
+ * z = ±rowZ. One arch spans each pair of neighbouring columns: the pointed tips meet at the
+ * columns, tipY above the ground (absolute), and the crown at mid-span meets the slab
+ * underside. The bays on either side of the entrance stay open.
+ *
+ * Only the part of each arch within lowHalfWidth of a column hangs below 1.75 m (0.146 m
+ * for the curve in house.ts, plus the trim tube), so walk mode blocks just that strip and
+ * the kolong stays open between the columns.
+ */
+export const SKIRT = { rowZ: 3.99, tipY: 1.5, lowHalfWidth: 0.17 } as const;
+/** Skirt bays as [xLeft, xRight] column pairs; `front` skips the bays beside the entrance. */
+export const skirtBays = (front: boolean) =>
+  COLUMN_X.slice(1)
+    .map((b, i) => [COLUMN_X[i], b] as const)
+    .filter(([a, b]) => !front || (hasColumn(a, 1) && hasColumn(b, 1)));
+
 /** Long facade walls sit at z = ±WALL.z; gable end walls at x = ±WALL.endX. */
 export const WALL = { z: 4, endX: 11.1, thickness: 0.22 } as const;
 

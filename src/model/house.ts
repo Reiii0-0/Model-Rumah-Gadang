@@ -4,7 +4,7 @@ import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,BEAM_DEPTH,KOLONG_CLEAR,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {hasColumn,skirtBays,BEAM_DEPTH,SKIRT,KOLONG_CLEAR,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -201,15 +201,25 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   }
   if(detailed) {
     const ornament=surfaces!.ornament;
+    // Skirt (see SKIRT in layout.ts). Heights are floor-relative because parts.ornaments is
+    // lifted. Profile: u runs from the bay centre (0) to a column (1), f from the tips (0) to
+    // the crown (1); the trim tube follows the same edge.
+    const trimR=.026,top=1.94,tip=SKIRT.tipY-FLOOR_LIFT,crown=FLOOR.centerY-FLOOR.thickness/2;
+    for(const z of [-SKIRT.rowZ,SKIRT.rowZ]) for(const [a,b] of skirtBays(z>0)) {
+      const cx=(a+b)/2,half=(b-a)/2,s=Math.sign(z),at=(u:number,f:number)=>[u*half,tip+f*(crown-tip)] as const;
+      const arch=new THREE.Shape();arch.moveTo(-half,top);arch.lineTo(half,top);arch.lineTo(...at(1,0));
+      arch.bezierCurveTo(...at(.828,.1125),...at(.929,.5875),...at(.606,.775));arch.quadraticCurveTo(...at(.303,1),...at(0,1));
+      arch.quadraticCurveTo(...at(-.303,1),...at(-.606,.775));arch.bezierCurveTo(...at(-.929,.5875),...at(-.828,.1125),...at(-1,0));arch.closePath();
+      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
+      const fascia=new THREE.Mesh(geo,[red,timber]);fascia.position.set(cx,0,z+.12*s);fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${cx}-${z}`;parts.ornaments.add(fascia);
+      box(parts.ornaments,`arcade-header-${cx}-${z}`,[2*half-.12,top-crown,.025],[cx,(top+crown)/2,z+.215*s],ornament);
+      const pts=([[-1,0],[-.91,.3375],[-.606,.775],[0,1],[.606,.775],[.91,.3375],[1,0]] as const).map(([u,f])=>{const [x,y]=at(u,f);return new THREE.Vector3(cx+x,y,z+.23*s);});
+      tube(parts.ornaments,`arcade-trim-${cx}-${z}`,pts,trimR,trim);
+    }
     for(const z of [-3.99,3.99]) for(const x of COLUMN_X) {
       if(z>0 && x===0)continue;
       const dy=Math.abs(x)===10?.26:0;
       for(const offset of [-.45,.45])box(parts.ornaments,`lower-panel-${x}-${z}-${offset}`,[.86,.37,.035],[x+offset,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
-      const arch=new THREE.Shape();arch.moveTo(-.99,1.94+dy*.5);arch.lineTo(.99,1.94+dy*.5);arch.lineTo(.99,.68+dy*.35);arch.bezierCurveTo(.82,.77+dy*.35,.92,1.15+dy*.4,.60,1.30+dy*.45);arch.quadraticCurveTo(.3,1.48+dy*.45,0,1.48+dy*.45);arch.quadraticCurveTo(-.3,1.48+dy*.45,-.60,1.30+dy*.45);arch.bezierCurveTo(-.92,1.15+dy*.4,-.82,.77+dy*.35,-.99,.68+dy*.35);arch.closePath();
-      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
-      const fascia=new THREE.Mesh(geo,[red,timber]);fascia.position.set(x,0,z+.12*Math.sign(z));fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${x}-${z}`;parts.ornaments.add(fascia);
-      box(parts.ornaments,`arcade-header-${x}-${z}`,[1.88,.27,.025],[x,1.78+dy*.5,z+.215*Math.sign(z)],ornament);
-      const pts=[new THREE.Vector3(-.99,.68+dy*.35,0),new THREE.Vector3(-.9,.95+dy*.38,0),new THREE.Vector3(-.6,1.30+dy*.45,0),new THREE.Vector3(0,1.48+dy*.45,0),new THREE.Vector3(.6,1.30+dy*.45,0),new THREE.Vector3(.9,.95+dy*.38,0),new THREE.Vector3(.99,.68+dy*.35,0)].map(p=>p.add(new THREE.Vector3(x,0,z+.23*Math.sign(z))));tube(parts.ornaments,`arcade-trim-${x}-${z}`,pts,.026,trim);
       box(parts.ornaments,`vertical-carving-${x}-${z}`,[.51,2.42-dy*.4,.035],[x-.62,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
       for(let strip=-1;strip<=1;strip++)box(parts.ornaments,`top-carving-${x}-${z}-${strip}`,[.32,.91-dy*.35,.05],[x+.20+strip*.37,4.55+dy*.45,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
       box(parts.ornaments,`fine-carving-${x}-${z}`,[.13,2.42-dy*.4,.035],[x+.85,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);

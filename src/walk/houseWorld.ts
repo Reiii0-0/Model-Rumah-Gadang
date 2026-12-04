@@ -8,6 +8,7 @@ import {
   COLUMN,
   COLUMN_X,
   COLUMN_Z,
+  FLOOR,
   FLOOR_LIFT,
   FLOOR_TOP,
   FRONT_OPENING,
@@ -16,10 +17,12 @@ import {
   PORCH,
   PORCH_TOP,
   SITE,
+  SKIRT,
   STAIRS,
   WALL,
   stepCenterZ,
   stepTop,
+  skirtBays,
   topOf,
 } from '../model/layout';
 import type { Pose } from './controller';
@@ -174,6 +177,18 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   // Pipi dan pegangan tangga: satu kotak tegak setinggi pegangan (pegangan aslinya miring).
   const cheekX: [number, number] = [STAIRS.cheek.x - STAIRS.cheek.width / 2, STAIRS.cheek.x + STAIRS.cheek.width / 2];
   addMirrored('pipi tangga', cheekX[0], cheekX[1], [-1, STAIR_RAIL_TOP], [stairTopEdge, stairFootEdge]);
+
+  // Ujung skirt ukir menggantung sampai SKIRT.tipY di depan tiap tiang fasad. Hanya jalur
+  // selebar lowHalfWidth di tiang itu yang lebih rendah dari kepala; di antara tiang bebas.
+  const skirtTop = lifted(FLOOR.centerY - FLOOR.thickness / 2);
+  for (const z of [-SKIRT.rowZ, SKIRT.rowZ]) {
+    const s = Math.sign(z);
+    const zs = [z + 0.12 * s, z + 0.26 * s].sort((p, q) => p - q);
+    const tips = new Set(skirtBays(z > 0).flat());
+    for (const x of tips) {
+      add(`ujung skirt ${x},${z}`, [x - SKIRT.lowHalfWidth, SKIRT.tipY - 0.03, zs[0]], [x + SKIRT.lowHalfWidth, skirtTop, zs[1]]);
+    }
+  }
 
   // --- Interior ----------------------------------------------------------------------
   for (const f of opts.furniture) collidables.push({ name: f.name, enabled: true, box: liftedBox(f.box) });
