@@ -4,7 +4,7 @@ import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {hasColumn,BEAM_DEPTH,KOLONG_CLEAR,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -24,7 +24,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const detailed = phase !== 'blockout';
   const surfaces=detailed?createSurfaceMaterials():null;
   const mat = (color: string, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
-  const timber = surfaces?.wood||mat('#312821'), red = mat('#6e352b'), trim = mat('#c4bca5'), roofMat = surfaces?.roof||mat('#363c39', .88), stone = mat('#777b72'), wall = mat('#5b3229'), under = mat('#89977e');
+  const timber = surfaces?.wood||mat('#312821'), red = mat('#6e352b'), trim = mat('#c4bca5'), roofMat = surfaces?.roof||mat('#363c39', .88), stone = mat('#777b72'), wall = mat('#5b3229');
   const glass = mat('#1d2725', .3), silver = mat('#b5ad93', .45, .32);
   roofMat.side = THREE.DoubleSide;
   const cache = new Map<string, THREE.BoxGeometry>();
@@ -64,9 +64,16 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const ceilingGroup = interiorBuild.ceilingGroup;
   for (const x of COLUMN_X) for (const z of COLUMN_Z) {
     if (!hasColumn(x,z)) continue;
-    box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height,COLUMN.size],[x,COLUMN.centerY,z],timber);
+    // Ground-anchored, extended by the lift so the column still reaches the raised roof.
+    box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height+FLOOR_LIFT,COLUMN.size],[x,COLUMN.centerY+FLOOR_LIFT/2,z],timber);
     box(parts.pillars,`stone-foot-${x}-${z}`,[.52,.24,.52],[x,.12,z],stone);
   }
+  // Open kolong: girders along each column row and cross beams along each column line carry
+  // the slab. Ground-anchored; the girder underside is exactly KOLONG_CLEAR. Cross beams are
+  // slightly shallower so their undersides do not coincide with the girders'.
+  const crossDepth=BEAM_DEPTH-.03;
+  for(const z of COLUMN_Z)box(parts.pillars,`kolong-girder-${z}`,[FLOOR.length,BEAM_DEPTH,.2],[0,KOLONG_CLEAR+BEAM_DEPTH/2,z],timber);
+  for(const x of COLUMN_X)box(parts.pillars,`kolong-cross-beam-${x}`,[.16,crossDepth,FLOOR.depth],[x,KOLONG_CLEAR+BEAM_DEPTH-crossDepth/2,0],timber);
   for (const z of [-WALL.z,WALL.z]) {
     const isFront=z>0;
     if (isFront) {
@@ -164,7 +171,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     box(parts.doors,`porch-side-panel-${side}`,[...PORCH.sidePanel.size],[side*PORCH.sidePanel.x,PORCH.sidePanel.centerY,PORCH.sidePanel.z],red);
   }
   for(const side of [-1,1]) {
-    box(parts.pillars,`porch-support-${side}`,[.25,1.93,.3],[side*PORCH.pillar.x,.965,PORCH.pillar.z],timber);
+    box(parts.pillars,`porch-support-${side}`,[.25,1.93+FLOOR_LIFT,.3],[side*PORCH.pillar.x,(1.93+FLOOR_LIFT)/2,PORCH.pillar.z],timber);
     box(parts.pillars,`porch-support-foot-${side}`,[.45,.18,.48],[side*PORCH.pillar.x,.09,PORCH.pillar.z],stone);
     // Close the entrance passage sides; the front doorway remains unobstructed.
     box(parts.doors,`porch-side-wall-${side}`,[.14,2.98,1.65],[side*1.34,3.535,4.875],timber);
@@ -197,7 +204,6 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     for(const z of [-3.99,3.99]) for(const x of COLUMN_X) {
       if(z>0 && x===0)continue;
       const dy=Math.abs(x)===10?.26:0;
-      box(parts.pillars,`infill-${x}-${z}`,[1.55,.85+dy*.4,.08],[x,.7+dy*.2,z-.12*Math.sign(z)],under);
       for(const offset of [-.45,.45])box(parts.ornaments,`lower-panel-${x}-${z}-${offset}`,[.86,.37,.035],[x+offset,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
       const arch=new THREE.Shape();arch.moveTo(-.99,1.94+dy*.5);arch.lineTo(.99,1.94+dy*.5);arch.lineTo(.99,.68+dy*.35);arch.bezierCurveTo(.82,.77+dy*.35,.92,1.15+dy*.4,.60,1.30+dy*.45);arch.quadraticCurveTo(.3,1.48+dy*.45,0,1.48+dy*.45);arch.quadraticCurveTo(-.3,1.48+dy*.45,-.60,1.30+dy*.45);arch.bezierCurveTo(-.92,1.15+dy*.4,-.82,.77+dy*.35,-.99,.68+dy*.35);arch.closePath();
       const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);

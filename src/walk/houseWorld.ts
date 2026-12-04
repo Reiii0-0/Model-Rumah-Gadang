@@ -31,12 +31,12 @@ import type { Collidable, WalkWorld } from './types';
  *   tampak atas (+Z = depan rumah, ke arah jalan setapak)
  *
  *   z=-4.25 +--------------------------------------------------+  dinding belakang
- *           |anjuang|  aula (tiang 11x3, etalase, meja)  |anjuang|  lantai 2.07 / 2.58
- *           |  2.58 |=celah pagar |z|<1.2 di x=±8.35=  |  2.58 |
- *   z=+3.89 +----------------------|ambang|-----------------------+  dinding depan, ambang 2.49
- *                                  |serambi| x ±1.375, lantai 2.045
+ *           |anjuang|  aula (tiang 11x3, etalase, meja)  |anjuang|  lantai 2.46 / 2.97
+ *           |  2.97 |=celah pagar |z|<1.2 di x=±8.35=  |  2.58 |
+ *   z=+3.89 +----------------------|ambang|-----------------------+  dinding depan, ambang 2.88
+ *                                  |serambi| x ±1.375, lantai 2.435
  *   z=+5.26                        |=pintu=| dua daun, membuka ke luar (+Z)
- *                                  |tangga | landai 2.0 -> 0, z 5.675..9.285
+ *                                  |tangga | landai 2.4 -> 0, z 5.675..10.005 (12 anak tangga)
  *   z=+18                          |setapak|
  *
  * Murni data (Box3 + fungsi), tanpa mesh dan WebGL, supaya bisa diuji headless.
@@ -59,8 +59,8 @@ const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.topRise + 0.1;
 // --- Tangga --------------------------------------------------------------------------
 // Pijakan tangga = bidang miring halus yang melewati TENGAH tiap anak tangga, setengah
 // undakan di bawah puncaknya. Galat kaki terhadap anak tangga visual paling besar ±0.1 m,
-// dan landai bertemu tanah (0) di tepi depan anak tangga pertama serta lantai serambi
-// (2.0) di tepi belakang anak tangga teratas. Anak tangga sendiri bukan collider.
+// dan landai bertemu tanah (0) di tepi depan anak tangga pertama serta puncak anak tangga
+// teratas (2.4, tepat di bawah serambi 2.435) di tepi belakang anak tangga teratas. Anak tangga sendiri bukan collider.
 const stairFootEdge = stepCenterZ(0) + STAIRS.depth / 2;
 const stairTopEdge = stepCenterZ(STAIRS.steps - 1) - STAIRS.depth / 2;
 

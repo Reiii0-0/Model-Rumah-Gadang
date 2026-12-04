@@ -20,6 +20,7 @@ export const COLUMN_X = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10] as const;
 export const COLUMN_Z = [-3.65, 0, 3.65] as const;
 // Keep the central entrance aisle clear; navigation adaptation, not a surveyed structural plan.
 export const hasColumn = (x: number, z: number) => !(x === 0 && z >= 0);
+/** Ground-anchored column, before FLOOR_LIFT; house.ts extends it upward by the lift. */
 export const COLUMN = { size: 0.28, height: 5.25, centerY: 2.7 } as const;
 
 /** Raised timber floor slab that carries the whole house. */
@@ -32,13 +33,12 @@ export const FLOOR_TOP = topOf(FLOOR.centerY, FLOOR.thickness);
  * in this file is floor-relative except the ground-anchored ones (COLUMN, STAIRS, SITE).
  *
  * Design assumptions, not a survey: underside of the floor beams KOLONG_CLEAR above the
- * ground, beams BEAM_DEPTH deep below the slab. The final lift is
- * KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thickness / 2); it stays 0 until the
- * kolong structure (columns, beams) is in place.
+ * ground, beams BEAM_DEPTH deep below the slab. The lift moves the slab underside from its
+ * floor-relative height up to KOLONG_CLEAR + BEAM_DEPTH (about 0.39 m).
  */
 export const KOLONG_CLEAR = 2.0;
 export const BEAM_DEPTH = 0.15;
-export const FLOOR_LIFT = 0;
+export const FLOOR_LIFT = KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thickness / 2);
 
 /** Long facade walls sit at z = ±WALL.z; gable end walls at x = ±WALL.endX. */
 export const WALL = { z: 4, endX: 11.1, thickness: 0.22 } as const;
