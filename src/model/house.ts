@@ -4,13 +4,13 @@ import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {hasColumn,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
 export interface House {
   root: THREE.Group; parts: Record<PartId, THREE.Group>; doorLeft: THREE.Group; doorRight: THREE.Group; ceilingGroup: THREE.Group;
-  /** World-space boxes of free-standing interior furniture, measured before static merging. */
+  /** Floor-relative boxes of free-standing interior furniture, measured before static merging and before FLOOR_LIFT; walk mode lifts them. */
   furniture: FurnitureBounds[];
   lampLights: THREE.Light[]; lampMaterials: THREE.MeshStandardMaterial[];
 }
@@ -213,5 +213,8 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   }
   for(const [id,group] of Object.entries(parts))if(id!=='doors')mergeStaticPart(group);
   mergeStaticPart(ceilingGroup);
+  // Everything above the floor is modelled floor-relative and lifted here. The ceiling vault
+  // is a child of parts.interior, so it is lifted with it.
+  for(const id of ['roof','body','windows','ornaments','doors','interior'] as PartId[])parts[id].position.y=FLOOR_LIFT;
   return {root,parts,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture,lampLights:interiorBuild.lampLights,lampMaterials:interiorBuild.lampMaterials};
 }
