@@ -165,7 +165,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 1. **Model 3D prosedural 8 komponen semantik ([`src/model/`](./src/model/)):**
    - `roof` (**ATOK · Atap & Gonjong**): Tiga pasang atap pelana melengkung enam gonjong utama, gonjong ketujuh serambi, lis perak, dan mahkota puncak.
    - `body` (**BADAN · Badan & Anjuang**): Lantai panggung berundak, dinding papan merah tua miring keluar, teluk ujung (*anjuang*) lebih tinggi di kiri-kanan, dan bidang *gable*.
-   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, balok induk dan balok silang, kolong terbuka setinggi 2,0 m, skirt ukir melengkung antartiang, dan tiga lampu kolong untuk malam. Lihat [Kolong terangkat](#kolong-terangkat).
+   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, balok induk dan balok silang, kolong terbuka setinggi 2,0 m, dan skirt ukir melengkung antartiang. Lihat [Kolong terangkat](#kolong-terangkat).
    - `stairs` (**JANJANG · Tangga Masuk**): Tangga batu bersumbu tengah dengan pipi tangga merah bata dan pegangan kayu.
    - `doors` (**SURAMBI · Pintu & Serambi**): Serambi berukir di bawah papan nama PDIKM dan dua daun pintu berengsel yang dapat berputar membuka dan menutup.
    - `windows` (**JANDELA · Jendela Fasad**): Bukaan kaca berbingkai krem dengan kisi kayu di sepanjang fasad serta jendela sudut *anjuang*.
@@ -176,7 +176,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
    - Cahaya lingkungan, matahari terarah, bayangan, dan pengendalian eksposur `ACESFilmicToneMapping`.
    - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Lintasan benda langit dibuat bergaya agar tampak pada kamera, bukan simulasi astronomis.
    - Tujuh lampu interior tetap di chandelier dan armatur plafon, dengan tombol nyala/mati.
-   - Tiga lampu kolong tanpa bayangan mengikuti tombol lampu dan hanya menyala saat malam. Bidang gelap lembut di bawah rumah menjadi *ambient occlusion* palsu, karena cahaya langit menerangi tanah kolong sama terangnya dengan halaman.
+   - Kolong tidak diberi lampu. Bidang gelap lembut di bawah rumah menjadi *ambient occlusion* palsu, karena cahaya langit menerangi tanah kolong sama terangnya dengan halaman.
 
 3. **Antarmuka khas Minangkabau & Mode Dwibahasa `ID` / `MIN` ([`src/style.css`](./src/style.css), [`src/model/parts.ts`](./src/model/parts.ts)):**
    - Palet antarmuka bernuansa Marawa dan garis dekoratif untuk membingkai informasi. Pola tekstur pada model diberi label sebagai interpretasi AI, bukan motif tradisional terverifikasi.
@@ -268,7 +268,7 @@ Rumah dinaikkan agar pengunjung setinggi 175 cm bisa berjalan di bawahnya. Semua
 | Tangga | 12 anak tangga | Jumlahnya dihitung dari tinggi serambi |
 | Skirt ukir | ujung 1,5 m di tiang, puncak 2,15 m | Hanya fasad depan dan belakang; bay di samping pintu masuk dibiarkan terbuka |
 
-Bagian di atas lantai (atap, badan, jendela, ukiran, serambi, interior) dimodelkan dalam koordinat relatif lantai lalu diangkat sekali sebesar `FLOOR_LIFT` di `house.ts`. Tiang, balok, tangga, dan lampu kolong memakai koordinat absolut dari tanah. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, dan collider.
+Bagian di atas lantai (atap, badan, jendela, ukiran, serambi, interior) dimodelkan dalam koordinat relatif lantai lalu diangkat sekali sebesar `FLOOR_LIFT` di `house.ts`. Tiang, balok, dan tangga memakai koordinat absolut dari tanah. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, dan collider.
 
 ## Sumber foto referensi
 

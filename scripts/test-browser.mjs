@@ -416,12 +416,11 @@ try {
     await waitForCondition(() => window.__app.snapshot().doorAngle < 0.01);
   });
 
-  await check('Kolong: preset view, walking under the raised floor, night-only kolong lamps', async () => {
+  await check('Kolong: preset view and walking under the raised floor', async () => {
     await page.locator('[data-view="kolong"]').click();
-    let s = await snapshot();
+    const s = await snapshot();
     assert.equal(s.view, 'kolong');
     assert.ok(s.camera[1] < s.kolongClear, `kolong camera below the beams, y=${s.camera[1]}`);
-    assert.equal(s.kolongLampsOn, false, 'kolong lamps stay off by day');
 
     await page.keyboard.press('KeyJ');
     await waitForCondition(() => window.__app.snapshot().walking);
@@ -436,11 +435,6 @@ try {
     assert.ok(w.feet < 0.1 && !w.indoors, `walking in the kolong, feet=${w.feet} indoors=${w.indoors}`);
     await page.keyboard.press('Escape');
     await waitForCondition(() => !window.__app.snapshot().walking);
-
-    await page.keyboard.press('KeyN');
-    await waitForCondition(() => window.__app.snapshot().kolongLampsOn, undefined, 60000);
-    await page.keyboard.press('KeyN');
-    await waitForCondition(() => !window.__app.snapshot().kolongLampsOn, undefined, 60000);
     await page.locator('#reset-camera').click();
   });
 

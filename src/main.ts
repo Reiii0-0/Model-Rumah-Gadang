@@ -64,7 +64,6 @@ const daylight = createDaylight(scene);
 const {sun,hemi} = daylight;
 const humanScale = createHumanScale();scene.add(humanScale);
 let lampsEnabled=true;
-const KOLONG_LAMP_INTENSITY=9;
 let lightPresetTarget: number | null = 10;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -778,10 +777,6 @@ function frame(time: number) {
   }
   for(const light of house.lampLights) light.visible=lampsEnabled;
   for(const material of house.lampMaterials) material.emissiveIntensity=lampsEnabled?1.8:0;
-  // Kolong lamps follow the lamp switch but only at night, fading in with the night mix.
-  const kolongLit=lampsEnabled&&nightMix>.15;
-  for(const light of house.kolongLights){light.visible=kolongLit;light.intensity=KOLONG_LAMP_INTENSITY*nightMix;}
-  house.kolongLampMaterial.emissiveIntensity=kolongLit?1.6*nightMix:0;
   const hours=daylight.snapshot().hour;
   if(document.activeElement!==el('solar-hour')) el<HTMLInputElement>('solar-hour').value=String(hours);
   el('solar-time').textContent=`${String(Math.floor(hours)).padStart(2,'0')}:${String(Math.floor(hours%1*60)).padStart(2,'0')}`;
@@ -817,7 +812,6 @@ const diagnostics = {
       moon: new THREE.Vector3().fromArray(daylight.snapshot().moonDiscPosition).project(camera).toArray(),
     },
     lampsEnabled,
-    kolongLampsOn: house.kolongLights.some((l) => l.visible),
     kolongClear: KOLONG_CLEAR,
     lampPositions: house.lampLights.map(l=>l.position.toArray()),
     playerHeight: PLAYER_HEIGHT,

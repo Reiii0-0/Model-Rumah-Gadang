@@ -51,11 +51,6 @@ export const FLOOR_LIFT = KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thi
  * the kolong stays open between the columns.
  */
 export const SKIRT = { rowZ: 3.99, tipY: 1.5, lowHalfWidth: 0.17 } as const;
-/**
- * Night lamps hanging under the centre girder (z = 0), between columns so they do not sit
- * on a column. The bulb hangs `drop` below the beam underside, still above a 1.75 m head.
- */
-export const KOLONG_LAMPS = { x: [-6, 0, 6], z: 0, drop: 0.12 } as const;
 
 /** Skirt bays as [xLeft, xRight] column pairs; `front` skips the bays beside the entrance. */
 export const skirtBays = (front: boolean) =>

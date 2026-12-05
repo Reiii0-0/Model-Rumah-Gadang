@@ -4,7 +4,7 @@ import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,skirtBays,BEAM_DEPTH,KOLONG_LAMPS,SKIRT,KOLONG_CLEAR,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {hasColumn,skirtBays,BEAM_DEPTH,SKIRT,KOLONG_CLEAR,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -13,8 +13,6 @@ export interface House {
   /** Floor-relative boxes of free-standing interior furniture, measured before static merging and before FLOOR_LIFT; walk mode lifts them. */
   furniture: FurnitureBounds[];
   lampLights: THREE.Light[]; lampMaterials: THREE.MeshStandardMaterial[];
-  /** Night lamps under the floor; main.ts switches them with the interior lamps and the night mix. */
-  kolongLights: THREE.PointLight[]; kolongLampMaterial: THREE.MeshStandardMaterial;
 }
 
 export function buildHouse(phase: ModelPhase = 'interaction'): House {
@@ -76,16 +74,6 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const crossDepth=BEAM_DEPTH-.03;
   for(const z of COLUMN_Z)box(parts.pillars,`kolong-girder-${z}`,[FLOOR.length,BEAM_DEPTH,.2],[0,KOLONG_CLEAR+BEAM_DEPTH/2,z],timber);
   for(const x of COLUMN_X)box(parts.pillars,`kolong-cross-beam-${x}`,[.16,crossDepth,FLOOR.depth],[x,KOLONG_CLEAR+BEAM_DEPTH-crossDepth/2,0],timber);
-  // Kolong night lamps: a short hanger and bulb under the centre girder, unshadowed point lights.
-  const kolongLampMaterial=new THREE.MeshStandardMaterial({color:'#f4e6c8',emissive:'#ffc37a',emissiveIntensity:0,roughness:.4});
-  const kolongLights:THREE.PointLight[]=[];
-  for(const x of KOLONG_LAMPS.x){
-    const bulbY=KOLONG_CLEAR-KOLONG_LAMPS.drop;
-    box(parts.pillars,`kolong-lamp-hanger-${x}`,[.02,KOLONG_LAMPS.drop,.02],[x,KOLONG_CLEAR-KOLONG_LAMPS.drop/2,KOLONG_LAMPS.z],timber);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.06,12,8),kolongLampMaterial);bulb.name=`kolong-lamp-bulb-${x}`;bulb.position.set(x,bulbY,KOLONG_LAMPS.z);parts.pillars.add(bulb);
-    const light=new THREE.PointLight('#ffd29e',0,7.5,2);light.name=`kolong-lamp-${x}`;light.position.set(x,bulbY-.05,KOLONG_LAMPS.z);light.castShadow=false;light.visible=false;
-    parts.pillars.add(light);kolongLights.push(light);
-  }
   for (const z of [-WALL.z,WALL.z]) {
     const isFront=z>0;
     if (isFront) {
@@ -245,5 +233,5 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   // Everything above the floor is modelled floor-relative and lifted here. The ceiling vault
   // is a child of parts.interior, so it is lifted with it.
   for(const id of ['roof','body','windows','ornaments','doors','interior'] as PartId[])parts[id].position.y=FLOOR_LIFT;
-  return {root,parts,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture,lampLights:interiorBuild.lampLights,lampMaterials:interiorBuild.lampMaterials,kolongLights,kolongLampMaterial};
+  return {root,parts,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture,lampLights:interiorBuild.lampLights,lampMaterials:interiorBuild.lampMaterials};
 }
