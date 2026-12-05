@@ -38,7 +38,7 @@ Muka ekstrusi diproyeksikan berdasarkan posisi XY. Sisi ekstrusi memakai materia
 
 ## Cahaya
 
-Tiga sumber titik pada lampu gantung dan empat sumber spot pada armatur tabung; cahaya tidak mengikuti kamera. Dua lampu tabung memiliki shadow map 512², matahari 2048². Fill lingkungan kecil tetap ada sebagai pendekatan pantulan tidak langsung; bukan lampu utama interior. Sakelar lampu memungkinkan pembuktian bahwa armatur memang menerangi ruangan.
+Tiga sumber titik pada lampu gantung dan empat sumber spot pada armatur tabung; cahaya tidak mengikuti kamera. Keempat lampu tabung memiliki shadow map 512² yang dihitung sekali (lampu dan lantai tidak bergerak), sehingga lantai menghalangi cahayanya ke kolong; matahari 2048² diperbarui tiap frame. Lampu gantung tanpa bayangan, jangkauannya dibatasi 4,6 m agar tidak menembus lantai sampai ke tanah kolong. Fill lingkungan kecil tetap ada sebagai pendekatan pantulan tidak langsung; bukan lampu utama interior. Sakelar lampu memungkinkan pembuktian bahwa armatur memang menerangi ruangan.
 
 Matahari mengorbit dalam demonstrasi 4 menit, bulan tampak saat malam. Bukan simulasi astronomis Padang Panjang atau intensitas lux hasil pengukuran. Siklus dimulai lewat tombol, dapat dijeda, dan berhenti saat preferensi reduced motion diaktifkan. Preset siang/malam tersedia.
 

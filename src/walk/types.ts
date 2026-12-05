@@ -30,10 +30,13 @@ export interface WalkWorld {
   collidables: Collidable[];
   interactables: Interactable[];
   /**
-   * Tinggi permukaan pijakan di (x, z). Pengganti gravitasi: pemain tidak jatuh,
-   * tinggi matanya mengejar permukaan ini secara halus. Asumsi: satu permukaan per (x, z).
+   * Tinggi permukaan pijakan di (x, z) untuk pemain yang kakinya di `feet`. Satu (x, z) bisa
+   * punya beberapa permukaan (tanah kolong dan lantai di atasnya); yang dipilih adalah
+   * permukaan tertinggi yang puncaknya <= feet + STEP_HEIGHT, jadi pemain bisa naik anak
+   * tangga tapi tidak bisa naik ke lantai dari kolong. Tanpa `feet`: permukaan tertinggi.
+   * Pengganti gravitasi: tinggi mata mengejar permukaan ini secara halus.
    */
-  getGroundHeight(x: number, z: number): number;
+  getGroundHeight(x: number, z: number, feet?: number): number;
 }
 
 /**

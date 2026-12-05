@@ -335,7 +335,7 @@ try {
     assert.equal((await snapshot()).doorOpen, true);
     await waitForCondition(() => document.querySelector('#walk-hud').textContent.includes('»'));
 
-    // Past the column behind the door (right-hand gap), over the raised threshold, into the hall.
+    // Walk through the open porch and the level threshold into the main hall.
     await teleport(0.6, 4.6);
     await holdKey('KeyW', () => window.__app.walk.snapshot().indoors);
     await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 7);
@@ -416,6 +416,28 @@ try {
     await waitForCondition(() => window.__app.snapshot().doorAngle < 0.01);
   });
 
+  await check('Kolong: preset view and walking under the raised floor', async () => {
+    await page.locator('[data-view="kolong"]').click();
+    const s = await snapshot();
+    assert.equal(s.view, 'kolong');
+    assert.ok(s.camera[1] < s.kolongClear, `kolong camera below the beams, y=${s.camera[1]}`);
+
+    await page.keyboard.press('KeyJ');
+    await waitForCondition(() => window.__app.snapshot().walking);
+    // Without a level hint a teleport lands on the floor; with feet = 0 it lands in the kolong.
+    await page.evaluate(() => window.__app.walk.teleport(5, 2, 0));
+    let w = await walkSnap();
+    assert.ok(w.indoors && w.feet > 2.4, `teleport without hint lands on the floor, feet=${w.feet}`);
+    await page.evaluate(() => window.__app.walk.teleport(5, 2, 0, 0));
+    await page.locator('canvas').hover();
+    await holdKey('KeyW', () => window.__app.walk.snapshot().z < 1.5);
+    w = await walkSnap();
+    assert.ok(w.feet < 0.1 && !w.indoors, `walking in the kolong, feet=${w.feet} indoors=${w.indoors}`);
+    await page.keyboard.press('Escape');
+    await waitForCondition(() => !window.__app.snapshot().walking);
+    await page.locator('#reset-camera').click();
+  });
+
   await check('Help dialog and seven licensed reference photos work in the production build', async () => {
     await page.locator('#help-button').click();
     assert.equal(await page.locator('#help-dialog').evaluate((e) => e.open), true);
@@ -431,14 +453,14 @@ try {
     assert.ok((await response.text()).includes('CC BY-SA'));
   });
 
-  await check('Six camera presets, cutaway view, and full model screenshots', async () => {
+  await check('Seven camera presets, cutaway view, and full model screenshots', async () => {
     await page.evaluate(() => document.body.classList.add('capture'));
     try {
       await waitForCondition(
         (prev) => window.__app.snapshot().frameCount >= prev + 2,
         (await snapshot()).frameCount
       );
-      for (const view of ['front', 'side', 'back', 'perspective', 'interior', 'ukiran']) {
+      for (const view of ['front', 'side', 'back', 'perspective', 'interior', 'kolong', 'ukiran']) {
         await page.evaluate((v) => window.__app.screenshotView(v), view);
         await capturePng(`evidence/final/${view}.png`);
       }

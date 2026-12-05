@@ -226,17 +226,12 @@ export function buildInterior(
 
   // The national emblem is omitted until a faithful, verified asset is available.
 
-  // Pillar-mounted archival frames & lantern sconces (seen on foreground pillars in pdikm-interior.jpg)
+  // Pillar-mounted archival frames (seen on foreground pillars in pdikm-interior.jpg). The photo
+  // also shows small lantern sconces on these pillars; they are left out because they would
+  // glow without lighting anything.
   for (const x of [-4, -2, 2, 4]) {
     box(group, `pillar-notice-frame-${x}`, [0.34, 0.44, 0.03], [x, 3.38, 0.16], timber);
     box(group, `pillar-notice-pic-${x}`, [0.28, 0.38, 0.035], [x, 3.38, 0.165], photoMat1);
-  }
-  for (const x of [-2, 2]) {
-    box(group, `pillar-sconce-bracket-${x}`, [0.06, 0.14, 0.18], [x, 3.58, 0.22], brass);
-    const sconceGlobe = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 6), lampGlass);
-    sconceGlobe.position.set(x, 3.72, 0.28);
-    sconceGlobe.name = `pillar-sconce-lamp-${x}`;
-    group.add(sconceGlobe);
   }
 
   // 5. Three antique multi-arm chandeliers along the central hall axis (seen in pdikm-interior.jpg)
@@ -250,7 +245,10 @@ export function buildInterior(
     ch.add(rod);
     const hub = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass);
     ch.add(hub);
-    const light=new THREE.PointLight('#ffe0b1',18,7,2);
+    // Unshadowed point lights shine through the floor. The range (4.6 m) reaches the hall floor
+    // 2.6 m below but stops short of the kolong ground (4.65 m + FLOOR_LIFT below); the
+    // intensity is raised slightly for the shorter falloff window.
+    const light=new THREE.PointLight('#ffe0b1',21,4.6,2);
     light.position.set(cx,4.65,0); light.name=`chandelier-source-${cx}`;
     lampLights.push(light);group.add(light);
     for (let a = 0; a < 6; a++) {
@@ -268,14 +266,17 @@ export function buildInterior(
   }
 
   // Tube fixtures seen attached below the cross-beams in Inside_the_PDIKM.JPG.
-  // Four fixed downlights approximate their broad emission; only two cast shadows.
+  // Four fixed downlights approximate their broad emission. All four cast shadows so the floor
+  // blocks them from the open kolong below. The lamps and the floor never move, so each
+  // shadow map is rendered once (autoUpdate off) instead of every frame.
   for(const x of [-6,-2,2,6]) {
     box(group,`tube-housing-${x}`,[.16,.08,1.3],[x,4.96,-1.9],creamShelf);
     box(group,`tube-diffuser-${x}`,[.09,.035,1.18],[x,4.90,-1.9],lampGlass);
     const light=new THREE.SpotLight('#fff1d8',42,8,Math.PI*.44,.65,2);
     light.position.set(x,4.84,-1.9);light.target.position.set(x,2.05,-1.9);
-    light.name=`tube-source-${x}`;light.castShadow=Math.abs(x)===2;
+    light.name=`tube-source-${x}`;light.castShadow=true;
     light.shadow.mapSize.set(512,512);light.shadow.bias=-.0002;light.shadow.normalBias=.025;
+    light.shadow.autoUpdate=false;light.shadow.needsUpdate=true;
     lampLights.push(light);group.add(light,light.target);
   }
 

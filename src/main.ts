@@ -7,7 +7,7 @@ import type { ModelPhase } from './model/house';
 import { createDaylight } from './scene/daylight';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { FLOOR_LIFT, SITE } from './model/layout';
+import { FLOOR, FLOOR_LIFT, KOLONG_CLEAR, SITE, topOf } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -94,6 +94,38 @@ path.position.set(...SITE.path.center);
 path.receiveShadow = true;
 scene.add(path);
 
+// Fake ambient occlusion under the raised floor: a soft dark patch on the platform. The sky
+// fill (hemisphere) otherwise lights the kolong ground as brightly as the open yard.
+const kolongShade = (() => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 112;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.filter = 'blur(10px)';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(26, 22, canvas.width - 52, canvas.height - 44);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(FLOOR.length + 2.4, FLOOR.depth + 2.4),
+    new THREE.MeshBasicMaterial({
+      color: '#000',
+      alphaMap: new THREE.CanvasTexture(canvas),
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
+  );
+  mesh.name = 'kolong-shade';
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = topOf(SITE.platform.center[1], SITE.platform.size[1]) + 0.004;
+  mesh.raycast = () => {}; // decoration only: never blocks clicks or selection
+  return mesh;
+})();
+scene.add(kolongShade);
+
 const bushMat = new THREE.MeshStandardMaterial({ color: '#5c7148', roughness: 0.96 });
 const hedge = SITE.shrubs;
 const shrubCount = hedge.perSide * 2;
@@ -112,7 +144,9 @@ shrubs.castShadow = true;
 shrubs.receiveShadow = true;
 scene.add(shrubs);
 
-type View = 'perspective' | 'front' | 'side' | 'back' | 'ukiran' | 'interior';
+type View = 'perspective' | 'front' | 'side' | 'back' | 'interior' | 'kolong' | 'ukiran';
+/** Close-up presets: their own framing, not the whole-house orbit distance. */
+const isCloseView = (v: View) => v === 'interior' || v === 'kolong' || v === 'ukiran';
 let lang: Lang = params.get('lang') === 'min' ? 'min' : 'id';
 let activeView: View = 'perspective';
 let selected: PartId | null = null;
@@ -258,7 +292,9 @@ function updateViewLabels() {
       ? t.assumptions.back
       : activeView === 'interior'
         ? t.assumptions.interior
-        : t.assumptions.default;
+        : activeView === 'kolong'
+          ? t.assumptions.kolong
+          : t.assumptions.default;
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => {
     const v = b.dataset.view as View;
     b.textContent = t.viewButtons[v];
@@ -319,7 +355,7 @@ function setLanguage(nextLang: Lang) {
   el('ref-intro').textContent = t.refIntro;
   el('ref-disclosure').textContent = t.refDisclosure;
   el('ref-link').textContent = t.refLink;
-  el('ref-plan').textContent = isMin ? 'Denah rekonstruksi jo jalan masuak (ukuran pakiroan) ↗' : 'Denah rekonstruksi dan jalur masuk (ukuran perkiraan) ↗';
+  el('ref-plan').textContent = isMin ? 'Denah lantai pamer utamo jo jalan masuak (ukuran pakiroan) ↗' : 'Denah lantai pamer utama dan jalur masuk (ukuran perkiraan) ↗';
   el('ref-material').textContent = isMin ? 'Panel badan mamakai detail foto Pemkot. Singkok HD mamakai foto jo sulur atlas AI.' : 'Panel badan memakai detail foto Pemkot. Pada singkok, mode HD memadukan foto dengan sulur atlas AI.';
 
   renderPartButtons();
@@ -344,7 +380,7 @@ function setCutaway(open: boolean) {
   cutaway = open;
   house.parts.roof.visible = !cutaway;
   house.ceilingGroup.visible = !cutaway;
-  if (cutaway && activeView !== 'interior' && !walk.active) {
+  if (cutaway && !isCloseView(activeView) && !walk.active) {
     const prevDamping = controls.enableDamping;
     controls.enableDamping = false;
     controls.target.set(0, 3.1 + FLOOR_LIFT, 0);
@@ -388,6 +424,15 @@ function setView(view: View) {
     controls.target.set(1.55, 3.22 + FLOOR_LIFT, -0.45);
     camera.position.set(-2.25, 3.36 + FLOOR_LIFT, 2.62);
     controls.update();
+  } else if (view === 'kolong') {
+    // Low view from the front-right yard, under the skirt and along the column rows.
+    camera.fov = 52;
+    camera.updateProjectionMatrix();
+    controls.minDistance = 0.5;
+    controls.maxDistance = 20;
+    controls.target.set(3.2, 1.05, -0.5);
+    camera.position.set(10.8, 1.3, 8.6);
+    controls.update();
   } else {
     camera.fov = 34;
     camera.updateProjectionMatrix();
@@ -428,7 +473,7 @@ function resize() {
   if(width<=0 || height<=0)return;
   const nextAspect=width/height;
   // Preserve horizontal framing when the viewport narrows, without resetting the orbit.
-  if(!walk.active && activeView!=='interior' && activeView!=='ukiran') {
+  if(!walk.active && !isCloseView(activeView)) {
     const offset=camera.position.clone().sub(controls.target);
     const length=offset.length();
     if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35,95)/length));
@@ -785,6 +830,7 @@ const diagnostics = {
       moon: new THREE.Vector3().fromArray(daylight.snapshot().moonDiscPosition).project(camera).toArray(),
     },
     lampsEnabled,
+    kolongClear: KOLONG_CLEAR,
     lampPositions: house.lampLights.map(l=>l.position.toArray()),
     playerHeight: PLAYER_HEIGHT,
     eyeHeight: EYE_HEIGHT,
@@ -837,7 +883,7 @@ const diagnostics = {
   walk: {
     enter: () => enterWalk(),
     exit: () => exitWalk(),
-    teleport: (x: number, z: number, yaw?: number) => walk.teleport({ x, z, yaw }),
+    teleport: (x: number, z: number, yaw?: number, feet?: number) => walk.teleport({ x, z, yaw, feet }),
     snapshot: () => walk.snapshot(),
   },
   setPaused: (paused: boolean) => {

@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -5.5 24 18.2" width="960" height="728" role="img"><title>Denah rekonstruksi PDIKM, dimensi model perkiraan</title><rect x="-12" y="-5.5" width="24" height="18.2" fill="#fcf8f1"/><rect x="-11.2" y="-4" width="22.4" height="8" fill="#f1e5d2" stroke="#443426" stroke-width=".05"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -5.5 24 18.2" width="960" height="728" role="img"><title>Lantai pamer utama PDIKM dan jalur masuk, ukuran rekonstruksi</title><rect x="-12" y="-5.5" width="24" height="18.2" fill="#fcf8f1"/><rect x="-11.2" y="-4" width="22.4" height="8" fill="#f1e5d2" stroke="#443426" stroke-width=".05"/>
 <rect x="-11.049999999999999" y="-3.84" width="2.7" height="7.68" fill="#d4af80" stroke="none" stroke-width=".05"/>
+<rect x="-8.25" y="-1.2" width="0.26" height="2.4" fill="#ac774a" stroke="none" stroke-width=".05"/>
+<rect x="-8.395" y="-3.5" width="0.09" height="2.3" fill="#583c2a" stroke="none" stroke-width=".05"/>
+<rect x="-8.395" y="1.2" width="0.09" height="2.3" fill="#583c2a" stroke="none" stroke-width=".05"/>
 <rect x="-11.19" y="-2.315" width="0.18" height="1.13" fill="#568389" stroke="none" stroke-width=".05"/>
 <rect x="-11.19" y="1.185" width="0.18" height="1.13" fill="#568389" stroke="none" stroke-width=".05"/>
 <rect x="-2.4056875" y="3.92" width="0.973875" height="0.16" fill="#568389" stroke="none" stroke-width=".05"/>
@@ -10,6 +13,9 @@
 <rect x="-9.967916666666667" y="3.92" width="0.485833333333334" height="0.16" fill="#568389" stroke="none" stroke-width=".05"/>
 <rect x="-10.884583333333332" y="3.92" width="0.48583333333333306" height="0.16" fill="#568389" stroke="none" stroke-width=".05"/>
 <rect x="8.35" y="-3.84" width="2.7" height="7.68" fill="#d4af80" stroke="none" stroke-width=".05"/>
+<rect x="7.989999999999999" y="-1.2" width="0.26" height="2.4" fill="#ac774a" stroke="none" stroke-width=".05"/>
+<rect x="8.305" y="-3.5" width="0.09" height="2.3" fill="#583c2a" stroke="none" stroke-width=".05"/>
+<rect x="8.305" y="1.2" width="0.09" height="2.3" fill="#583c2a" stroke="none" stroke-width=".05"/>
 <rect x="11.01" y="-2.315" width="0.18" height="1.13" fill="#568389" stroke="none" stroke-width=".05"/>
 <rect x="11.01" y="1.185" width="0.18" height="1.13" fill="#568389" stroke="none" stroke-width=".05"/>
 <rect x="1.4318125" y="3.92" width="0.973875" height="0.16" fill="#568389" stroke="none" stroke-width=".05"/>
@@ -62,7 +68,9 @@
 <text x="-9.7" y="-1" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Anjuang</text>
 <text x="9.7" y="-1" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Anjuang</text>
 <text x="0" y="-1" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Aula</text>
-<rect x="-1.375" y="4" width="2.75" height="1.7" fill="#d8bd9a" stroke="#443426" stroke-width=".05"/>
+<rect x="-1.375" y="3.9" width="2.75" height="1.8" fill="#d8bd9a" stroke="#443426" stroke-width=".05"/>
+<rect x="-0.855" y="5.26" width="0.07" height="0.822" fill="#583c2a" stroke="none" stroke-width=".05"/>
+<rect x="0.7849999999999999" y="5.26" width="0.07" height="0.822" fill="#583c2a" stroke="none" stroke-width=".05"/>
 <rect x="-1.225" y="9.64" width="2.45" height="0.36" fill="#ede0cf" stroke="#826951" stroke-width=".05"/>
 <rect x="-1.225" y="9.280000000000001" width="2.45" height="0.36" fill="#ede0cf" stroke="#826951" stroke-width=".05"/>
 <rect x="-1.225" y="8.92" width="2.45" height="0.36" fill="#ede0cf" stroke="#826951" stroke-width=".05"/>
@@ -77,5 +85,5 @@
 <rect x="-1.225" y="5.680000000000001" width="2.45" height="0.36" fill="#ede0cf" stroke="#826951" stroke-width=".05"/>
 <path d="M0 10.1 V1.3" stroke="#963a2c" fill="none" stroke-width=".09" stroke-dasharray=".18 .12"/><path d="M-.17 1.5 0 1.15 .17 1.5" fill="none" stroke="#963a2c" stroke-width=".09"/>
 <text x="0" y="10.9" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Tangga masuk</text>
-<text x="0" y="-4.7" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Badan model 22,4 × 8 m</text>
+<text x="0" y="-4.7" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Lantai pamer utama · badan model ±22,4 × 8 m</text>
 <text x="0" y="12" fill="#34281e" font-family="sans-serif" font-size=".38" text-anchor="middle">Biru: jendela depan dan ujung   ·   Cokelat: perabot   ·   Garis merah: akses</text></svg>

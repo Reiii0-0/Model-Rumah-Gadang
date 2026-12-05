@@ -64,7 +64,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Kolong',
       category: 'FONDASI PANGGUNG · UMPAK BATU SANDI',
       description:
-        'Model memakai 31 tiang kayu pada batu sandi; dua posisi grid di jalur masuk dikosongkan untuk navigasi. Susunan ini belum diverifikasi sebagai denah struktur asli. Di kolong, balok memikul lantai panggung. Lengkung berukir berada pada tepi depan.',
+        'Model memakai 31 tiang kayu pada batu sandi; dua posisi grid di jalur masuk dikosongkan untuk navigasi. Susunan ini belum diverifikasi sebagai denah struktur asli. Kolong dibiarkan terbuka: lantai bertumpu pada balok induk dan balok silang dengan dasar 2,0 m dari tanah, sehingga pengunjung bisa berjalan di bawahnya. Papan lengkung antartiang memakai ukiran pada sisi depan dan kayu polos pada sisi belakang. Tinggi kolong 2,0 m dan balok 0,15 m adalah asumsi desain, bukan hasil survei.',
       evidence:
         'Barisan tiang luar dan tonggak ruang dalam merujuk foto eksterior serta ruang pamer PDIKM.',
     },
@@ -73,7 +73,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Sandi Batu',
       category: 'TONGGAK PANGGUANG · BATU SANDI',
       description:
-        'Model mamakai 31 tonggak; duo posisi di jalan masuak dikosongkan untuak bajalan. Susunan iko alun diverifikasi sebagai denah asli. Balok di kolong manahan lantai pangguang. Langkuang baukia ado di tapi muko.',
+        'Model mamakai 31 tonggak; duo posisi di jalan masuak dikosongkan untuak bajalan. Susunan iko alun diverifikasi sebagai denah asli. Kolong dibiaan tabukak: lantai batumpu ka balok induak jo balok silang nan dasarnyo 2,0 m dari tanah, jadi pangunjuang bisa bajalan di bawahnyo. Papan langkuang antartonggak baukia di muko, jo kayu polos di balakang. Tinggi kolong 2,0 m jo balok 0,15 m adolah asumsi rancangan, alun hasil ukua.',
       evidence:
         'Barisan tonggak lua jo tonggak ruang dalam marujuak foto lua sarato ruang pamer PDIKM.',
     },
@@ -217,6 +217,7 @@ export const uiText = {
       back: 'Tampak Belakang · Asumsi',
       ukiran: 'Detail ukiran singkok serambi',
       interior: 'Ruang Dalam · Galeri PDIKM',
+      kolong: 'Kolong · Bawah Rumah',
       walk: 'Jalan · Sudut Pandang Pengunjung',
     },
     viewButtons: {
@@ -226,12 +227,14 @@ export const uiText = {
       back: 'Belakang',
       ukiran: 'Ukiran',
       interior: 'Dalam',
+      kolong: 'Kolong',
     },
     captionLeft: 'REKONSTRUKSI PROSEDURAL THREE.JS',
     assumptions: {
       default: 'Fasad dan proporsi mengacu pada foto dokumentasi PDIKM',
       back: 'Dinding belakang disederhanakan menjadi papan polos berdasarkan foto sudut belakang',
       interior: 'Ruang dalam mengacu pada foto Inside the PDIKM.JPG (CC BY-SA 3.0)',
+      kolong: 'Kolong 2,0 m dan balok 0,15 m adalah asumsi desain, bukan hasil survei',
       walk: 'Tabrakan didekati kotak sejajar sumbu · badan 1,75 m · mata 1,64 m',
     },
     dayLabel: 'Siang',
@@ -313,6 +316,7 @@ export const uiText = {
       back: 'Tampak Balakang · Asumsi',
       ukiran: 'Ukia singkok surambi',
       interior: 'Ruang Dalam · Pustaka PDIKM',
+      kolong: 'Kolong · Bawah Rumah',
       walk: 'Bajalan · Pandangan Pangunjuang',
     },
     viewButtons: {
@@ -322,12 +326,14 @@ export const uiText = {
       back: 'Balakang',
       ukiran: 'Ukia',
       interior: 'Dalam',
+      kolong: 'Kolong',
     },
     captionLeft: 'REKONSTRUKSI PROSEDURAL THREE.JS',
     assumptions: {
       default: 'Fasad muko jo ukuran marujuak foto dokumentasi PDIKM',
       back: 'Dindiang balakang dimodelkan jo papan polos manuruik foto suduik balakang',
       interior: 'Ruang dalam marujuak foto Inside the PDIKM.JPG (CC BY-SA 3.0)',
+      kolong: 'Kolong 2,0 m jo balok 0,15 m adolah asumsi rancangan, alun hasil ukua',
       walk: 'Tabrakan didakati kotak sajajar sumbu · badan 1,75 m · mato 1,64 m',
     },
     dayLabel: 'Siang',
