@@ -312,6 +312,18 @@ function updateToolbarLabels() {
   el('exposure-label').textContent = t.exposureLabel;
 }
 
+function updateTextureLabel() {
+  const hd = ornamentSourceStatus.hdEnabled;
+  const minang = lang === 'min';
+  el('texture-hd').textContent = 'Detail HD / foto';
+  el('texture-hd').setAttribute('aria-pressed', String(hd));
+  if (hd) {
+    el('texture-status').textContent = minang ? 'Badan mamakai foto Pemkot. Sulur singkok HD dibantu AI.' : 'Badan dari foto Pemkot. Sulur singkok HD dibantu AI.';
+  } else {
+    el('texture-status').textContent = minang ? 'Potongan foto PDIKM' : 'Cuplikan foto PDIKM';
+  }
+}
+
 function setLanguage(nextLang: Lang) {
   lang = nextLang;
   const t = uiText[lang];
@@ -363,6 +375,7 @@ function setLanguage(nextLang: Lang) {
   updateViewLabels();
   updateToolbarLabels();
   renderReferenceGallery();
+  updateTextureLabel();
 }
 
 function toggleLanguage() {
@@ -677,6 +690,7 @@ el('day-night').addEventListener('click', toggleNight);
 el<HTMLInputElement>('solar-hour').addEventListener('input',(event)=>{
   daylight.setRunning(false);lightPresetTarget=null;
   daylight.setHour(Number((event.target as HTMLInputElement).value));
+  nightMix = daylight.update(0);
   el('solar-cycle').setAttribute('aria-pressed','false');
 });
 el('solar-cycle').addEventListener('click',()=>{
@@ -686,8 +700,7 @@ el('solar-cycle').addEventListener('click',()=>{
 reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){daylight.setRunning(false);el('solar-cycle').setAttribute('aria-pressed','false');}});
 el('texture-hd').addEventListener('click',()=>{
   const enabled=!ornamentSourceStatus.hdEnabled;setHDTexture(enabled);
-  el('texture-hd').setAttribute('aria-pressed',String(enabled));
-  el('texture-status').textContent=enabled?'Rekonstruksi HD berbantuan AI · belum validasi motif':'Cuplikan foto PDIKM · detail dibatasi resolusi asli';
+  updateTextureLabel();
 });
 el('interior-lamps').addEventListener('click',()=>{lampsEnabled=!lampsEnabled;el('interior-lamps').setAttribute('aria-pressed',String(lampsEnabled));});
 el('human-scale').addEventListener('click',()=>{humanScale.visible=!humanScale.visible;el('human-scale').setAttribute('aria-pressed',String(humanScale.visible));});

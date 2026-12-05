@@ -447,6 +447,9 @@ try {
       [...document.querySelectorAll('#reference-gallery img')].every((i) => i.complete && i.naturalWidth > 0)
     );
     assert.equal(await page.locator('#reference-gallery img').count(), 7);
+    const plan = await page.request.get(await page.locator('#ref-plan').evaluate(link => link.href));
+    assert.equal(plan.status(), 200);
+    assert.match(await plan.text(), /<title>Lantai pamer utama PDIKM/);
     await page.locator('#references-dialog .dialog-close').click();
     const response = await page.request.get('http://127.0.0.1:4173/references/sources.md');
     assert.equal(response.status(), 200);
