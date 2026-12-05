@@ -103,7 +103,7 @@ export class WalkMode {
 
   /** True bila pemain sedang berada di dalam aula/anjuang (untuk lampu interior). */
   isIndoors(): boolean {
-    return this.active && !!this.player && this.world.isIndoors(this.player.x, this.player.z);
+    return this.active && !!this.player && this.world.isIndoors(this.player.x, this.player.z, this.player.feet);
   }
 
   /**
@@ -271,13 +271,14 @@ export class WalkMode {
   /** Pose dari kamera orbit saat ini, bila kamera ada di dalam rumah dan titiknya bebas collider. */
   private poseFromCamera(): Pose | null {
     const cam = this.o.camera.position;
-    if (!this.world.isIndoors(cam.x, cam.z)) return null;
-    const feet = this.world.getGroundHeight(cam.x, cam.z);
+    // Kamera = mata, jadi permukaan yang dicari ada di bawah tinggi kamera (bukan tanah kolong).
+    const feet = this.world.getGroundHeight(cam.x, cam.z, cam.y);
+    if (!this.world.isIndoors(cam.x, cam.z, feet)) return null;
     const pos = { x: cam.x, z: cam.z };
     const blocked = this.world.collidables.some((c) => c.enabled && playerOverlapsBox(pos, feet, c.box));
     if (blocked) return null;
     const dir = this.o.camera.getWorldDirection(new Vector3());
     // Kamera menghadap -Z saat yaw = 0, jadi arah (dx, dz) = (-sin yaw, -cos yaw).
-    return { x: cam.x, z: cam.z, yaw: Math.atan2(-dir.x, -dir.z) };
+    return { x: cam.x, z: cam.z, yaw: Math.atan2(-dir.x, -dir.z), feet };
   }
 }

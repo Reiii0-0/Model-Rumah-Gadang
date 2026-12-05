@@ -819,7 +819,7 @@ const diagnostics = {
   walk: {
     enter: () => enterWalk(),
     exit: () => exitWalk(),
-    teleport: (x: number, z: number, yaw?: number) => walk.teleport({ x, z, yaw }),
+    teleport: (x: number, z: number, yaw?: number, feet?: number) => walk.teleport({ x, z, yaw, feet }),
     snapshot: () => walk.snapshot(),
   },
   setPaused: (paused: boolean) => {

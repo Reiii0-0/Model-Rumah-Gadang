@@ -47,13 +47,13 @@ try {
   /** Input tiruan: arah gerak dan Shift diatur langsung oleh skenario. */
   const input = { moveAxis: { x: 0, z: 0 }, running: false };
 
-  /** Dunia + pintu baru, pemain di (x, z) menghadap -Z (ke dalam rumah). */
-  function setup(x, z, { doorOpen = false } = {}) {
+  /** Dunia + pintu baru, pemain di (x, z) menghadap -Z (ke dalam rumah). feet: petunjuk level (0 = kolong). */
+  function setup(x, z, { doorOpen = false, feet } = {}) {
     const door = new DoorState();
     let player;
     const colliders = new DoorColliders(door, (box) => player.overlaps(box));
     const world = buildHouseWalkWorld({ furniture, extra: colliders.all });
-    player = new PlayerController(new PerspectiveCamera(), input, world, { x, z, yaw: 0 });
+    player = new PlayerController(new PerspectiveCamera(), input, world, { x, z, yaw: 0, feet });
     door.closeBlocker = () => (colliders.doorwayOccupied() ? 'ambang ditempati' : null);
     const tick = () => {
       player.update(1 / FPS);
@@ -114,7 +114,7 @@ try {
         return [near('sampai aula tanpa berbelok', player.z, -1),
           near('x tetap di sumbu pintu', player.x, 0),
           near('lantai tanpa lonjakan ambang', maxFeet, L.HALL_FLOOR_TOP + L.FLOOR_LIFT),
-          is('di dalam', world.isIndoors(player.x,player.z), world.isIndoors(player.x,player.z), 'true')];
+          is('di dalam', world.isIndoors(player.x, player.z, player.feet), world.isIndoors(player.x, player.z, player.feet), 'true')];
       },
     },
     {
@@ -142,16 +142,70 @@ try {
           near('x', player.x, 0),
           near('z (1.5 m + 3 m/s x 4 s)', player.z, 16.5),
           near('kaki di setapak', player.feet, L.topOf(L.SITE.path.center[1], L.SITE.path.size[1])),
-          is('di luar rumah', !world.isIndoors(player.x, player.z), !world.isIndoors(player.x, player.z), 'true'),
+          is('di luar rumah', !world.isIndoors(player.x, player.z, player.feet), !world.isIndoors(player.x, player.z, player.feet), 'true'),
         ];
       },
     },
     {
-      name: 'Kolong tidak bisa dimasuki (panggung padat dari tanah)',
+      name: 'Tangga 12 anak sampai serambi yang terangkat',
       run() {
-        const { player, run } = setup(5, 8);
+        const { player, wait } = setup(0, 14);
+        // Jalan per frame sampai tertahan pintu tertutup, catat tiap level kaki yang dipijak.
+        const levels = new Set();
+        input.moveAxis = { x: 0, z: 1 };
+        for (let i = 0; i < 6 * FPS; i++) {
+          wait(1 / FPS);
+          if (player.feet > 0.15 && player.feet < 2.42) levels.add(player.feet.toFixed(3));
+        }
+        input.moveAxis = { x: 0, z: 0 };
+        return [
+          is('anak tangga yang dipijak', levels.size === 12, levels.size, '12'),
+          near('kaki di serambi', player.feet, L.PORCH_TOP + L.FLOOR_LIFT),
+        ];
+      },
+    },
+    {
+      name: 'Kolong bisa dimasuki: dari halaman depan menembus sampai belakang',
+      run() {
+        // x = 5: tengah bentang antara tiang x=4 dan x=6, di bawah skirt yang tinggi.
+        const { player, world, run } = setup(5, 8);
+        const a = run(0, 1, 2.5); // z 8 -> 0.5, di bawah aula
+        const under = { feet: player.feet, indoors: world.isIndoors(player.x, player.z, player.feet), z: player.z };
+        const b = run(0, 1, 2.5); // z 0.5 -> -7, keluar di belakang
+        const maxFeet = Math.max(a.maxFeet, b.maxFeet);
+        return [
+          near('z di bawah aula', under.z, 0.5),
+          is('di kolong bukan "di dalam"', !under.indoors, under.indoors, 'false'),
+          near('z keluar di belakang (5 s x 3 m/s)', player.z, -7),
+          is('kaki tetap di tanah (tidak naik ke lantai)', maxFeet < 0.1, maxFeet.toFixed(3), '< 0.1'),
+          near('lantai aula tetap ada di atas', world.getGroundHeight(5, 0), L.HALL_FLOOR_TOP + L.FLOOR_LIFT),
+          near('dari kolong lantai tak terjangkau', world.getGroundHeight(5, 0, 0.07), 0.07),
+        ];
+      },
+    },
+    {
+      name: 'Tiang kolong menahan pemain',
+      run() {
+        const { player, run } = setup(4, 2, { feet: 0 });
+        run(0, 1, 2);
+        return [near('z (tertahan tiang 4,0)', player.z, L.COLUMN.size / 2 + R), near('kaki di tanah', player.feet, 0.07)];
+      },
+    },
+    {
+      name: 'Ujung skirt di tiang menahan, bentang di antaranya bebas',
+      run() {
+        const { player, run } = setup(4, 8);
         run(0, 1, 3);
-        return [near('z (berhenti di muka panggung)', player.z, 4.25 + R), near('kaki di platform', player.feet, 0.07)];
+        return [near('z (tertahan ujung skirt di depan tiang 4)', player.z, L.SKIRT.rowZ + 0.26 + R)];
+      },
+    },
+    {
+      name: 'Bawah serambi terbuka sampai blok tangga',
+      run() {
+        const { player, run } = setup(0, 2, { feet: 0 });
+        run(0, -1, 3); // mundur ke +Z, ke bawah serambi
+        const topStepBack = L.stepCenterZ(L.STAIRS.steps - 1) - L.STAIRS.depth / 2;
+        return [near('z (tertahan anak tangga teratas)', player.z, topStepBack - R), near('kaki di tanah', player.feet, 0.07)];
       },
     },
     {

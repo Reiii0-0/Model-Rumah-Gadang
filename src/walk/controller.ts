@@ -15,6 +15,11 @@ export interface Pose {
   z: number;
   /** 0 = menghadap -Z (konvensi kamera Three.js). */
   yaw?: number;
+  /**
+   * Petunjuk level kaki, mis. 0 untuk kolong. Tanpa petunjuk, pemain mendarat di permukaan
+   * tertinggi di (x, z): lantai rumah, bukan tanah di bawahnya.
+   */
+  feet?: number;
 }
 
 /**
@@ -31,8 +36,13 @@ export class PlayerController {
   pitch = 0;
   x = 0;
   z = 0;
-  /** Tinggi mata saat ini; dikejar halus menuju groundHeight + EYE_HEIGHT. */
+  /** Tinggi mata saat ini; dikejar halus menuju feet + EYE_HEIGHT. */
   eyeY = 0;
+  /**
+   * Tinggi permukaan di bawah kaki (nilai sebenarnya, bukan nilai halus). Disimpan, bukan
+   * dihitung ulang dari (x, z), karena di bawah rumah ada dua level: tanah dan lantai.
+   */
+  feet = 0;
 
   constructor(
     private camera: PerspectiveCamera,
@@ -41,11 +51,6 @@ export class PlayerController {
     spawn: Pose,
   ) {
     this.teleport(spawn);
-  }
-
-  /** Tinggi permukaan di bawah kaki (nilai sebenarnya, bukan nilai halus). */
-  get feet(): number {
-    return this.world.getGroundHeight(this.x, this.z);
   }
 
   /**
@@ -57,6 +62,7 @@ export class PlayerController {
     this.z = pose.z;
     this.yaw = pose.yaw ?? this.yaw;
     this.pitch = 0;
+    this.feet = this.world.getGroundHeight(this.x, this.z, pose.feet);
     this.eyeY = this.feet + EYE_HEIGHT;
     this.apply();
   }
@@ -104,6 +110,7 @@ export class PlayerController {
     // Per sumbu: X dulu, lalu Z memakai X yang sudah dikoreksi. Inilah yang memberi sliding.
     this.x = sweepAxis(this, 'x', dirX * speed * dt, cols, feet);
     this.z = sweepAxis(this, 'z', dirZ * speed * dt, cols, feet);
+    this.feet = this.world.getGroundHeight(this.x, this.z, feet);
   }
 
   /**
