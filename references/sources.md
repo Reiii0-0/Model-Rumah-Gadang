@@ -116,3 +116,7 @@ Transformasi cuplikan kecil di atas telah digantikan panel horizontal dan vertik
 ### Atlas panel rekonstruksi berbantuan AI
 
 Mode HD memakai atlas digital 1254 × 1254, dibuat 1 Desember 2026 dengan imagegen dari `pdikm-center.jpg` (Detlef Langer, CC BY-SA 3.0) dan `pdikm-carving.jpg` (Pemkot, PD-IDGov). **Bukan foto asli atau salinan motif yang tervalidasi.** Adaptasi didistribusikan CC BY-SA 3.0. Pilihan mode foto tersedia. [Provenansi, batas akurasi, dan perintah pengemasan](generated/README.md).
+
+## pdikm-rhmtdns-depan.jpg
+
+Rhmtdns memotret gedung utama PDIKM dari depan pada 26 Juni 2018. Berkas asli 3955 × 2966 piksel disimpan pada 5 Desember 2026. Foto ini memperlihatkan hubungan antara serambi, singkok, dan deret jendela. Untuk material singkok serambi, bidang kayu dicuplik, diluruskan per baris, dan bayangannya dicerahkan. Mode HD memadukan cuplikan ini dengan sulur dari atlas pilihan kelompok. Tangkapan pembanding menyertakan potongan foto dengan kredit. [Halaman foto dan berkas asli](https://commons.wikimedia.org/wiki/File:PDIKM_saat_dipotret_digitalisasi.jpg), [lisensi CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

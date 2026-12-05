@@ -23,9 +23,12 @@ export function createDaylight(scene: THREE.Scene) {
     if(running) hour=(hour+dt/10)%24; // full cycle in four minutes
     const angle=(hour-6)/24*Math.PI*2;
     const elevation=Math.sin(angle);
-    const direction=new THREE.Vector3(-Math.cos(angle)*.5,elevation*.24,-.8).normalize();
+    // The angled east-west path lights the front timber in the afternoon.
+    // At ten the visible disc still sits beyond the roof in the front view.
+    const horizon = Math.cos(angle);
+    const direction=new THREE.Vector3(-horizon*.5,elevation*.24,-horizon*1.6).normalize();
     sun.position.copy(direction).multiplyScalar(55); sun.position.y+=3;
-    const moonDirection=new THREE.Vector3(Math.cos(angle)*.5,-elevation*.24,-.8).normalize();
+    const moonDirection=direction.clone().negate();
     moon.position.copy(moonDirection).multiplyScalar(55);moon.position.y+=3;
     sunDisc.position.copy(direction).multiplyScalar(95);moonDisc.position.copy(moonDirection).multiplyScalar(95);
     sunDisc.visible=elevation>-.03;moonDisc.visible=elevation<.03;

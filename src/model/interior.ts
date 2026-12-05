@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createArchivalPhotoMaterial, createPlaqueMaterial } from './materials';
-import { hasColumn, ANJUANG, COLUMN_X, COLUMN_Z, FRONT_DOOR_BAY, HALL_FLOOR, INNER_LINING } from './layout';
+import { frontBays, frontBoards, endBoards, hasColumn, ANJUANG, COLUMN_X, COLUMN_Z, FRONT_DOOR_BAY, HALL_FLOOR, INNER_LINING } from './layout';
 
 /** Axis-aligned world box around one free-standing furniture assembly. */
 export interface FurnitureBounds {
@@ -170,6 +170,12 @@ export function buildInterior(
   // 4. Interior woven-bamboo wall lining (panel bilik bambu dinding dalam) with window & door cutouts
   for (const z of [-INNER_LINING.z, INNER_LINING.z]) {
     const isFront = z > 0;
+    if (isFront) {
+      for (const [i,bay] of frontBays.entries()) for (const [j,b] of frontBoards(bay).entries()) {
+        box(group,`front-lining-${i}-${j}`,[b.width,b.height,.03],[b.x,b.y,z],bamboo);
+      }
+      continue;
+    }
     for (let i = 0; i < COLUMN_X.length; i++) {
       const x = COLUMN_X[i];
       if (isFront && i === FRONT_DOOR_BAY) continue;
@@ -210,10 +216,8 @@ export function buildInterior(
   // End walls interior bamboo lining
   for (const sign of [-1, 1]) {
     const x = sign * INNER_LINING.endX;
-    for (let j = 0; j < 4; j++) {
-      const z = -2.7 + j * 1.8;
-      box(group, `inner-end-bamboo-${sign}-${j}`, [0.03, 2.65, 1.68], [x, 3.9, z], bamboo);
-      box(group, `inner-end-batten-${sign}-${j}`, [0.045, 2.68, 0.07], [x, 3.9, z + 0.86], timber);
+    for (const [j,b] of endBoards().entries()) {
+      box(group,`inner-end-bamboo-${sign}-${j}`,[.03,b.height,b.width],[x,b.y,b.x],bamboo);
     }
     // Large historical frame on each end wall
     box(group, `end-wall-frame-${sign}`, [0.04, 0.96, 0.78], [sign * 10.89, 3.95, 0], timber);

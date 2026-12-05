@@ -125,3 +125,57 @@ export const SITE = {
   /** Two hedge rows flanking the house (mirrored at ±x). */
   shrubs: { x: 14.2, zStart: -7.4, zStep: 1.08, perSide: 14, radius: 0.45 },
 } as const;
+
+/** Elevation study requested for the model. Four bays lead to three rising outer
+ * bays on each wing; the third outer front window is a reconstruction assumption. */
+export interface FrontBay { x: number; width: number; rise: number }
+export const frontBays: FrontBay[] = [];
+for (const sign of [-1, 1]) {
+  const inner = FRONT_OPENING.xMax;
+  const transition = 7.6;
+  const outer = WALL.endX;
+  const edges = [inner, ...Array.from({length: 4}, (_, i) => inner + (transition-inner)*(i+1)/4),
+    ...Array.from({length: 3}, (_, i) => transition + (outer-transition)*(i+1)/3)];
+  for (let i = 0; i < edges.length-1; i++) {
+    frontBays.push({x: sign*(edges[i]+edges[i+1])/2, width: edges[i+1]-edges[i],
+      rise: [.08,.08,.08,.08,.34,.49,.64][i]});
+  }
+}
+
+export type WallPanel = {x:number; y:number; width:number; height:number; vertical:boolean};
+export function frontBoards(bay: FrontBay): WallPanel[] {
+  const { x, width, rise } = bay;
+  const openingWidth = width*.53;
+  const jambWidth = (width-openingWidth)/2;
+  const sill = 2.48+rise, head = 3.96+rise, base = 1.95+rise, top = 5.31+rise;
+  return [
+    {x,y:(base+sill)/2,width,height:sill-base,vertical:false},
+    ...[-1,0,1].map(column => ({x:x+column*openingWidth/3,y:(head+top)/2,
+      width:openingWidth/3,height:top-head,vertical:true})),
+    ...[-1,1].map(sign => ({x:x+sign*(openingWidth+jambWidth)/2,y:(sill+top)/2,
+      width:jambWidth,height:top-sill,vertical:true})),
+  ];
+}
+
+/** Coordinates use the Z axis on the gable ends. Positions on the opposite
+ * end are mirrored because only one end is sufficiently visible in the photos. */
+export const END_WINDOWS = {centers:[-1.75,1.75], width:1.13, sill:3.02, head:4.56} as const;
+export function endBoards(): WallPanel[] {
+  const {centers,width,sill,head} = END_WINDOWS;
+  const base=1.925, top=5.575;
+  const edges=[-4, centers[0]-width/2,centers[0]+width/2,centers[1]-width/2,centers[1]+width/2,4];
+  const boards: WallPanel[]=[];
+  for(let i=0;i<edges.length-1;i++) {
+    const left=edges[i], span=edges[i+1]-left;
+    if(i%2===1) {
+      boards.push({x:left+span/2,y:(base+sill)/2,width:span,height:sill-base,vertical:false});
+      for(let j=0;j<3;j++) boards.push({x:left+(j+.5)*span/3,y:(head+top)/2,
+        width:span/3,height:top-head,vertical:true});
+    } else {
+      const count=Math.ceil(span/.55);
+      for(let j=0;j<count;j++) boards.push({x:left+(j+.5)*span/count,y:(top+base)/2,
+        width:span/count,height:top-base,vertical:true});
+    }
+  }
+  return boards;
+}

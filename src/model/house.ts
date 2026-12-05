@@ -4,7 +4,7 @@ import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {frontBays,frontBoards,END_WINDOWS,endBoards,hasColumn,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -21,32 +21,64 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   for (const key of ['roof','body','pillars','stairs','doors','windows','ornaments','interior'] as PartId[]) {
     const group = new THREE.Group(); group.name = key; group.userData.partId = key; parts[key] = group; root.add(group);
   }
+  // Mode `blockout` hanya memakai warna solid; mode penuh memuat tekstur kanvas dari `materials.ts`.
   const detailed = phase !== 'blockout';
-  const surfaces=detailed?createSurfaceMaterials():null;
-  const mat = (color: string, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
-  const timber = surfaces?.wood||mat('#312821'), red = mat('#6e352b'), trim = mat('#c4bca5'), roofMat = surfaces?.roof||mat('#363c39', .88), stone = mat('#777b72'), wall = mat('#5b3229'), under = mat('#89977e');
-  const glass = mat('#1d2725', .3), silver = mat('#b5ad93', .45, .32);
+  const surfaces = detailed ? createSurfaceMaterials() : null;
+  const mat = (color: string, roughness = 0.82, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+  // --- Palet Warna & Tekstur Eksterior ---
+  const timber  = surfaces?.wood || mat('#312821');      // Kayu gelap: tiang, lantai panggung, kusen pintu, pegangan tangga
+  const red     = mat('#6e352b');                         // Merah marun: lis atas/bawah, spandrel, dinding anjuang, pipi tangga, lengkung kolong
+  const wall    = mat('#5b3229');                         // Merah kecokelatan: dinding pilar di antara teluk jendela
+  const trim    = mat('#c4bca5');                         // Krem pucat: bingkai jendela, ambang serambi, dan lis lengkung
+  const roofMat = surfaces?.roof || mat('#363c39', 0.88); // Sirap ijuk gelap ber-bumpMap: 3 lapis atap gonjong & atap serambi
+  const stone   = mat('#777b72');                         // Abu batu: umpak penopang tiang & 10 anak tangga depan
+  const under   = mat('#89977e');                         // Hijau lumut pudar: bidang penutup dinding kolong di bawah lantai
+  const glass   = mat('#1d2725', 0.3);                    // Hijau tua semi-kilap: kaca jendela
+  const silver  = mat('#b5ad93', 0.45, 0.32);             // Logam perak kusam: lis tepi atap (eave/verge), kemuncak (finial), & gagang pintu
   roofMat.side = THREE.DoubleSide;
   const cache = new Map<string, THREE.BoxGeometry>();
-  function box(parent: THREE.Object3D, name: string, size: [number,number,number], p: [number,number,number], material: THREE.Material) {
+  function box(parent: THREE.Object3D, name: string, size: [number,number,number], p: [number,number,number], material: THREE.Material, axis?: 'x' | 'z') {
     const key = size.join(','); let geometry = cache.get(key);
     if (!geometry) { geometry = new THREE.BoxGeometry(...size); cache.set(key,geometry); }
     const decorated = surfaces && (material===surfaces.ornament || material===surfaces.verticalOrnament);
-    const mesh = new THREE.Mesh(geometry,decorated ? timber : material); mesh.name=name; mesh.position.set(...p); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh);
-    if(decorated) {
-      // Only the outward face carries carving. Edges and backs remain solid timber.
-      const endFace=size[0]<size[2], width=endFace?size[2]:size[0], height=size[1];
-      const vertical=material===surfaces.verticalOrnament;
-      const columns=Math.max(1,Math.ceil(width/(vertical?.55:1)));
-      const gap=.025, cell=(width-gap*(columns-1))/columns;
-      for(let i=0;i<columns;i++) {
-        const face=new THREE.Mesh(panelFaceUV(new THREE.PlaneGeometry(cell-.024,height-.024),cell-.024,height-.024,vertical),material);
-        face.name=`${name}-inlay-${i}`;
-        const along=-width/2+cell/2+i*(cell+gap);
-        if(endFace) {face.rotation.y=Math.sign(p[0])*Math.PI/2;face.position.set(Math.sign(p[0])*(size[0]/2+.002),0,along);}
-        else {face.rotation.y=p[2]<0?Math.PI:0;face.position.set(along,0,Math.sign(p[2]||1)*(size[2]/2+.002));}
-        face.position.add(mesh.position);face.receiveShadow=true;parent.add(face);
+    const mesh = new THREE.Mesh(geometry, decorated ? timber : material);
+    mesh.name=name; mesh.position.set(...p); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh);
+    if (decorated) {
+      // Partition the original six faces. Timber and carving share one solid
+      // boundary, including at grazing angles; no offset decals or overlay.
+      const endFace = axis ? axis === 'x' : size[0] < size[2];
+      const groupIndex = endFace ? (p[0] > 0 ? 0 : 1) : (p[2] > 0 ? 4 : 5);
+      const width = endFace ? size[2] : size[0], height = size[1];
+      const shell = new THREE.BoxGeometry(...size, endFace ? 1 : 3, 3, endFace ? 3 : 1);
+      const pos = shell.attributes.position;
+      const margin = Math.min(.045, width*.12, height*.12);
+      // Move the interior grid lines to the edge of the painted field. The
+      // eight surrounding quads are the unpainted wood of the same plank.
+      const rim = (v: number, span: number) => Math.abs(v) < span*.4
+        ? Math.sign(v)*(span/2-margin) : v;
+      for (let i=0; i<pos.count; i++) {
+        pos.setY(i,rim(pos.getY(i),height));
+        if (endFace) pos.setZ(i,rim(pos.getZ(i),width));
+        else pos.setX(i,rim(pos.getX(i),width));
       }
+      const indices = Array.from(shell.index!.array);
+      const center = indices.splice(shell.groups[groupIndex].start + 4*6, 6);
+      const carved = shell.clone();
+      carved.clearGroups();
+      carved.setIndex(center);
+      const uv = carved.attributes.uv;
+      for (const i of new Set(center)) uv.setXY(i,uv.getX(i)*3-1,uv.getY(i)*3-1);
+      panelFaceUV(carved,width-2*margin,height-2*margin,material===surfaces.verticalOrnament);
+      shell.clearGroups();
+      shell.setIndex(indices);
+      mesh.geometry = shell;
+      const face = new THREE.Mesh(carved, material);
+      face.name = name + '-ukir';
+      face.position.copy(mesh.position);
+      face.receiveShadow = face.castShadow = true;
+      parent.add(face);
     }
     return mesh;
   }
@@ -70,9 +102,25 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   for (const z of [-WALL.z,WALL.z]) {
     const isFront=z>0;
     if (isFront) {
-      for (const [a,b] of [[-FLOOR.length/2,FRONT_OPENING.xMin],[FRONT_OPENING.xMax,FLOOR.length/2]])
-        box(parts.body,`sill-band-${z}-${a}`,[b-a,SILL.height,WALL.thickness],[(a+b)/2,SILL.centerY,z],red);
-    } else box(parts.body,`sill-band-${z}`,[FLOOR.length,SILL.height,WALL.thickness],[0,SILL.centerY,z],red);
+      for (const [i,bay] of frontBays.entries()) {
+        const {x, width, rise} = bay;
+        box(parts.body,`front-edge-beam-${i}`,[width,rise+.10,.17],[x,1.90+rise/2,z],timber);
+        for (const [j,board] of frontBoards(bay).entries()) {
+          const finish = board.vertical ? surfaces?.verticalOrnament : surfaces?.ornament;
+          box(parts.ornaments,`front-board-${i}-${j}`,[board.width,board.height,WALL.thickness],
+            [board.x,board.y,z],finish || timber,'z');
+        }
+        const opening = width*.53, mid = 3.22+rise;
+        box(parts.windows,`front-window-${i}`,[opening,1.48,.06],[x,mid,z-.065],glass);
+        for(const side of [-1,1]) {
+          box(parts.windows,`front-jamb-${i}-${side}`,[.065,1.56,.16],[x+side*(opening/2+.015),mid,z+.05],timber);
+          box(parts.windows,`front-rail-${i}-${side}`,[opening+.09,.065,.16],[x,mid+side*.74,z+.05],trim);
+        }
+        box(parts.windows,`front-mullion-${i}`,[.035,1.48,.07],[x,mid,z],timber);
+      }
+      continue;
+    }
+    box(parts.body,`sill-band-${z}`,[FLOOR.length,SILL.height,WALL.thickness],[0,SILL.centerY,z],red);
     box(parts.body,`upper-frieze-${z}`,[FLOOR.length,.4,WALL.thickness],[0,5.2,z],red);
     for (let i=0;i<COLUMN_X.length;i++) {
       const x=COLUMN_X[i];
@@ -90,9 +138,21 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     for(const x of [-WALL.endX,WALL.endX]) box(parts.body,`facade-corner-${z}-${x}`,[.3,3.55,.3],[x,3.7,z],timber);
   }
   for(const x of [-WALL.endX,WALL.endX]) {
-    box(parts.body,`end-wall-${x}`,[WALL.thickness,3.65,FLOOR.depth],[x,3.75,0],red);
+    for (const [i,b] of endBoards().entries()) {
+      const finish = b.vertical ? surfaces?.verticalOrnament : surfaces?.ornament;
+      box(parts.ornaments,`end-timber-${x}-${i}`,[WALL.thickness,b.height,b.width],[x,b.y,b.x],finish || timber,'x');
+    }
+    const {width,sill,head} = END_WINDOWS;
+    for (const z of END_WINDOWS.centers) {
+      const mid = (sill+head)/2;
+      for (const side of [-1,1]) {
+        box(parts.windows,`end-jamb-${x}-${z}-${side}`,[.26,head-sill+.1,.088],[x,mid,z+side*width/2],timber);
+        box(parts.windows,`end-rail-${x}-${z}-${side}`,[.28,.095,width+.1],[x,mid+side*(head-sill)/2,z],timber);
+      }
+      box(parts.windows,`end-mullion-${x}-${z}`,[.075,head-sill,.045],[x,mid,z],timber);
+    }
     box(parts.body,`raised-end-floor-${x}`,[2.8,.3,8],[x>0?9.8:-9.8,2.4,0],timber);
-    box(parts.body,`raised-end-facade-${x}`,[2.6,.48,.22],[x>0?9.8:-9.8,5.32,4],red);
+
   }
   // Three overlapping saddle roofs: six main gonjong tips, continuously curved surfaces.
   const roofSpecs = [
@@ -136,25 +196,20 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     const end=new THREE.Shape();end.moveTo(-4,5.35);
     for(let i=0;i<=48;i++){const z=-4+8*i/48;end.lineTo(z,ridge-(ridge-eave)*Math.pow(Math.abs(z)/4.85,.56)-.18);}
     end.lineTo(4,5.35);end.closePath();
-    const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(end,{depth:.12,bevelEnabled:false}),red);mesh.rotation.y=Math.PI/2;mesh.position.x=x-.06;mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=`end-gable-${sign}`;parts.body.add(mesh);
+    const cap = new THREE.ExtrudeGeometry(end,{depth:.12,bevelEnabled:false});
+    panelCapUV(cap);
+    const mesh=new THREE.Mesh(cap,[surfaces?.endGable || timber,timber]);mesh.rotation.y=Math.PI/2;mesh.position.x=x-.06;mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=`end-gable-${sign}`;parts.body.add(mesh);
   }
   // Central porch gable, whose two concave verges meet at a seventh peak with finial.
   const gable = new THREE.Shape();gable.moveTo(-1.65,5.05);gable.bezierCurveTo(-.65,5.7,-.28,6.75,0,9.1);gable.bezierCurveTo(.28,6.75,.65,5.7,1.65,5.05);gable.closePath();
   const gableGeo=new THREE.ExtrudeGeometry(gable,{depth:.13,bevelEnabled:false,curveSegments:30});
   panelCapUV(gableGeo);
-  const gableMesh=new THREE.Mesh(gableGeo,[timber,timber]);gableMesh.position.z=5.6;gableMesh.name='porch-gable';gableMesh.castShadow=true;parts.doors.add(gableMesh);
-  if(surfaces) {
-    // Framed rows fitted inside the observed concave gable silhouette, not one stretched image.
-    for(const [y,count] of [[5.60,7],[6.15,3],[6.70,1],[7.25,1]] as const) {
-      for(let i=0;i<count;i++)box(parts.ornaments,`gable-inlay-${y}-${i}`,[.22,.46,.025],[(i-(count-1)/2)*.255,y,5.744],surfaces.verticalOrnament);
-      box(parts.ornaments,`gable-divider-${y}`,[count*.255,.035,.03],[0,y-.255,5.75],trim);
-    }
-  }
+  const gableMesh=new THREE.Mesh(gableGeo,[surfaces?.carvedGable||timber,timber]);gableMesh.position.z=5.6;gableMesh.name='porch-gable';gableMesh.castShadow=true;gableMesh.receiveShadow=true;parts.doors.add(gableMesh);
   tube(parts.roof,'porch-finial',[new THREE.Vector3(0,9.1,5.7),new THREE.Vector3(0,9.85,5.7)],.024,silver);
   for(let b=0;b<3;b++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.068-b*.012,8,6),silver);bead.position.set(0,9.24+b*.17,5.7);parts.roof.add(bead);}
   for(const side of [-1,1]) {
     const curve=new THREE.CubicBezierCurve3(new THREE.Vector3(side*1.65,5.05,5.7),new THREE.Vector3(side*.65,5.7,5.7),new THREE.Vector3(side*.28,6.75,5.7),new THREE.Vector3(0,9.1,5.7));
-    const pts=curve.getPoints(40);tube(parts.roof,`porch-verge-${side}`,pts,.10,silver);
+    const pts=curve.getPoints(40);tube(parts.roof,`porch-verge-${side}`,pts,.077,red);
     const p:number[]=[],idx:number[]=[];
     pts.forEach(v=>{const a=Math.abs(v.x)/5;const ridge=8+(10.55-8)*Math.pow(a,3.4),eave=5.7+.42*Math.pow(a,3);const rear=ridge-(ridge-eave)*Math.pow(2.8/5.12,.56)+.025;p.push(v.x,v.y,v.z,v.x,rear,2.8);});
     for(let i=0;i<40;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
@@ -174,11 +229,11 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     }
   }
   box(parts.doors,'porch-landing',[...PORCH.landing.size],[...PORCH.landing.center],timber);
-  box(parts.doors,'porch-lintel',[2.6,.26,.3],[0,5.04,5.58],trim);
+  box(parts.doors,'porch-lintel',[2.6,.19,.3],[0,5.02,5.58],timber);
   const porchArch=new THREE.Shape();porchArch.moveTo(-.9,4.92);porchArch.lineTo(.9,4.92);porchArch.lineTo(.9,3.88);porchArch.bezierCurveTo(.75,4.02,.76,4.42,.48,4.58);porchArch.quadraticCurveTo(.22,4.74,0,4.74);porchArch.quadraticCurveTo(-.22,4.74,-.48,4.58);porchArch.bezierCurveTo(-.76,4.42,-.75,4.02,-.9,3.88);porchArch.closePath();
   const porchArchGeo=new THREE.ExtrudeGeometry(porchArch,{depth:.08,bevelEnabled:false,curveSegments:14});
   panelCapUV(porchArchGeo);
-  const porchArchMesh=new THREE.Mesh(porchArchGeo,[red,timber]);porchArchMesh.position.z=5.59;porchArchMesh.castShadow=true;porchArchMesh.name='porch-arch';parts.doors.add(porchArchMesh);
+  const porchArchMesh=new THREE.Mesh(porchArchGeo,[surfaces?.arcade || red,timber]);porchArchMesh.position.z=5.59;porchArchMesh.castShadow=true;porchArchMesh.name='porch-arch';parts.doors.add(porchArchMesh);
   tube(parts.doors,'porch-arch-trim',[new THREE.Vector3(-.9,3.88,5.68),new THREE.Vector3(-.75,4.28,5.68),new THREE.Vector3(-.48,4.58,5.68),new THREE.Vector3(0,4.74,5.68),new THREE.Vector3(.48,4.58,5.68),new THREE.Vector3(.75,4.28,5.68),new THREE.Vector3(.9,3.88,5.68)],.025,trim);
   const doorLeft=new THREE.Group();doorLeft.name='door-left-hinge';doorLeft.position.set(-DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ);parts.doors.add(doorLeft);
   const doorRight=new THREE.Group();doorRight.name='door-right-hinge';doorRight.position.set(DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ);parts.doors.add(doorRight);
@@ -191,25 +246,28 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     tube(parts.stairs,`stair-handrail-${side}`,[new THREE.Vector3(side*STAIRS.cheek.x,.95,9.2),new THREE.Vector3(side*STAIRS.cheek.x,2.85,5.7)],.045,timber);
     for(const t of [0,.33,.66,1])box(parts.stairs,`rail-post-${side}-${t}`,[.065,.85,.065],[side*STAIRS.cheek.x,.5+t*1.9,9.2-t*3.5],timber);
   }
+  // --- 6. Detail Eksterior: Kolong, Panel Ukiran Fasad/Samping/Serambi, & Papan Nama ---
   if(detailed) {
     const ornament=surfaces!.ornament;
-    for(const z of [-3.99,3.99]) for(const x of COLUMN_X) {
-      if(z>0 && x===0)continue;
-      const dy=Math.abs(x)===10?.26:0;
-      box(parts.pillars,`infill-${x}-${z}`,[1.55,.85+dy*.4,.08],[x,.7+dy*.2,z-.12*Math.sign(z)],under);
-      for(const offset of [-.45,.45])box(parts.ornaments,`lower-panel-${x}-${z}-${offset}`,[.86,.37,.035],[x+offset,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
+    for(const z of [-3.99,3.99]) for(const {x,width,rise} of z>0 ? frontBays : COLUMN_X.map(x=>({x,width:2,rise:Math.abs(x)===10?.26:0}))) {
+      const dy = z>0 ? rise*2 : rise;
+      // Penutup kolong bawah (`under`: hijau lumut) & lengkungan merah (`arcade-fascia`) berlis krem (`trim`)
+      box(parts.pillars,`infill-${x}-${z}`,[width*.78,.85+dy*.4,.08],[x,.7+dy*.2,z-.12*Math.sign(z)],under);
+      if (z<0) for(const offset of [-.45,.45])box(parts.ornaments,`lower-panel-${x}-${z}-${offset}`,[.86,.37,.035],[x+offset,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
       const arch=new THREE.Shape();arch.moveTo(-.99,1.94+dy*.5);arch.lineTo(.99,1.94+dy*.5);arch.lineTo(.99,.68+dy*.35);arch.bezierCurveTo(.82,.77+dy*.35,.92,1.15+dy*.4,.60,1.30+dy*.45);arch.quadraticCurveTo(.3,1.48+dy*.45,0,1.48+dy*.45);arch.quadraticCurveTo(-.3,1.48+dy*.45,-.60,1.30+dy*.45);arch.bezierCurveTo(-.92,1.15+dy*.4,-.82,.77+dy*.35,-.99,.68+dy*.35);arch.closePath();
       const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
-      const fascia=new THREE.Mesh(geo,[red,timber]);fascia.position.set(x,0,z+.12*Math.sign(z));fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${x}-${z}`;parts.ornaments.add(fascia);
-      box(parts.ornaments,`arcade-header-${x}-${z}`,[1.88,.27,.025],[x,1.78+dy*.5,z+.215*Math.sign(z)],ornament);
-      const pts=[new THREE.Vector3(-.99,.68+dy*.35,0),new THREE.Vector3(-.9,.95+dy*.38,0),new THREE.Vector3(-.6,1.30+dy*.45,0),new THREE.Vector3(0,1.48+dy*.45,0),new THREE.Vector3(.6,1.30+dy*.45,0),new THREE.Vector3(.9,.95+dy*.38,0),new THREE.Vector3(.99,.68+dy*.35,0)].map(p=>p.add(new THREE.Vector3(x,0,z+.23*Math.sign(z))));tube(parts.ornaments,`arcade-trim-${x}-${z}`,pts,.026,trim);
+      const fascia=new THREE.Mesh(geo,[surfaces!.arcade,timber]);fascia.scale.x=width/2;fascia.position.set(x,0,z+.12*Math.sign(z));fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${x}-${z}`;parts.ornaments.add(fascia);
+      const pts=[new THREE.Vector3(-.99,.68+dy*.35,0),new THREE.Vector3(-.9,.95+dy*.38,0),new THREE.Vector3(-.6,1.30+dy*.45,0),new THREE.Vector3(0,1.48+dy*.45,0),new THREE.Vector3(.6,1.30+dy*.45,0),new THREE.Vector3(.9,.95+dy*.38,0),new THREE.Vector3(.99,.68+dy*.35,0)].map(p=>p.multiply(new THREE.Vector3(width/2,1,1)).add(new THREE.Vector3(x,0,z+.23*Math.sign(z))));tube(parts.ornaments,`arcade-trim-${x}-${z}`,pts,.026,trim);
+      // Panel ukiran vertikal pada tiang jendela (`verticalOrnament`) & tiga lajur atas jendela (`top-carving`)
+      if (z>0) continue;
       box(parts.ornaments,`vertical-carving-${x}-${z}`,[.51,2.42-dy*.4,.035],[x-.62,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
       for(let strip=-1;strip<=1;strip++)box(parts.ornaments,`top-carving-${x}-${z}-${strip}`,[.32,.91-dy*.35,.05],[x+.20+strip*.37,4.55+dy*.45,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
       box(parts.ornaments,`fine-carving-${x}-${z}`,[.13,2.42-dy*.4,.035],[x+.85,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
     }
-    for(const x of [-11.24,11.24]) for(let j=0;j<8;j++)box(parts.ornaments,`end-panel-${x}-${j}`,[.04,3.3,.85],[x,3.75,-3.5+j],surfaces!.verticalOrnament);
+    // Panel ukiran sisi kiri-kanan bangunan, kiri-kanan serambi, dan papan nama hijau PDIKM
+
     for(const side of [-1,1])box(parts.ornaments,`porch-carving-${side}`,[.38,2.9,.04],[side*1.08,3.55,5.73],surfaces!.verticalOrnament);
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.23,.42),createSignMaterial());sign.position.set(0,5.29,5.76);sign.name='pdikm-sign';parts.ornaments.add(sign);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.32),createSignMaterial());sign.position.set(0,5.23,5.76);sign.name='pdikm-sign';parts.ornaments.add(sign);
   }
   for(const [id,group] of Object.entries(parts))if(id!=='doors')mergeStaticPart(group);
   mergeStaticPart(ceilingGroup);

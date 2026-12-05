@@ -45,7 +45,7 @@ export const partInfo = {
       description:
         'Badan rumah memanjang sembilan ruang dengan sayap anjuang yang ditinggikan di ujung kiri dan kanan. Dinding papan miring keluar mengikuti kaidah sambungan pasak kayu tanpa paku besi.',
       evidence:
-        'Fasad depan mengikuti foto referensi PDIKM. Susunan panel dinding belakang menggunakan pendekatan simetris.',
+        'Kedua anjuang mengikuti tipe Koto Piliang. Tinggi relatif fasad dan posisi bukaan merupakan perkiraan.',
     },
     min: {
       title: 'Badan & Anjuang',
@@ -54,7 +54,7 @@ export const partInfo = {
       description:
         'Badan rumah mamanjang sambilan ruang jo anjuang nan ditinggikan di ujuang kida jo suok. Dindiang papan miriang kalua manuruik adat sambuangan pasak kayu tanpo paku basi.',
       evidence:
-        'Fasad muko manuruik foto referensi PDIKM. Susunan papan dindiang balakang mamakai pandakatan simetris.',
+        'Kaduo anjuang manuruik langgam Koto Piliang. Tinggi dindiang jo latak jandela masih pakiroan.',
     },
   },
   pillars: {
@@ -125,20 +125,20 @@ export const partInfo = {
     id: {
       title: 'Jendela Fasad',
       subtitle: 'Jandela Angin & Anjuang',
-      category: 'VENTILASI ALAMI · RITME DELAPAN BUKAAN',
+      category: 'BUKAAN DEPAN DAN UJUNG ANJUANG',
       description:
-        'Delapan jendela berbingkai emas dan krem berjajar mengikuti petak ruang di sepanjang dinding depan, ditambah jendela sudut pada kedua sayap anjuang untuk mengalirkan udara pegunungan Padang Panjang.',
+        'Di tiap sisi serambi, empat jendela memiliki ambang yang sejajar. Tiga jendela berikutnya naik bertahap ke ujung anjuang. Dua bukaan pada dinding ujung menghadap ke samping.',
       evidence:
-        'Jumlah dan ritme jendela depan mengikuti foto referensi. Jendela samping dan belakang disusun mengikuti modul kolom.',
+        'Empat bukaan tengah dan dua bukaan luar terlihat pada foto depan. Bukaan luar ketiga dan pencerminan jendela ujung merupakan interpretasi model.',
     },
     min: {
       title: 'Jandela Rumah',
       subtitle: 'Jandela Angin & Anjuang',
-      category: 'LUBANG ANGIN · SALAPAN BUKAAN',
+      category: 'JANDELA MUKO JO UJUANG ANJUANG',
       description:
-        'Salapan jandela babingkai ameh jo kuniang gadiang bajaja manuruik ruang di dindiang muko, ditambah jandela suduik di kaduo anjuang untuak maalirkan angin sajuak Padang Panjang.',
+        'Di satiok sisi surambi ado ampek jandela sajaja. Tigo jandela barikuiknyo makin tinggi ka ujuang anjuang. Duo jandela di dindiang ujuang manghadap ka sampiang.',
       evidence:
-        'Jumlah jo jarak jandela muko manuruik foto referensi. Jandela sampiang jo balakang disusun manuruik modul tonggak.',
+        'Ampek bukaan tangah jo duo bukaan lua tampak di foto muko. Bukaan lua katigo jo jandela ujuang sabalah lai masih pakiroan.',
     },
   },
   ornaments: {
@@ -148,9 +148,9 @@ export const partInfo = {
       subtitle: 'Panel foto / rekonstruksi HD (AI)',
       category: 'PANEL RUJUKAN · INTERPRETASI DIGITAL',
       description:
-        'Mode HD memakai interpretasi panel berbantuan AI dari foto PDIKM. Mode foto tersedia untuk perbandingan. Nama dan ketepatan motif belum diverifikasi ahli budaya.',
+        'Kayu di bawah gonjong serambi memuat satu deret petak tegak. Singkok ujung memuat tiga deret. Pilih HD atau foto untuk membandingkan isi petaknya di bawah cahaya yang sama.',
       evidence:
-        'Rujukan: foto Pemkot Padang Panjang (PD-IDGov) dan Detlef Langer (CC BY-SA 3.0). Atlas HD adalah adaptasi digital, bukan dokumentasi objek asli.',
+        'Susunan bidang merujuk foto Rhmtdns dan Detlef Langer. Mode foto memakai cuplikan serambi Rhmtdns dan panel Pemkot. Mode HD memadukan foto dengan sulur atlas AI. Nama motif singkok dan kedalaman alurnya belum terverifikasi.',
     },
     min: {
       title: 'Ukiran Minang',
@@ -159,7 +159,7 @@ export const partInfo = {
       description:
         'Mode HD mamakai interpretasi panel babantuan AI dari foto PDIKM. Mode foto ado untuak pambandiang. Namo jo katepatan motif alun dipariso ahli budaya.',
       evidence:
-        'Rujuakan: Pemkot Padang Panjang jo Detlef Langer. Atlas HD adolah adaptasi digital, bukan foto objek asli.',
+        'Susunan bidang marujuak foto Rhmtdns jo Detlef Langer. Mode foto mamakai cuplikan surambi Rhmtdns jo panel Pemkot Padang Panjang. Detail HD mamakai atlas AI.',
     },
   },
   interior: {
@@ -204,7 +204,7 @@ export const uiText = {
     defaultDescription:
       'Setiap bagian menampilkan fungsi konstruksi, tata ruang adat, serta batas antara rujukan foto asli dan rekonstruksi prosedural.',
     defaultEvidence:
-      'Rekonstruksi mengacu pada enam foto dokumentasi terbuka PDIKM Padang Panjang.',
+      'Rekonstruksi mengacu pada foto dokumentasi terbuka PDIKM Padang Panjang.',
     clearSelection: 'Lepas sorotan komponen',
     proverbTitle: 'Alam Takambang Jadi Guru',
     proverbSub: 'Falsafah rancang bangun Minangkabau',
@@ -215,6 +215,7 @@ export const uiText = {
       front: 'Tampak Depan',
       side: 'Tampak Samping',
       back: 'Tampak Belakang · Asumsi',
+      ukiran: 'Detail ukiran singkok serambi',
       interior: 'Ruang Dalam · Galeri PDIKM',
       walk: 'Jalan · Sudut Pandang Pengunjung',
     },
@@ -223,6 +224,7 @@ export const uiText = {
       front: 'Depan',
       side: 'Samping',
       back: 'Belakang',
+      ukiran: 'Ukiran',
       interior: 'Dalam',
     },
     captionLeft: 'REKONSTRUKSI PROSEDURAL THREE.JS',
@@ -278,7 +280,7 @@ export const uiText = {
     refIntro:
       'Seluruh geometri mengacu pada satu bangunan fisik yang sama: Rumah Gadang Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau (PDIKM) di Kelurahan Silaing Bawah, Padang Panjang.',
     refDisclosure:
-      'Siluet atap gonjong, fasad depan, ukiran serambi, dan ruang pamer dalam mengacu langsung pada keenam foto di atas. Ukuran metrik presisi, fasad belakang, serta mekanisme ayun engsel pintu merupakan pendekatan prosedural.',
+      'Siluet atap gonjong, fasad depan, ukiran serambi, dan ruang pamer dalam mengacu langsung pada foto di atas. Ukuran metrik presisi, fasad belakang, serta mekanisme ayun engsel pintu merupakan pendekatan prosedural.',
     refLink: 'Lihat dokumen atribusi dan lisensi lengkap (sources.md) ↗',
     refSourceLink: 'Wikimedia Commons ↗',
   },
@@ -298,7 +300,7 @@ export const uiText = {
     defaultDescription:
       'Tiok bagian manunjuakkan guno rangko bangunan, susunan ruang adat, sarato bateh antaro rujuakan foto asli jo rekonstruksi prosedural.',
     defaultEvidence:
-      'Rekonstruksi marujuak pado anam foto dokumentasi tabukak PDIKM Padang Panjang.',
+      'Rekonstruksi marujuak pado foto dokumentasi tabukak PDIKM Padang Panjang.',
     clearSelection: 'Hapuih sorotan bagian',
     proverbTitle: 'Alam Takambang Jadi Guru',
     proverbSub: 'Pituah adaik rancang bangun Minangkabau',
@@ -309,6 +311,7 @@ export const uiText = {
       front: 'Tampak Muko',
       side: 'Tampak Sampiang',
       back: 'Tampak Balakang · Asumsi',
+      ukiran: 'Ukia singkok surambi',
       interior: 'Ruang Dalam · Pustaka PDIKM',
       walk: 'Bajalan · Pandangan Pangunjuang',
     },
@@ -317,6 +320,7 @@ export const uiText = {
       front: 'Muko',
       side: 'Sampiang',
       back: 'Balakang',
+      ukiran: 'Ukia',
       interior: 'Dalam',
     },
     captionLeft: 'REKONSTRUKSI PROSEDURAL THREE.JS',
@@ -372,7 +376,7 @@ export const uiText = {
     refIntro:
       'Sadonyo bantuak 3D marujuak pado satu bangunan fisik nan samo: Rumah Gadang Pusek Dokumentasi jo Informasi Kabudayaan Minangkabau (PDIKM) di Silaing Bawah, Padang Panjang.',
     refDisclosure:
-      'Siluet atok gonjong, fasad muko, ukiran surambi, jo ruang pamer dalam manuruik kaanam foto di ateh. Ukuran metrik, dindiang balakang, sarato engsel pintu adolah pandakatan prosedural.',
+      'Siluet atok gonjong, fasad muko, ukiran surambi, jo ruang pamer dalam manuruik foto di ateh. Ukuran metrik, dindiang balakang, sarato engsel pintu adolah pandakatan prosedural.',
     refLink: 'Caliak dokumen sumber jo lisensi langkok (sources.md) ↗',
     refSourceLink: 'Wikimedia Commons ↗',
   },

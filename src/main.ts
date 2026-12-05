@@ -112,7 +112,7 @@ shrubs.castShadow = true;
 shrubs.receiveShadow = true;
 scene.add(shrubs);
 
-type View = 'perspective' | 'front' | 'side' | 'back' | 'interior';
+type View = 'perspective' | 'front' | 'side' | 'back' | 'ukiran' | 'interior';
 let lang: Lang = params.get('lang') === 'min' ? 'min' : 'id';
 let activeView: View = 'perspective';
 let selected: PartId | null = null;
@@ -156,6 +156,13 @@ const references = [
     titleMin: 'Fasad Utamo · Kemdikbud RI',
     license: 'Domain publik (Commons)',
     page: 'Rumah_Gadang_Minangkabau_PDIKM,_Padang_Panjang.jpg',
+  },
+  {
+    file: 'pdikm-rhmtdns-depan.jpg',
+    titleId: 'Singkok Serambi dan Jendela Depan · Rhmtdns',
+    titleMin: 'Singkok Surambi jo Jandela Muko · Rhmtdns',
+    license: 'CC BY-SA 4.0',
+    page: 'PDIKM_saat_dipotret_digitalisasi.jpg',
   },
   {
     file: 'pdikm-center.jpg',
@@ -361,7 +368,16 @@ function setView(view: View) {
   if (window.scrollY > 0) window.scrollTo(0, 0);
   const prevDamping = controls.enableDamping;
   controls.enableDamping = false;
-  if (view === 'interior') {
+  if (view === 'ukiran') {
+    if (cutaway) setCutaway(false);
+    camera.fov = 36;
+    camera.updateProjectionMatrix();
+    controls.minDistance = 1;
+    controls.maxDistance = 36;
+    controls.target.set(0, 6.68, 5.7);
+    camera.position.set(.75, 7.02, 13.9);
+    controls.update();
+  } else if (view === 'interior') {
     if (cutaway) setCutaway(false);
     camera.fov = 52;
     camera.updateProjectionMatrix();
@@ -410,7 +426,7 @@ function resize() {
   if(width<=0 || height<=0)return;
   const nextAspect=width/height;
   // Preserve horizontal framing when the viewport narrows, without resetting the orbit.
-  if(!walk.active && activeView!=='interior') {
+  if(!walk.active && activeView!=='interior' && activeView!=='ukiran') {
     const offset=camera.position.clone().sub(controls.target);
     const length=offset.length();
     if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35,95)/length));

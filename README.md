@@ -59,7 +59,7 @@ Tempelkan tautan video kelompok pada kolom di bawah ini sebelum pengumpulan:
 │   └── walk-sim.mjs              # Simulasi headless gerak & tabrakan mode jalan (16 skenario)
 ├── src/
 │   ├── model/
-│   │   ├── ornament.ts           # Atlas, crop panel, dan pemetaan UV tetap
+│   │   ├── ornament.ts           # Pemuatan peta warna dan alur pahat serta pemetaan UV tetap
 │   │   ├── house.ts              # Geometri prosedural eksterior (gonjong, badan, tonggak, ukiran)
 │   │   ├── interior.ts           # Geometri interior ruang pamer, prasasti, etalase, dan plafon
 │   │   ├── layout.ts             # Ukuran bersama (lantai, dinding, tangga, serambi, anjuang) untuk model & mode jalan
@@ -264,9 +264,11 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 6. **`pdikm-interior.jpg`** — Ruang pamer dalam PDIKM ([`SpartacksCompatriot`](https://commons.wikimedia.org/wiki/File:Inside_the_PDIKM.JPG), `CC BY-SA 3.0`)
 7. **`pdikm-hd-adhmi.jpg`** — Tampak depan dari gerbang ([Adhmi](https://commons.wikimedia.org/wiki/File:PDIKM_Padang_Panjang.jpg), `CC BY-SA 4.0`); digunakan untuk proporsi, bukan detail ukiran.
 
+8. **`pdikm-rhmtdns-depan.jpg`** — Tampak depan, 26 Juni 2018, ditambahkan pada 5 Desember 2026. [Rhmtdns, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:PDIKM_saat_dipotret_digitalisasi.jpg).
+
 ## Asumsi model dan keterbatasan
 
-1. **Sisi belakang dan samping murni adalah asumsi rekonstruksi:** Sumber foto terbuka menampilkan fasad depan, serambi, sudut tiga perempat depan, detail ukiran, dan ruang pamer dalam, tanpa dokumentasi sisi belakang atau tampak samping tegak lurus. Sisi belakang dan samping dibangun simetris mengikuti modul fasad depan dan ditandai eksplisit pada UI (`Tampak belakang · asumsi`).
+1. **Fasad dan sisi ujung.** Pada tiap sayap depan, empat bidang naik sekitar 8 cm dari tengah. Tiga bidang terluar naik sekitar 34, 49 dan 64 cm. Ini varian 4+3 yang diminta untuk proyek. Foto depan menunjukkan empat bukaan tengah dan dua bukaan luar yang terbaca. Jendela luar ketiga dan tinggi ambang merupakan asumsi desain. Dua jendela pada salah satu dinding ujung terlihat di dokumentasi kunjungan. Pencerminan dua bukaan pada ujung seberang serta susunan belakang masih berupa pendekatan. [Rencana dan rujukan Koto Piliang](./docs/rencana-koto-piliang.md).
 2. **Proporsi berbasis pengamatan visual foto:** Ukuran model memakai skala pendekatan ($1\text{ unit} \approx 1\text{ meter}$) dari foto referensi, bukan gambar ukur lapangan.
 3. **Tekstur dan ornamen:** Pola awal adalah atlas interpretasi AI dari foto PDIKM, dengan provenansi di `references/generated/README.md`; foto ukiran asli tersedia sebagai pembanding. Proporsi motif dipertahankan dalam panel berbingkai, tetapi ketepatan ukiran belum diverifikasi ahli budaya. Anyaman dan tikar masih prosedural. Isi bingkai adalah foto referensi; papan informasi bukan salinan prasasti asli.
 4. **Tata letak sudut interior & halaman luar:** Elemen tengah ruang dalam mengikuti `pdikm-interior.jpg`, sedangkan penataan ke sudut *anjuang* di luar cakupan kamera merupakan rekonstruksi simetris; dua bangunan *rangkiang* terpisah di halaman luar tidak dimodelkan.
@@ -275,7 +277,7 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 ## Tekstur, skala, dan status verifikasi
 
 - Atlas awal adalah **interpretasi digital berbantuan AI berukuran 1254 × 1254 px**, dibuat dari foto ukiran PDIKM. Foto asli tetap dapat dipilih sebagai pembanding. Rincian dan batas penggunaan ada di [`references/generated/README.md`](./references/generated/README.md).
-- Panel motif menempel pada muka ukiran saja. Ukuran UV dikunci pada geometri, crop atlas menghindari bingkai dan sel tetangga, sedangkan tepi panel memakai kayu. Detail dibuat konsisten saat kamera berputar; motifnya sendiri belum divalidasi ahli budaya.
+- Pilih **Ukiran** pada kontrol kamera, atau buka `/?view=ukiran`, untuk memeriksa singkok di atas serambi. Dalam **Cahaya & skala**, tombol **Tekstur HD (AI) / foto** mengganti warna dan alur bersama. Geser jam untuk memeriksa respons kayu. Bidang serambi memiliki satu deret petak dan bidang ujung memiliki tiga. Muka papan dan kayu tepinya membagi geometri yang sama. Peta alur mengikuti batas motif dengan kedalaman visual perkiraan. [Peta riset](./references/riset-motif-pdikm.md) · [Generator dan atribusi](./references/generated/README.md) · [Hasil render lokal](./evidence/ukiran-koto-piliang/).
 - Satu unit model diperlakukan kira-kira sebagai satu meter. Figur acuan 175 cm dan tinggi mata 164 cm membantu membaca skala, tetapi model sekitar 22,4 × 8 m belum diverifikasi dengan gambar ukur atau survei PDIKM. [Catatan riset ukuran dan interior](./references/research-scale-interior.md).
 - Slider 24 jam mengendalikan lintasan matahari dan bulan bergaya. Tujuh armatur interior berada tetap di bangunan. Tata ruang sebagian interior dan sisi belakang/samping masih rekonstruksi berdasarkan foto.
 

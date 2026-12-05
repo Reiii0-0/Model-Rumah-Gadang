@@ -411,7 +411,7 @@ try {
     await waitForCondition(() => window.__app.snapshot().doorAngle < 0.01);
   });
 
-  await check('Help dialog and six licensed reference photos work in the production build', async () => {
+  await check('Help dialog and seven licensed reference photos work in the production build', async () => {
     await page.locator('#help-button').click();
     assert.equal(await page.locator('#help-dialog').evaluate((e) => e.open), true);
     await page.keyboard.press('Escape');
@@ -419,21 +419,21 @@ try {
     await page.waitForFunction(() =>
       [...document.querySelectorAll('#reference-gallery img')].every((i) => i.complete && i.naturalWidth > 0)
     );
-    assert.equal(await page.locator('#reference-gallery img').count(), 6);
+    assert.equal(await page.locator('#reference-gallery img').count(), 7);
     await page.locator('#references-dialog .dialog-close').click();
     const response = await page.request.get('http://127.0.0.1:4173/references/sources.md');
     assert.equal(response.status(), 200);
     assert.ok((await response.text()).includes('CC BY-SA'));
   });
 
-  await check('Five camera presets, cutaway view, and full model screenshots', async () => {
+  await check('Six camera presets, cutaway view, and full model screenshots', async () => {
     await page.evaluate(() => document.body.classList.add('capture'));
     try {
       await waitForCondition(
         (prev) => window.__app.snapshot().frameCount >= prev + 2,
         (await snapshot()).frameCount
       );
-      for (const view of ['front', 'side', 'back', 'perspective', 'interior']) {
+      for (const view of ['front', 'side', 'back', 'perspective', 'interior', 'ukiran']) {
         await page.evaluate((v) => window.__app.screenshotView(v), view);
         await capturePng(`evidence/final/${view}.png`);
       }

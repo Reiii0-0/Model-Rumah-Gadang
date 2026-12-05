@@ -1,23 +1,98 @@
 import * as THREE from 'three';
-import { observedOrnamentTexture } from './ornament';
+import { carvedSurface } from './ornament';
 
-function canvas(size=1024){const c=document.createElement('canvas');c.width=c.height=size;return c;}
-function texture(c:HTMLCanvasElement,color=false){const t=new THREE.CanvasTexture(c);t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
-function random(seed:number){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/** Buat elemen <canvas> persegi untuk menggambar tekstur prosedural secara offline di memori. */
+function canvas(size = 1024) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  return c;
+}
 
-/** Authored color and independent relief channels; carvings use an attributed PDIKM photo detail. */
-export function createSurfaceMaterials(){
-  const roofColor=canvas(),roofHeight=canvas();const rc=roofColor.getContext('2d')!,rh=roofHeight.getContext('2d')!;const rng=random(1135);
-  rc.fillStyle='#383e3c';rc.fillRect(0,0,1024,1024);rh.fillStyle='#808080';rh.fillRect(0,0,1024,1024);
-  for(let y=0;y<16;y++)for(let x=-1;x<16;x++){
-    const px=x*64+(y%2)*32,py=y*64,v=48+Math.floor(rng()*15);
-    rc.fillStyle=`rgb(${v},${v+4},${v+3})`;rc.fillRect(px+1,py+1,62,62);
-    rc.strokeStyle='#202724';rc.lineWidth=3;rc.beginPath();rc.moveTo(px,py+59);rc.quadraticCurveTo(px+32,py+66,px+64,py+59);rc.stroke();
-    rc.strokeStyle='#555b56';rc.lineWidth=1;rc.beginPath();rc.moveTo(px,py+55);rc.lineTo(px+64,py+55);rc.stroke();
-    rh.fillStyle='#999999';rh.fillRect(px+3,py+3,58,51);rh.strokeStyle='#333333';rh.lineWidth=4;rh.beginPath();rh.moveTo(px,py+60);rh.quadraticCurveTo(px+32,py+67,px+64,py+60);rh.stroke();
+/**
+ * Konversi kanvas menjadi `CanvasTexture` berulang (RepeatWrapping).
+ * - `color = true`  : peta warna (albedo) -> wajib `SRGBColorSpace` agar warna tidak pucat.
+ * - `color = false` : peta data non-warna (bump/height) -> `NoColorSpace` agar nilai tinggi dibaca linier.
+ */
+function texture(c: HTMLCanvasElement, color = false) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** PRNG deterministik (Mulberry32) agar pola tekstur acak selalu konsisten setiap kali dimuat. */
+function random(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Membangkitkan seluruh material bertekstur prosedural (eksterior dan interior).
+ * - Eksterior: sirap atap ijuk (`roof`), kayu utama (`wood`), gunungan berukir (`carvedGable`),
+ *   serta panel ukiran fasad (`ornament`, `verticalOrnament`).
+ * - Interior : anyaman bilik bambu (`bambooWeave`), tikar rotan (`rattanMat`), mahoni (`mahogany`).
+ */
+export function createSurfaceMaterials() {
+  const rng = random(1135);
+
+  // --- 1. EKSTERIOR: Atap Sirap Ijuk (`roof`) ---
+  // Warna dasar abu-abu gelap kehijauan (#383e3c) + peta relief tumpang sirap (#808080 netral).
+  const roofColor = canvas();
+  const roofHeight = canvas();
+  const rc = roofColor.getContext('2d')!;
+  const rh = roofHeight.getContext('2d')!;
+  rc.fillStyle = '#383e3c';
+  rc.fillRect(0, 0, 1024, 1024);
+  rh.fillStyle = '#808080';
+  rh.fillRect(0, 0, 1024, 1024);
+
+  // Susun pola sirap berseling 16x16 dengan variasi gelap-terang tiap keping & garis bayangan bawah.
+  for (let y = 0; y < 16; y++) {
+    for (let x = -1; x < 16; x++) {
+      const px = x * 64 + (y % 2) * 32;
+      const py = y * 64;
+      const v = 48 + Math.floor(rng() * 15);
+      // Warna tiap keping sirap + garis bayangan gelap (#202724) + tepi terang (#555b56)
+      rc.fillStyle = `rgb(${v},${v + 4},${v + 3})`;
+      rc.fillRect(px + 1, py + 1, 62, 62);
+      rc.strokeStyle = '#202724';
+      rc.lineWidth = 3;
+      rc.beginPath(); rc.moveTo(px, py + 59); rc.quadraticCurveTo(px + 32, py + 66, px + 64, py + 59); rc.stroke();
+      rc.strokeStyle = '#555b56';
+      rc.lineWidth = 1;
+      rc.beginPath(); rc.moveTo(px, py + 55); rc.lineTo(px + 64, py + 55); rc.stroke();
+
+      // Peta relief sirap: permukaan keping menonjol (#999999), celah antarbaris cekung (#333333)
+      rh.fillStyle = '#999999';
+      rh.fillRect(px + 3, py + 3, 58, 51);
+      rh.strokeStyle = '#333333';
+      rh.lineWidth = 4;
+      rh.beginPath(); rh.moveTo(px, py + 60); rh.quadraticCurveTo(px + 32, py + 67, px + 64, py + 60); rh.stroke();
+    }
   }
-  const wood=canvas();const wc=wood.getContext('2d')!;wc.fillStyle='#392e29';wc.fillRect(0,0,1024,1024);
-  for(let i=0;i<240;i++){const x=rng()*1024;wc.strokeStyle=i%3?'#362c28':'#3d312a';wc.lineWidth=1+rng()*2;wc.beginPath();wc.moveTo(x,0);wc.bezierCurveTo(x+18,330,x-17,650,x+7,1024);wc.stroke();}
+
+  // --- 2. EKSTERIOR: Kayu Konstruksi Utama (`wood`) ---
+  // Warna dasar cokelat kayu tua (#392e29) dengan 240 goresan serat kurva Bezier vertikal.
+  const wood = canvas();
+  const wc = wood.getContext('2d')!;
+  wc.fillStyle = '#392e29';
+  wc.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 240; i++) {
+    const x = rng() * 1024;
+    wc.strokeStyle = i % 3 ? '#362c28' : '#3d312a';
+    wc.lineWidth = 1 + rng() * 2;
+    wc.beginPath();
+    wc.moveTo(x, 0);
+    wc.bezierCurveTo(x + 18, 330, x - 17, 650, x + 7, 1024);
+    wc.stroke();
+  }
+
 
   // Woven bamboo wall & ceiling mat (anyaman bilik bambu) seen in pdikm-interior.jpg
   const bambooColor=canvas(512),bambooBump=canvas(512);
@@ -57,17 +132,75 @@ export function createSurfaceMaterials(){
   for(let i=0;i<160;i++){const x=rng()*512;mc.strokeStyle=i%2?'#582212':'#823922';mc.lineWidth=1+rng()*2;mc.beginPath();mc.moveTo(x,0);mc.bezierCurveTo(x+12,170,x-12,340,x+4,512);mc.stroke();}
 
   return {
-    roof:new THREE.MeshStandardMaterial({map:texture(roofColor,true),bumpMap:texture(roofHeight),bumpScale:.045,roughness:.88,metalness:.07,side:THREE.DoubleSide}),
-    ornament:new THREE.MeshStandardMaterial({map:observedOrnamentTexture(),roughness:.83}),
-    verticalOrnament:new THREE.MeshStandardMaterial({map:observedOrnamentTexture('vertical'),roughness:.83}),
-    wood:new THREE.MeshStandardMaterial({map:texture(wood,true),roughness:.85}),
-    bambooWeave:new THREE.MeshStandardMaterial({map:bwMap,bumpMap:bwBump,bumpScale:.015,roughness:.9,side:THREE.DoubleSide}),
-    rattanMat:new THREE.MeshStandardMaterial({map:rtMap,bumpMap:rtBump,bumpScale:.012,roughness:.76}),
-    mahogany:new THREE.MeshStandardMaterial({map:texture(maho,true),roughness:.42,metalness:.04}),
+    // --- Material Eksterior ---
+    roof: new THREE.MeshStandardMaterial({
+      map: texture(roofColor, true),
+      bumpMap: texture(roofHeight),
+      bumpScale: 0.045,
+      roughness: 0.88,
+      metalness: 0.07,
+      side: THREE.DoubleSide, // sisi bawah atap tetap dirender agar tidak tembus pandang dari bawah
+    }),
+    arcade: carvedSurface('kolong'),
+    ornament: carvedSurface('ambang'),
+    verticalOrnament: carvedSurface('papan'),
+    wood: new THREE.MeshStandardMaterial({
+      map: texture(wood, true),
+      roughness: 0.85,
+    }),
+    carvedGable: carvedSurface('serambi'),
+    endGable: carvedSurface('ujung'),
+
+    // --- Material Interior ---
+    bambooWeave: new THREE.MeshStandardMaterial({
+      map: bwMap,
+      bumpMap: bwBump,
+      bumpScale: 0.015,
+      roughness: 0.9,
+      side: THREE.DoubleSide,
+    }),
+    rattanMat: new THREE.MeshStandardMaterial({
+      map: rtMap,
+      bumpMap: rtBump,
+      bumpScale: 0.012,
+      roughness: 0.76,
+    }),
+    mahogany: new THREE.MeshStandardMaterial({
+      map: texture(maho, true),
+      roughness: 0.42,
+      metalness: 0.04,
+    }),
   };
 }
 
-export function createSignMaterial(){const c=document.createElement('canvas');c.width=1024;c.height=192;const ctx=c.getContext('2d')!;ctx.fillStyle='#2a3c29';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#c3b46c';ctx.lineWidth=8;ctx.strokeRect(8,8,1008,176);ctx.fillStyle='#e1d6a1';ctx.textAlign='center';ctx.font='bold 37px sans-serif';ctx.fillText('PUSAT DOKUMENTASI DAN INFORMASI',512,65);ctx.font='bold 45px sans-serif';ctx.fillText('KEBUDAYAAN MINANGKABAU',512,121);ctx.font='22px sans-serif';ctx.fillText('PADANG PANJANG',512,158);return new THREE.MeshStandardMaterial({map:texture(c,true),roughness:.84});}
+/** Papan nama eksterior di atas pintu masuk serambi (latar hijau tua #2a3c29, bingkai & teks krem-emas). */
+export function createSignMaterial() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 192;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#2a3c29'; // hijau tua papan nama PDIKM
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  ctx.strokeStyle = '#c3b46c'; // bingkai emas pudar
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 1008, 176);
+
+  ctx.fillStyle = '#e1d6a1'; // teks krem-emas
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 37px sans-serif';
+  ctx.fillText('PUSAT DOKUMENTASI DAN INFORMASI', 512, 65);
+  ctx.font = 'bold 45px sans-serif';
+  ctx.fillText('KEBUDAYAAN MINANGKABAU', 512, 121);
+  ctx.font = '22px sans-serif';
+  ctx.fillText('PADANG PANJANG', 512, 158);
+
+  return new THREE.MeshStandardMaterial({
+    map: texture(c, true),
+    roughness: 0.84,
+  });
+}
 
 export function createPlaqueMaterial(){
   const c=document.createElement('canvas');c.width=512;c.height=640;const ctx=c.getContext('2d')!;
