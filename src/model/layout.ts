@@ -20,11 +20,42 @@ export const COLUMN_X = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10] as const;
 export const COLUMN_Z = [-3.65, 0, 3.65] as const;
 // Keep the central entrance aisle clear; navigation adaptation, not a surveyed structural plan.
 export const hasColumn = (x: number, z: number) => !(x === 0 && z >= 0);
+/** Ground-anchored column, before FLOOR_LIFT; house.ts extends it upward by the lift. */
 export const COLUMN = { size: 0.28, height: 5.25, centerY: 2.7 } as const;
 
 /** Raised timber floor slab that carries the whole house. */
 export const FLOOR = { length: 22.4, depth: 8, thickness: 0.28, centerY: 1.9 } as const;
 export const FLOOR_TOP = topOf(FLOOR.centerY, FLOOR.thickness);
+
+/**
+ * Raised kolong. The house above the floor is built in floor-relative coordinates and
+ * lifted as a whole by FLOOR_LIFT; columns and stairs stay on the ground. Every Y value
+ * in this file is floor-relative except the ground-anchored ones (COLUMN, STAIRS, SITE).
+ *
+ * Design assumptions, not a survey: underside of the floor beams KOLONG_CLEAR above the
+ * ground, beams BEAM_DEPTH deep below the slab. The lift moves the slab underside from its
+ * floor-relative height up to KOLONG_CLEAR + BEAM_DEPTH (about 0.39 m).
+ */
+export const KOLONG_CLEAR = 2.0;
+export const BEAM_DEPTH = 0.15;
+export const FLOOR_LIFT = KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thickness / 2);
+
+/**
+ * Carved skirt hanging from the front and back floor edge, in front of the column rows at
+ * z = ±rowZ. One arch spans each pair of neighbouring columns: the pointed tips meet at the
+ * columns, tipY above the ground (absolute), and the crown at mid-span meets the slab
+ * underside. The bays on either side of the entrance stay open.
+ *
+ * Only the part of each arch within lowHalfWidth of a column hangs below 1.75 m (0.146 m
+ * for the curve in house.ts, plus the trim tube), so walk mode blocks just that strip and
+ * the kolong stays open between the columns.
+ */
+export const SKIRT = { rowZ: 3.99, tipY: 1.5, lowHalfWidth: 0.17 } as const;
+/** Skirt bays as [xLeft, xRight] column pairs; `front` skips the bays beside the entrance. */
+export const skirtBays = (front: boolean) =>
+  COLUMN_X.slice(1)
+    .map((b, i) => [COLUMN_X[i], b] as const)
+    .filter(([a, b]) => !front || (hasColumn(a, 1) && hasColumn(b, 1)));
 
 /** Long facade walls sit at z = ±WALL.z; gable end walls at x = ±WALL.endX. */
 export const WALL = { z: 4, endX: 11.1, thickness: 0.22 } as const;
@@ -100,18 +131,30 @@ export const DOOR = {
   openAngle: Math.PI * 0.48,
 } as const;
 
-/** Stone entry stair rising from the path (+z) to the porch (-z). */
+/**
+ * Stone entry stair rising from the path (+z) to the porch (-z). Ground-anchored.
+ * The top step stays at topZ next to the porch; the step count follows the lifted porch
+ * height, so the stair grows towards the path as FLOOR_LIFT increases.
+ */
+const STAIR_RISE = 0.2;
+const STAIR_PITCH = 0.36;
+const STAIR_TOP_Z = 5.86;
+const STAIR_STEPS = Math.floor((PORCH_TOP + FLOOR_LIFT) / STAIR_RISE);
 export const STAIRS = {
-  steps: 10,
-  rise: 0.2,
+  steps: STAIR_STEPS,
+  rise: STAIR_RISE,
   /** Center-to-center distance between steps along z. */
-  pitch: 0.36,
+  pitch: STAIR_PITCH,
   /** Depth of each step block along z. */
   depth: 0.37,
   width: 2.45,
+  /** Center z of the highest step, next to the porch. */
+  topZ: STAIR_TOP_Z,
   /** Center z of the lowest step. */
-  firstZ: 9.1,
+  firstZ: STAIR_TOP_Z + (STAIR_STEPS - 1) * STAIR_PITCH,
   cheek: { x: 1.29, width: 0.14, extra: 0.12 },
+  /** Handrail ends: height above the first/last step top, and the porch-side z. */
+  rail: { footRise: 0.75, footZOffset: 0.1, topRise: 0.85, topZ: 5.7, postHeight: 0.85, postDrop: 0.45 },
 } as const;
 export const stepCenterZ = (i: number) => STAIRS.firstZ - i * STAIRS.pitch;
 export const stepTop = (i: number) => (i + 1) * STAIRS.rise;

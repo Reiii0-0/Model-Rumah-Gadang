@@ -7,7 +7,7 @@ import type { ModelPhase } from './model/house';
 import { createDaylight } from './scene/daylight';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { SITE } from './model/layout';
+import { FLOOR_LIFT, SITE } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -345,8 +345,8 @@ function setCutaway(open: boolean) {
   if (cutaway && activeView !== 'interior' && !walk.active) {
     const prevDamping = controls.enableDamping;
     controls.enableDamping = false;
-    controls.target.set(0, 3.1, 0);
-    camera.position.set(12.5, 27.5, 21.5);
+    controls.target.set(0, 3.1 + FLOOR_LIFT, 0);
+    camera.position.set(12.5, 27.5 + FLOOR_LIFT, 21.5);
     controls.update();
     controls.enableDamping = prevDamping;
     camera.updateMatrixWorld();
@@ -374,8 +374,8 @@ function setView(view: View) {
     camera.updateProjectionMatrix();
     controls.minDistance = 1;
     controls.maxDistance = 36;
-    controls.target.set(0, 6.68, 5.7);
-    camera.position.set(.75, 7.02, 13.9);
+    controls.target.set(0, 6.68 + FLOOR_LIFT, 5.7);
+    camera.position.set(.75, 7.02 + FLOOR_LIFT, 13.9);
     controls.update();
   } else if (view === 'interior') {
     if (cutaway) setCutaway(false);
@@ -383,8 +383,8 @@ function setView(view: View) {
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
     controls.maxDistance = 16;
-    controls.target.set(1.55, 3.22, -0.45);
-    camera.position.set(-2.25, 3.36, 2.62);
+    controls.target.set(1.55, 3.22 + FLOOR_LIFT, -0.45);
+    camera.position.set(-2.25, 3.36 + FLOOR_LIFT, 2.62);
     controls.update();
   } else {
     camera.fov = 34;
@@ -406,7 +406,7 @@ function setView(view: View) {
             : new THREE.Vector3(1, 0.38, 1.85);
     const d =
       view === 'side' ? Math.max(32, distance * 0.8) : view === 'perspective' ? distance * 1.16 : distance;
-    controls.target.set(0, 4.7, 0);
+    controls.target.set(0, 4.7 + FLOOR_LIFT, 0);
     camera.position.copy(direction.normalize().multiplyScalar(d).add(controls.target));
     controls.update();
   }
@@ -766,6 +766,7 @@ requestAnimationFrame(frame);
 const diagnostics = {
   snapshot: () => ({
     ready: true,
+    floorLift: FLOOR_LIFT,
     ornamentHDLoaded:ornamentSourceStatus.hdLoaded,
     ornamentHDEnabled:ornamentSourceStatus.hdEnabled,
     ornamentHDError:ornamentSourceStatus.hdError,
