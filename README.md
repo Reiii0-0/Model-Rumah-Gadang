@@ -56,13 +56,13 @@ Tempelkan tautan video kelompok pada kolom di bawah ini sebelum pengumpulan:
 │   ├── test-browser.mjs          # Suite regresi WebGL & responsivitas Playwright
 │   ├── test-environment.mjs      # Pemeriksaan cahaya, skala, kontrol, dan mode jalan
 │   └── check-ornament.mjs        # Pemeriksaan pola dari beragam sudut pandang
-│   └── walk-sim.mjs              # Simulasi headless gerak & tabrakan mode jalan (16 skenario)
+│   └── walk-sim.mjs              # Simulasi headless gerak & tabrakan mode jalan (20 skenario)
 ├── src/
 │   ├── model/
 │   │   ├── ornament.ts           # Atlas, crop panel, dan pemetaan UV tetap
 │   │   ├── house.ts              # Geometri prosedural eksterior (gonjong, badan, tonggak, ukiran)
 │   │   ├── interior.ts           # Geometri interior ruang pamer, prasasti, etalase, dan plafon
-│   │   ├── layout.ts             # Ukuran bersama (lantai, dinding, tangga, serambi, anjuang) untuk model & mode jalan
+│   │   ├── layout.ts             # Ukuran bersama (kolong, lantai, dinding, tangga, serambi, anjuang) untuk model & mode jalan
 │   │   ├── materials.ts          # Tekstur kanvas prosedural, bumpMap, dan MeshStandardMaterial
 │   │   ├── merge-static.ts       # Penggabungan geometri statis per material untuk optimasi draw calls
 │   │   └── parts.ts              # Kamus dwibahasa ID/MIN serta metadata 8 komponen arsitektur
@@ -139,8 +139,9 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 4. **Jalankan pengujian peramban terotomasi (Playwright E2E):**
    ```bash
    npx playwright install chromium   # hanya perlu sekali pada mesin baru
-   npm run test:e2e
+   npm run build && npm run test:e2e
    ```
+   `test:e2e` tidak membangun ulang; ia menguji isi `dist/`, jadi jalankan `npm run build` lebih dulu agar yang diuji adalah kode terbaru. Di mesin yang lambat, render SwiftShader bisa membuat beberapa skenario *timeout*; CI di setiap *pull request* menjadi acuan.
    Menjalankan seluruh skenario pengujian pada *build* produksi, memperbarui tangkapan layar di `evidence/final/`, dan menulis hasil ke `evidence/test-results.json`.
 
    Simulasi gerak mode jalan berjalan tanpa peramban dan juga dijalankan di CI:
@@ -164,7 +165,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 1. **Model 3D prosedural 8 komponen semantik ([`src/model/`](./src/model/)):**
    - `roof` (**ATOK · Atap & Gonjong**): Tiga pasang atap pelana melengkung enam gonjong utama, gonjong ketujuh serambi, lis perak, dan mahkota puncak.
    - `body` (**BADAN · Badan & Anjuang**): Lantai panggung berundak, dinding papan merah tua miring keluar, teluk ujung (*anjuang*) lebih tinggi di kiri-kanan, dan bidang *gable*.
-   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, kisi bambu kolong, dan lengkungan bawah.
+   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, balok induk dan balok silang, kolong terbuka setinggi 2,0 m, dan skirt ukir melengkung antartiang. Lihat [Kolong terangkat](#kolong-terangkat).
    - `stairs` (**JANJANG · Tangga Masuk**): Tangga batu bersumbu tengah dengan pipi tangga merah bata dan pegangan kayu.
    - `doors` (**SURAMBI · Pintu & Serambi**): Serambi berukir di bawah papan nama PDIKM dan dua daun pintu berengsel yang dapat berputar membuka dan menutup.
    - `windows` (**JANDELA · Jendela Fasad**): Bukaan kaca berbingkai krem dengan kisi kayu di sepanjang fasad serta jendela sudut *anjuang*.
@@ -175,6 +176,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
    - Cahaya lingkungan, matahari terarah, bayangan, dan pengendalian eksposur `ACESFilmicToneMapping`.
    - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Lintasan benda langit dibuat bergaya agar tampak pada kamera, bukan simulasi astronomis.
    - Tujuh lampu interior tetap di chandelier dan armatur plafon, dengan tombol nyala/mati.
+   - Kolong tidak diberi lampu. Bidang gelap lembut di bawah rumah menjadi *ambient occlusion* palsu, karena cahaya langit menerangi tanah kolong sama terangnya dengan halaman.
 
 3. **Antarmuka khas Minangkabau & Mode Dwibahasa `ID` / `MIN` ([`src/style.css`](./src/style.css), [`src/model/parts.ts`](./src/model/parts.ts)):**
    - Palet antarmuka bernuansa Marawa dan garis dekoratif untuk membingkai informasi. Pola tekstur pada model diberi label sebagai interpretasi AI, bukan motif tradisional terverifikasi.
@@ -183,13 +185,13 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 
 4. **Skala dan tur museum:** Acuan figur manusia 175 cm dengan tinggi mata 164 cm dapat ditampilkan dari panel **Cahaya & skala**. Dimensi bangunan masih perkiraan berbasis foto.
 
-5. **Mode jalan orang pertama ([`src/walk/`](./src/walk/)):** Pengunjung naik tangga, membuka pintu serambi, melewati lantai penghubung, berkeliling aula, dan naik ke *anjuang* dengan tabrakan terhadap dinding, tiang, pagar, dan perabot. Lihat bagian [Mode jalan](#mode-jalan-orang-pertama).
+5. **Mode jalan orang pertama ([`src/walk/`](./src/walk/)):** Pengunjung naik tangga, membuka pintu serambi, melewati lantai penghubung, berkeliling aula, naik ke *anjuang*, dan berjalan di kolong di bawah rumah, dengan tabrakan terhadap dinding, tiang, pagar, dan perabot. Lihat bagian [Mode jalan](#mode-jalan-orang-pertama).
 
 ## Daftar kontrol pengguna
 
 | Aksi | Mouse / Layar sentuh | Tombol UI | Pintasan papan ketik |
 |---|---|---|---|
-| Putar kamera $360^\circ$ (*orbit*) | Geser klik kiri / 1 jari | Sudut `¾`, `Depan`, `Samping`, `Belakang`, `Dalam` | `I` (ruang dalam) |
+| Putar kamera $360^\circ$ (*orbit*) | Geser klik kiri / 1 jari | Sudut `¾`, `Depan`, `Samping`, `Belakang`, `Dalam`, `Kolong` | `I` (ruang dalam) |
 | Perbesar / perkecil (*zoom*) | *Scroll wheel* / cubit 2 jari | Tombol `+` dan `−` | - |
 | Geser kamera (*pan*) | Geser klik kanan / 2 jari | - | - |
 | Reset kamera | - | Tombol `Reset` | `R` |
@@ -233,24 +235,40 @@ Mode jalan dimulai di jalan setapak menghadap tangga. Bila dibuka dari sudut pan
 ### Keputusan desain
 
 - **Tanpa *pointer lock*.** Kursor tetap terlihat agar komponen dan pintu bisa diklik. Klik dan seret dibedakan dengan ambang 4 piksel.
-- **Tanpa *physics engine* dan tanpa gravitasi.** Pemain adalah silinder (jari-jari 0,3 m, tinggi 1,75 m) melawan kotak sejajar sumbu (AABB). Gerak diproses per sumbu agar pemain menyusur dinding. Tinggi mata (1,64 m) mengejar `getGroundHeight(x, z)` dengan peluruhan eksponensial, sehingga hasilnya sama di 30 maupun 144 FPS.
+- **Tanpa *physics engine* dan tanpa gravitasi.** Pemain adalah silinder (jari-jari 0,3 m, tinggi 1,75 m) melawan kotak sejajar sumbu (AABB). Gerak diproses per sumbu agar pemain menyusur dinding. Tinggi mata (1,64 m) mengejar `getGroundHeight(x, z, kaki)` dengan peluruhan eksponensial, sehingga hasilnya sama di 30 maupun 144 FPS.
 - **Langkah waktu dibatasi 50 ms** di mode jalan (orbit tetap 0,5 s), sehingga lari 5,4 m/s paling jauh 0,27 m per frame dan tidak bisa menembus dinding. Akibatnya, pada perangkat yang sangat lambat gerak ikut melambat.
-- **Tangga = bidang miring halus** yang melewati tengah tiap anak tangga. Anak tangga hanya visual; galat kaki terhadap anak tangga paling besar ±0,1 m.
-- **Jalur masuk rata.** Pita ambang berhenti di tepi bukaan; lantai serambi 2,045 dan aula 2,07 unit tersambung dengan selisih 2,5 cm.
-- **Panggung padat dari tanah.** Satu AABB menutup kolong; dari lantai atas puncaknya sama dengan kaki pemain sehingga diabaikan.
-- **Naik ke *anjuang* hanya lewat celah pagar** di tengah, melalui undakan perantara (2,07 → 2,30 → 2,58 m).
+- **Pijakan sadar level.** Tinggi kaki disimpan sebagai status pemain. `getGroundHeight(x, z, kaki)` memilih permukaan tertinggi yang puncaknya paling tinggi `STEP_HEIGHT` (0,35 m) di atas kaki, sehingga di bawah rumah kaki tetap di tanah dan lantai di atasnya tidak bisa dicapai dari kolong.
+- **Tangga = 12 anak tangga diskret** (rise 0,2 m). Tiap anak tangga adalah permukaan pijakan sekaligus blok padat yang menutup ruang di bawah tangga; tinggi mata dihaluskan sehingga tetap terasa landai.
+- **Jalur masuk rata.** Pita ambang berhenti di tepi bukaan; lantai serambi 2,435 m dan aula 2,46 m tersambung dengan selisih 2,5 cm.
+- **Lantai = slab, kolong terbuka.** Lantai rumah dan serambi adalah slab dari dasar balok sampai puncak lantai. Dari kolong, dasarnya (2,0 m) berada di atas kepala, jadi tidak menghalangi; dari lantai, puncaknya sama dengan kaki sehingga diabaikan. Tiang kolong, penyangga serambi, dan ujung skirt di tiang menjadi collider tersendiri.
+- **Naik ke *anjuang* hanya lewat celah pagar** di tengah, melalui undakan perantara (2,46 → 2,69 → 2,97 m).
 - **Pintu = kotak statis.** Satu kotak menutup lubang pintu saat tertutup, dua kotak menempati posisi daun saat terbuka penuh. Menutup pintu ditolak bila pengunjung berdiri di ambang.
-- **Pagar tak terlihat** di sisi serambi yang terbuka, agar pengunjung tidak jatuh 2 m.
+- **Pagar tak terlihat** di sisi serambi yang terbuka, agar pengunjung tidak jatuh 2,4 m.
 
 ### Keterbatasan
 
 1. Collider berupa AABB. Prasasti yang diputar memakai kotak yang sedikit lebih besar, dan pegangan tangga yang miring didekati satu kotak tegak setinggi maksimum.
 2. Daun pintu yang sedang berayun tidak punya collider, dan pintu tidak mendorong pemain.
-3. `getGroundHeight` mengasumsikan satu permukaan per titik $(x, z)$; kolong tidak bisa dimasuki dan tidak ada lompat atau jatuh.
+3. Permukaan pijakan berupa persegi panjang datar. Tidak ada lompat; turun dari tepi permukaan berarti tinggi mata langsung mengejar permukaan di bawahnya.
 4. Dua posisi tiang di sumbu pintu ditiadakan untuk membuka jalur lurus. Ini adaptasi navigasi yang belum dibuktikan denah asli, bukan simulasi struktur bangunan.
 5. Meja tamu digeser ke kanan agar koridor masuk lapang; posisi perabot tetap merupakan perkiraan visual, bukan hasil survei.
-6. Semua collider (±70 kotak) diperiksa linear tiap frame. Cukup untuk ukuran ini; model yang jauh lebih rinci memerlukan grid spasial atau BVH.
+6. Semua collider (132 kotak, termasuk tiang kolong dan anak tangga) diperiksa linear tiap frame. Cukup untuk ukuran ini; model yang jauh lebih rinci memerlukan grid spasial atau BVH.
 7. Tanpa *pointer lock*, satu seretan dibatasi lebar layar. Mode jalan tidak tersedia di layar sentuh.
+
+## Kolong terangkat
+
+Rumah dinaikkan agar pengunjung setinggi 175 cm bisa berjalan di bawahnya. Semua ukuran diturunkan dari [`src/model/layout.ts`](./src/model/layout.ts):
+
+| Ukuran | Nilai | Catatan |
+|---|---|---|
+| `KOLONG_CLEAR` | 2,0 m | Dasar balok dari tanah. **Asumsi desain, bukan survei.** |
+| `BEAM_DEPTH` | 0,15 m | Tinggi balok induk di bawah lantai. **Asumsi desain.** |
+| `FLOOR_LIFT` | ≈0,39 m | Selisih yang menaikkan semua bagian di atas lantai |
+| Lantai aula / serambi | 2,46 / 2,435 m | Sebelumnya 2,07 / 2,045 m |
+| Tangga | 12 anak tangga | Jumlahnya dihitung dari tinggi serambi |
+| Skirt ukir | ujung 1,5 m di tiang, puncak 2,15 m | Hanya fasad depan dan belakang; bay di samping pintu masuk dibiarkan terbuka |
+
+Bagian di atas lantai (atap, badan, jendela, ukiran, serambi, interior) dimodelkan dalam koordinat relatif lantai lalu diangkat sekali sebesar `FLOOR_LIFT` di `house.ts`. Tiang, balok, dan tangga memakai koordinat absolut dari tanah. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, dan collider.
 
 ## Sumber foto referensi
 
@@ -284,7 +302,7 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 | Pemeriksaan | Hasil |
 |---|---|
 | Build produksi (`npm run build`) | Lulus; Vite memberi peringatan bundle JavaScript di atas 500 kB |
-| Simulasi gerak (`npm run sim:walk`) | 16 skenario lulus |
+| Simulasi gerak (`npm run sim:walk`) | 20 skenario lulus |
 | Regresi browser (`npm run test:e2e`) | 24 skenario lulus; Chromium dengan SwiftShader |
 | Cahaya, skala, kontrol, dan mode jalan (`node scripts/test-environment.mjs`) | 9 pemeriksaan lulus |
 | Tekstur dari sudut dan ukuran layar (`node scripts/check-ornament.mjs`) | Depan, samping, belakang, perspektif, dekat/miring, 768/390 px; tanpa error browser |

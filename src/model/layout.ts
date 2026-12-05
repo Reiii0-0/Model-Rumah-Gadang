@@ -51,6 +51,7 @@ export const FLOOR_LIFT = KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thi
  * the kolong stays open between the columns.
  */
 export const SKIRT = { rowZ: 3.99, tipY: 1.5, lowHalfWidth: 0.17 } as const;
+
 /** Skirt bays as [xLeft, xRight] column pairs; `front` skips the bays beside the entrance. */
 export const skirtBays = (front: boolean) =>
   COLUMN_X.slice(1)

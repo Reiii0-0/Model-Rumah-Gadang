@@ -14,6 +14,7 @@ import {
   FRONT_OPENING,
   HALL_FLOOR_TOP,
   INNER_LINING,
+  KOLONG_CLEAR,
   PORCH,
   PORCH_TOP,
   SITE,
@@ -26,6 +27,7 @@ import {
   topOf,
 } from '../model/layout';
 import type { Pose } from './controller';
+import { STEP_HEIGHT } from './collision';
 import type { Collidable, WalkWorld } from './types';
 
 /**
@@ -35,12 +37,16 @@ import type { Collidable, WalkWorld } from './types';
  *
  *   z=-4.25 +--------------------------------------------------+  dinding belakang
  *           |anjuang|  aula (tiang 11x3, etalase, meja)  |anjuang|  lantai 2.46 / 2.97
- *           |  2.97 |=celah pagar |z|<1.2 di x=±8.35=  |  2.58 |
+ *           |  2.97 |=celah pagar |z|<1.2 di x=±8.35=  |  2.97 |
  *   z=+3.89 +----------------------|ambang|-----------------------+  dinding depan, ambang 2.88
  *                                  |serambi| x ±1.375, lantai 2.435
  *   z=+5.26                        |=pintu=| dua daun, membuka ke luar (+Z)
- *                                  |tangga | landai 2.4 -> 0, z 5.675..10.005 (12 anak tangga)
+ *                                  |tangga | 12 anak tangga 2.4 -> 0.2, z 5.675..10.005
  *   z=+18                          |setapak|
+ *
+ * Kolong (tanah, kaki ~0.07) terbuka di bawah aula dan serambi: tiang dan penyangga
+ * serambi menghalangi, dasar balok 2.0 m di atas kepala. Lantai di atasnya tidak bisa
+ * dicapai dari bawah karena getGroundHeight hanya memilih permukaan dalam STEP_HEIGHT.
  *
  * Murni data (Box3 + fungsi), tanpa mesh dan WebGL, supaya bisa diuji headless.
  * Semua ukuran arsitektur dibaca dari layout.ts, yang juga dipakai house.ts untuk menggambar.
@@ -60,10 +66,8 @@ const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.topRise + 0.1;
 
 
 // --- Tangga --------------------------------------------------------------------------
-// Pijakan tangga = bidang miring halus yang melewati TENGAH tiap anak tangga, setengah
-// undakan di bawah puncaknya. Galat kaki terhadap anak tangga visual paling besar ±0.1 m,
-// dan landai bertemu tanah (0) di tepi depan anak tangga pertama serta puncak anak tangga
-// teratas (2.4, tepat di bawah serambi 2.435) di tepi belakang anak tangga teratas. Anak tangga sendiri bukan collider.
+// Tiap anak tangga adalah permukaan pijakan datar sekaligus collider blok padat. Kaki naik
+// per rise 0.2 m (< STEP_HEIGHT); tinggi mata dihaluskan controller, jadi tetap terasa landai.
 const stairFootEdge = stepCenterZ(0) + STAIRS.depth / 2;
 const stairTopEdge = stepCenterZ(STAIRS.steps - 1) - STAIRS.depth / 2;
 
@@ -79,8 +83,11 @@ export const liftedBox = (box: Box3) => box.clone().translate(new Vector3(0, FLO
 export interface HouseWalkWorld extends WalkWorld {
   /** Titik muncul: di jalan setapak, menghadap rumah. */
   spawn: Required<Pose>;
-  /** Apakah (x, z) berada di dalam ruang aula/anjuang (untuk mode lampu interior). */
-  isIndoors(x: number, z: number): boolean;
+  /**
+   * Apakah pemain di (x, z) dengan kaki di `feet` berada di dalam aula/anjuang (untuk mode
+   * lampu interior)? Berdiri di kolong, di bawah aula, bukan di dalam.
+   */
+  isIndoors(x: number, z: number, feet: number): boolean;
 }
 
 export interface HouseWalkWorldOptions {
@@ -114,15 +121,28 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   addMirrored('semak', hedge.x - 0.16 - hedge.radius, hedge.x + 0.16 + hedge.radius, [-1, 0.8], hedgeZ);
 
   // --- Badan rumah -------------------------------------------------------------------
-  // Panggung: satu AABB padat dari tanah sampai lantai. Dari tanah ia menghalangi (kolong
-  // tidak bisa dimasuki); dari lantai atas puncaknya = kaki pemain, jadi diabaikan.
-  add('panggung', [-HOUSE_OUTER.x, -1, -HOUSE_OUTER.z], [HOUSE_OUTER.x, lifted(FLOOR_TOP), HOUSE_OUTER.z]);
-  // Lantai serambi juga padat dari tanah, menyambung ke panggung.
-  const [landW, , landD] = PORCH.landing.size;
-  const [, , landZ] = PORCH.landing.center;
+  // Panggung: slab dari dasar balok sampai puncak lantai. Dari kolong dasarnya (2.0 m) di atas
+  // kepala, jadi tidak menghalangi; dari lantai puncaknya = kaki pemain, jadi diabaikan.
+  add('panggung', [-HOUSE_OUTER.x, KOLONG_CLEAR, -HOUSE_OUTER.z], [HOUSE_OUTER.x, lifted(FLOOR_TOP), HOUSE_OUTER.z]);
+  // Lantai serambi: slab papan serambi; di bawahnya terbuka (hanya tiang penyangga).
+  const [landW, landH, landD] = PORCH.landing.size;
+  const [, landY, landZ] = PORCH.landing.center;
   const porchX = landW / 2;
   const porchZ: [number, number] = [landZ - landD / 2, landZ + landD / 2];
-  add('lantai serambi', [-porchX, -1, porchZ[0]], [porchX, lifted(PORCH_TOP), porchZ[1]]);
+  add('lantai serambi', [-porchX, lifted(landY - landH / 2), porchZ[0]], [porchX, lifted(PORCH_TOP), porchZ[1]]);
+
+  // Kolong: tiang dan tiang penyangga serambi dari tanah sampai dasar balok. Umpak batu
+  // (0.24 m) lebih rendah dari STEP_HEIGHT, jadi cukup batang tiangnya.
+  const c = COLUMN.size / 2;
+  for (const x of COLUMN_X) {
+    for (const z of COLUMN_Z) {
+      if (hasColumn(x, z)) add(`tiang kolong ${x},${z}`, [x - c, -1, z - c], [x + c, KOLONG_CLEAR, z + c]);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const px = side * PORCH.pillar.x;
+    add(`penyangga serambi ${side}`, [px - 0.125, -1, PORCH.pillar.z - 0.15], [px + 0.125, lifted(landY - landH / 2), PORCH.pillar.z + 0.15]);
+  }
 
   // Dinding fasad: dari lapisan bambu dalam sampai muka luar dinding. Dinding depan
   // berlubang selebar FRONT_OPENING; ambang (sill) di lubang itu ditangani tinggi pijakan.
@@ -135,7 +155,7 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   const endInnerX = INNER_LINING.endX - 0.015;
   addMirrored('dinding ujung', endInnerX, HOUSE_OUTER.x, wallY, [-wallOuterZ, wallOuterZ]);
 
-  // Tiang: hanya bagian di atas lantai; di bawahnya sudah tertutup panggung.
+  // Tiang di atas lantai, dengan cincin ukir. Bagian di kolong ditambahkan terpisah di atas.
   const columnTop = topOf(COLUMN.centerY, COLUMN.height);
   const h = COLUMN_BAND / 2;
   for (const x of COLUMN_X) {
@@ -174,6 +194,13 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
     [lifted(FLOOR_TOP), lifted(topOf(pillar.centerY, pillar.size[1]))],
     [pillar.z - pillar.size[2] / 2, pillar.z + pillar.size[2] / 2],
   );
+  // Anak tangga: blok batu padat dari tanah. Dari anak tangga di bawahnya, puncaknya hanya
+  // satu rise (0.2 m < STEP_HEIGHT) di atas kaki, jadi bisa dinaiki; dari kolong di bawah
+  // serambi, blok teratas menutup ruang di bawah tangga.
+  for (let i = 0; i < STAIRS.steps; i++) {
+    const z0 = stepCenterZ(i) - STAIRS.depth / 2;
+    add(`anak tangga ${i + 1}`, [-STAIRS.width / 2, -1, z0], [STAIRS.width / 2, stepTop(i), z0 + STAIRS.depth]);
+  }
   // Pipi dan pegangan tangga: satu kotak tegak setinggi pegangan (pegangan aslinya miring).
   const cheekX: [number, number] = [STAIRS.cheek.x - STAIRS.cheek.width / 2, STAIRS.cheek.x + STAIRS.cheek.width / 2];
   addMirrored('pipi tangga', cheekX[0], cheekX[1], [-1, STAIR_RAIL_TOP], [stairTopEdge, stairFootEdge]);
@@ -202,22 +229,38 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   const stepXMin = step.x - step.size[0] / 2;
   const stepZ = step.size[2] / 2;
 
-  function getGroundHeight(x: number, z: number): number {
-    const ax = Math.abs(x);
-    // Asumsi: SATU permukaan per (x, z). Kolong di bawah panggung tidak bisa dimasuki.
-    if (ax < insideX && Math.abs(z) < insideZ) {
-      if (ax >= anjuangX) return lifted(ANJUANG_FLOOR_TOP);
-      if (ax >= stepXMin && Math.abs(z) < stepZ) return lifted(ANJUANG_STEP_TOP);
-      return lifted(HALL_FLOOR_TOP);
-    }
-    // Clear, level connection from porch to hall; the red band stops at the opening.
-    if (x > FRONT_OPENING.xMin && x < FRONT_OPENING.xMax && z >= insideZ && z <= wallOuterZ) return lifted(HALL_FLOOR_TOP);
-    if (ax <= porchX && z > wallOuterZ && z <= porchZ[1]) return Math.max(lifted(PORCH_TOP), stairHeight(x, z));
-    return Math.max(siteHeight(x, z), stairHeight(x, z));
+  // Permukaan pijakan di atas tanah, masing-masing persegi panjang datar di bidang XZ.
+  // Anjuang dan undakannya dicerminkan di ±x.
+  const surfaces: Surface[] = [];
+  const surface = (name: string, x: [number, number], z: [number, number], top: number) => surfaces.push({ name, x, z, top });
+  surface('aula', [-insideX, insideX], [-insideZ, insideZ], lifted(HALL_FLOOR_TOP));
+  for (const s of [-1, 1]) {
+    const xs = (a: number, b: number): [number, number] => (s > 0 ? [a, b] : [-b, -a]);
+    surface(`undakan anjuang ${s}`, xs(stepXMin, anjuangX), [-stepZ, stepZ], lifted(ANJUANG_STEP_TOP));
+    surface(`anjuang ${s}`, xs(anjuangX, insideX), [-insideZ, insideZ], lifted(ANJUANG_FLOOR_TOP));
+  }
+  // Clear, level connection from porch to hall; the red band stops at the opening.
+  surface('ambang', [FRONT_OPENING.xMin, FRONT_OPENING.xMax], [insideZ, wallOuterZ], lifted(HALL_FLOOR_TOP));
+  surface('serambi', [-porchX, porchX], [wallOuterZ, porchZ[1]], lifted(PORCH_TOP));
+  for (let i = 0; i < STAIRS.steps; i++) {
+    const z0 = stepCenterZ(i) - STAIRS.depth / 2;
+    surface(`anak tangga ${i + 1}`, [-STAIRS.width / 2, STAIRS.width / 2], [z0, z0 + STAIRS.depth], stepTop(i));
   }
 
-  function isIndoors(x: number, z: number): boolean {
-    return Math.abs(x) < insideX && Math.abs(z) < insideZ;
+  function getGroundHeight(x: number, z: number, feet = Infinity): number {
+    // Permukaan tertinggi di (x, z) yang bisa dicapai dari kaki sekarang. Tanah selalu ada.
+    let best = siteHeight(x, z);
+    const reach = feet + STEP_HEIGHT;
+    for (const s of surfaces) {
+      if (s.top > best && s.top <= reach && x >= s.x[0] && x <= s.x[1] && z >= s.z[0] && z <= s.z[1]) best = s.top;
+    }
+    return best;
+  }
+
+  /** Kaki pada lantai rumah, bukan di kolong. */
+  const onFloor = lifted(FLOOR_TOP) - 0.1;
+  function isIndoors(x: number, z: number, feet: number): boolean {
+    return feet >= onFloor && Math.abs(x) < insideX && Math.abs(z) < insideZ;
   }
 
   return {
@@ -225,14 +268,15 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
     interactables: [],
     getGroundHeight,
     isIndoors,
-    spawn: { x: 0, z: 14, yaw: 0 },
+    spawn: { x: 0, z: 14, yaw: 0, feet: 0 },
   };
 }
 
-function stairHeight(x: number, z: number): number {
-  if (Math.abs(x) > STAIRS.width / 2 || z < stairTopEdge || z > stairFootEdge) return -Infinity;
-  const stepsFromFirst = (STAIRS.firstZ - z) / STAIRS.pitch;
-  return Math.max(0, STAIRS.rise * (stepsFromFirst + 0.5));
+interface Surface {
+  name: string;
+  x: [number, number];
+  z: [number, number];
+  top: number;
 }
 
 /** Tanah, platform batu, dan jalan setapak (lihat main.ts). */
