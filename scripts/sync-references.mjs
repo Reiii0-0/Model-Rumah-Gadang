@@ -8,3 +8,4 @@ await fs.mkdir('public/references/generated', { recursive: true });
 await fs.copyFile('references/generated/README.md', 'public/references/generated/README.md');
 
 await fs.copyFile('references/riset-motif-pdikm.md', 'public/references/riset-motif-pdikm.md');
+await fs.copyFile('docs/denah-model.svg', 'public/references/denah-model.svg');

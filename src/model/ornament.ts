@@ -1,6 +1,6 @@
 import { BufferGeometry, Texture, MeshStandardMaterial, SRGBColorSpace } from 'three';
 
-type Field = 'ambang' | 'papan' | 'kolong' | 'serambi' | 'ujung';
+type Field = 'ambang' | 'papan' | 'kepala' | 'lis' | 'kolong' | 'serambi' | 'ujung';
 type Mode = 'hd' | 'foto';
 type Maps = { color: HTMLImageElement; cut: HTMLImageElement };
 const fields = new Map<Field, { material: MeshStandardMaterial; maps: Partial<Record<Mode, Maps>> }>();
@@ -59,19 +59,6 @@ export function carvedSurface(field: Field): MeshStandardMaterial {
       });
   }
   return material;
-}
-
-/** Fixed world-unit motif scale. UVs are baked once, never camera dependent.
- * Crop within the panel; never squeeze a tall strip into a short window header.
- */
-export function panelFaceUV(g: BufferGeometry, width: number, height: number, vertical: boolean): BufferGeometry {
-  const panelWidth=width;
-  const panelHeight=vertical?panelWidth*1182/111:panelWidth*238/565;
-  const fit=Math.max(1,width/panelWidth,height/panelHeight);
-  const uSpan=width/panelWidth/fit,vSpan=height/panelHeight/fit;
-  const uv=g.getAttribute('uv');
-  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+(uv.getX(i)-.5)*uSpan,.5+(uv.getY(i)-.5)*vSpan);
-  return g;
 }
 
 /** Extrusion caps use planar XY mapping; side faces are a separate plain timber material.

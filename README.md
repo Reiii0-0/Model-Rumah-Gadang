@@ -164,11 +164,11 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 1. **Model 3D prosedural 8 komponen semantik ([`src/model/`](./src/model/)):**
    - `roof` (**ATOK · Atap & Gonjong**): Tiga pasang atap pelana melengkung enam gonjong utama, gonjong ketujuh serambi, lis perak, dan mahkota puncak.
    - `body` (**BADAN · Badan & Anjuang**): Lantai panggung berundak, dinding papan merah tua miring keluar, teluk ujung (*anjuang*) lebih tinggi di kiri-kanan, dan bidang *gable*.
-   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, kisi bambu kolong, dan lengkungan bawah.
+   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, balok kolong terbuka, dan lengkungan bawah.
    - `stairs` (**JANJANG · Tangga Masuk**): Tangga batu bersumbu tengah dengan pipi tangga merah bata dan pegangan kayu.
    - `doors` (**SURAMBI · Pintu & Serambi**): Serambi berukir di bawah papan nama PDIKM dan dua daun pintu berengsel yang dapat berputar membuka dan menutup.
    - `windows` (**JANDELA · Jendela Fasad**): Bukaan kaca berbingkai krem dengan kisi kayu di sepanjang fasad serta jendela sudut *anjuang*.
-   - `ornaments` (**UKIRAN · Ukiran Minang**): Panel berbingkai dengan skala dan crop tetap, papan nama PDIKM, serta pembanding foto ukiran. Tekstur awal adalah interpretasi AI dari foto PDIKM, bukan salinan autentik yang sudah diverifikasi ahli.
+   - `ornaments` (**UKIRAN · Ukiran Minang**): Panel berbingkai dengan skala dan crop tetap, papan nama PDIKM, serta pembanding foto ukiran. Panel badan mengikuti empat bidang foto Pemkot. Sulur singkok HD merupakan interpretasi digital.
    - `interior` (**PUSTAKA · Ruang Dalam PDIKM**): Lantai tikar rotan, panggung *anjuang*, plafon miring anyaman bambu (`ceilingGroup` yang dapat dibuka via mode potong atap), tiga lampu gantung bercabang enam, panel informasi rekonstruksi, meja tamu mahoni, enam etalase kaca, bingkai foto referensi, dan meja baca perpustakaan.
 
 2. **Pencahayaan, bayangan, dan material PBR ([`src/main.ts`](./src/main.ts), [`src/model/materials.ts`](./src/model/materials.ts)):**
@@ -236,9 +236,9 @@ Mode jalan dimulai di jalan setapak menghadap tangga. Bila dibuka dari sudut pan
 - **Tanpa *physics engine* dan tanpa gravitasi.** Pemain adalah silinder (jari-jari 0,3 m, tinggi 1,75 m) melawan kotak sejajar sumbu (AABB). Gerak diproses per sumbu agar pemain menyusur dinding. Tinggi mata (1,64 m) mengejar `getGroundHeight(x, z)` dengan peluruhan eksponensial, sehingga hasilnya sama di 30 maupun 144 FPS.
 - **Langkah waktu dibatasi 50 ms** di mode jalan (orbit tetap 0,5 s), sehingga lari 5,4 m/s paling jauh 0,27 m per frame dan tidak bisa menembus dinding. Akibatnya, pada perangkat yang sangat lambat gerak ikut melambat.
 - **Tangga = bidang miring halus** yang melewati tengah tiap anak tangga. Anak tangga hanya visual; galat kaki terhadap anak tangga paling besar ±0,1 m.
-- **Jalur masuk rata.** Pita ambang berhenti di tepi bukaan; lantai serambi 2,045 dan aula 2,07 unit tersambung dengan selisih 2,5 cm.
-- **Panggung padat dari tanah.** Satu AABB menutup kolong; dari lantai atas puncaknya sama dengan kaki pemain sehingga diabaikan.
-- **Naik ke *anjuang* hanya lewat celah pagar** di tengah, melalui undakan perantara (2,07 → 2,30 → 2,58 m).
+- **Jalur masuk rata.** Pita ambang berhenti di tepi bukaan; lantai serambi 2,435 dan aula 2,46 unit tersambung dengan selisih 2,5 cm.
+- **Kolong terbuka secara visual.** Balok dan tiang dapat dilihat dari halaman. Pembatas panggung mengarahkan pengunjung naik lewat serambi.
+- **Naik ke *anjuang* hanya lewat celah pagar** di tengah, melalui undakan perantara (2,46 → 2,69 → 2,97 m).
 - **Pintu = kotak statis.** Satu kotak menutup lubang pintu saat tertutup, dua kotak menempati posisi daun saat terbuka penuh. Menutup pintu ditolak bila pengunjung berdiri di ambang.
 - **Pagar tak terlihat** di sisi serambi yang terbuka, agar pengunjung tidak jatuh 2 m.
 
@@ -246,7 +246,7 @@ Mode jalan dimulai di jalan setapak menghadap tangga. Bila dibuka dari sudut pan
 
 1. Collider berupa AABB. Prasasti yang diputar memakai kotak yang sedikit lebih besar, dan pegangan tangga yang miring didekati satu kotak tegak setinggi maksimum.
 2. Daun pintu yang sedang berayun tidak punya collider, dan pintu tidak mendorong pemain.
-3. `getGroundHeight` mengasumsikan satu permukaan per titik $(x, z)$; kolong tidak bisa dimasuki dan tidak ada lompat atau jatuh.
+3. Model gerak memakai satu tinggi pijakan per koordinat horizontal. Kolong berada di luar jalur pengunjung.
 4. Dua posisi tiang di sumbu pintu ditiadakan untuk membuka jalur lurus. Ini adaptasi navigasi yang belum dibuktikan denah asli, bukan simulasi struktur bangunan.
 5. Meja tamu digeser ke kanan agar koridor masuk lapang; posisi perabot tetap merupakan perkiraan visual, bukan hasil survei.
 6. Semua collider (±70 kotak) diperiksa linear tiap frame. Cukup untuk ukuran ini; model yang jauh lebih rinci memerlukan grid spasial atau BVH.
@@ -306,3 +306,9 @@ Laporan dan tangkapan layar ada di [`evidence/`](./evidence/). SwiftShader mengu
 1. Rekam presentasi kelompok dan demo orbit, mode jalan, pintu, lampu, siklus waktu, serta pembanding tekstur.
 2. Tempel tautan video di README dan dokumen presentasi.
 3. Jalankan `npm run package` untuk membuat ZIP sumber terbaru tanpa `node_modules`.
+
+### Denah dan detail badan rumah
+
+[Denah model PDIKM](docs/denah-model.svg) memperlihatkan tangga, serambi, perabot aula, bukaan ujung serta kedua anjuang. Empat bidang ukiran badan mengambil sampel tersendiri dari foto Pemkot. Lihat [audit dan rujukan](references/riset-motif-pdikm.md) serta [tampak dekat](evidence/audit-badan/dekat-hd.png).
+
+Jalankan `node scripts/check-floor-plan.mjs` untuk menggambar ulang denah dan memeriksa batas panel, bukaan ujung dan pertemuan fasad dengan lantai anjuang. Jalankan `npm run sim:walk` untuk memeriksa pembatas kolong dan jalur pengunjung hingga lantai pamer. Ukuran pada denah adalah ukuran rekonstruksi.

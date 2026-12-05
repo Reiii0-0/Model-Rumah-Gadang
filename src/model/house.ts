@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { panelCapUV, panelFaceUV } from './ornament';
+import { panelCapUV } from './ornament';
 import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
@@ -37,11 +37,16 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const glass   = mat('#1d2725', 0.3);                    // Hijau tua semi-kilap: kaca jendela
   const silver  = mat('#b5ad93', 0.45, 0.32);             // Logam perak kusam: lis tepi atap (eave/verge), kemuncak (finial), & gagang pintu
   roofMat.side = THREE.DoubleSide;
+  const boardFinishes = surfaces ? {
+    ambang: surfaces.ornament, papan: surfaces.verticalOrnament,
+    kepala: surfaces.windowHeader, lis: surfaces.carvedRail,
+  } : null;
+  const carvedBoards = new Set<THREE.Material>(Object.values(boardFinishes ?? {}));
   const cache = new Map<string, THREE.BoxGeometry>();
   function box(parent: THREE.Object3D, name: string, size: [number,number,number], p: [number,number,number], material: THREE.Material, axis?: 'x' | 'z') {
     const key = size.join(','); let geometry = cache.get(key);
     if (!geometry) { geometry = new THREE.BoxGeometry(...size); cache.set(key,geometry); }
-    const decorated = surfaces && (material===surfaces.ornament || material===surfaces.verticalOrnament);
+    const decorated = carvedBoards.has(material);
     const mesh = new THREE.Mesh(geometry, decorated ? timber : material);
     mesh.name=name; mesh.position.set(...p); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh);
     if (decorated) {
@@ -69,7 +74,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
       carved.setIndex(center);
       const uv = carved.attributes.uv;
       for (const i of new Set(center)) uv.setXY(i,uv.getX(i)*3-1,uv.getY(i)*3-1);
-      panelFaceUV(carved,width-2*margin,height-2*margin,material===surfaces.verticalOrnament);
+      // Each field includes its complete painted border in local 0–1 UV space.
       shell.clearGroups();
       shell.setIndex(indices);
       mesh.geometry = shell;
@@ -112,7 +117,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
         const {x, width, rise} = bay;
         box(parts.body,`front-edge-beam-${i}`,[width,rise+.10,.17],[x,1.90+rise/2,z],timber);
         for (const [j,board] of frontBoards(bay).entries()) {
-          const finish = board.vertical ? surfaces?.verticalOrnament : surfaces?.ornament;
+          const finish = boardFinishes?.[board.field];
           box(parts.ornaments,`front-board-${i}-${j}`,[board.width,board.height,WALL.thickness],
             [board.x,board.y,z],finish || timber,'z');
         }
@@ -145,7 +150,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   }
   for(const x of [-WALL.endX,WALL.endX]) {
     for (const [i,b] of endBoards().entries()) {
-      const finish = b.vertical ? surfaces?.verticalOrnament : surfaces?.ornament;
+      const finish = boardFinishes?.[b.field];
       box(parts.ornaments,`end-timber-${x}-${i}`,[WALL.thickness,b.height,b.width],[x,b.y,b.x],finish || timber,'x');
     }
     const {width,sill,head} = END_WINDOWS;
@@ -222,16 +227,21 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(pts.flatMap((_,i)=>[i/40,0,i/40,1]),2));geo.setIndex(idx);geo.computeVertexNormals();
     const mesh=new THREE.Mesh(geo,roofMat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=`porch-roof-${side}`;parts.roof.add(mesh);
     box(parts.doors,`porch-pillar-${side}`,[...PORCH.pillar.size],[side*PORCH.pillar.x,PORCH.pillar.centerY,PORCH.pillar.z],timber);
-    box(parts.doors,`porch-side-panel-${side}`,[...PORCH.sidePanel.size],[side*PORCH.sidePanel.x,PORCH.sidePanel.centerY,PORCH.sidePanel.z],red);
+    box(parts.ornaments,`porch-side-panel-${side}`,[...PORCH.sidePanel.size],[side*PORCH.sidePanel.x,PORCH.sidePanel.centerY,PORCH.sidePanel.z],surfaces?.verticalOrnament || timber,'z');
   }
   for(const side of [-1,1]) {
     box(parts.pillars,`porch-support-${side}`,[.25,1.93+FLOOR_LIFT,.3],[side*PORCH.pillar.x,(1.93+FLOOR_LIFT)/2,PORCH.pillar.z],timber);
     box(parts.pillars,`porch-support-foot-${side}`,[.45,.18,.48],[side*PORCH.pillar.x,.09,PORCH.pillar.z],stone);
     // Close the entrance passage sides; the front doorway remains unobstructed.
-    box(parts.doors,`porch-side-wall-${side}`,[.14,2.98,1.65],[side*1.34,3.535,4.875],timber);
-    if(surfaces) for(const z of [4.35,4.85,5.35]) {
-      box(parts.ornaments,`porch-side-inset-${side}-${z}`,[.025,2.68,.44],[side*1.425,3.535,z],surfaces.verticalOrnament);
-      box(parts.doors,`porch-inner-lining-${side}-${z}`,[.025,2.68,.44],[side*1.255,3.535,z],surfaces.bambooWeave);
+    // Three structural planks close the passage. Their carved outer face and
+    // the inner bamboo lining use opposite sides of the same wall opening.
+    const plankDepth = (PORCH.sideWall.zMax-PORCH.sideWall.zMin)/3;
+    for (let i=0;i<3;i++) {
+      const z = PORCH.sideWall.zMin+(i+.5)*plankDepth;
+      box(parts.ornaments,`porch-side-wall-${side}-${i}`,[.14,2.98,plankDepth],[side*1.34,3.535,z],
+        surfaces?.verticalOrnament || timber,'x');
+      if(surfaces) box(parts.doors,`porch-inner-lining-${side}-${i}`,[.025,2.68,plankDepth],
+        [side*1.255,3.535,z],surfaces.bambooWeave);
     }
   }
   box(parts.doors,'porch-landing',[...PORCH.landing.size],[...PORCH.landing.center],timber);
@@ -271,7 +281,6 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     }
     // Panel ukiran sisi kiri-kanan bangunan, kiri-kanan serambi, dan papan nama hijau PDIKM
 
-    for(const side of [-1,1])box(parts.ornaments,`porch-carving-${side}`,[.38,2.9,.04],[side*1.08,3.55,5.73],surfaces!.verticalOrnament);
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.32),createSignMaterial());sign.position.set(0,5.23,5.76);sign.name='pdikm-sign';parts.ornaments.add(sign);
   }
   for(const [id,group] of Object.entries(parts))if(id!=='doors')mergeStaticPart(group);

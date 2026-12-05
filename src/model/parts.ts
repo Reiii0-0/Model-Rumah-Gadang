@@ -64,7 +64,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Kolong',
       category: 'FONDASI PANGGUNG · UMPAK BATU SANDI',
       description:
-        'Model memakai 31 tiang kayu pada batu sandi; dua posisi grid di jalur masuk dikosongkan untuk navigasi. Susunan ini belum diverifikasi sebagai denah struktur asli. Bagian kolong ditutup kisi bambu diagonal dengan lengkungan ukir di sepanjang tepi bawah.',
+        'Model memakai 31 tiang kayu pada batu sandi; dua posisi grid di jalur masuk dikosongkan untuk navigasi. Susunan ini belum diverifikasi sebagai denah struktur asli. Di kolong, balok memikul lantai panggung. Lengkung berukir berada pada tepi depan.',
       evidence:
         'Barisan tiang luar dan tonggak ruang dalam merujuk foto eksterior serta ruang pamer PDIKM.',
     },
@@ -73,7 +73,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Sandi Batu',
       category: 'TONGGAK PANGGUANG · BATU SANDI',
       description:
-        'Model mamakai 31 tonggak; duo posisi di jalan masuak dikosongkan untuak bajalan. Susunan iko alun diverifikasi sebagai denah asli. Bagian kolong ditutuik kisi bambu basilang jo langkuang ukia di tapi bawah.',
+        'Model mamakai 31 tonggak; duo posisi di jalan masuak dikosongkan untuak bajalan. Susunan iko alun diverifikasi sebagai denah asli. Balok di kolong manahan lantai pangguang. Langkuang baukia ado di tapi muko.',
       evidence:
         'Barisan tonggak lua jo tonggak ruang dalam marujuak foto lua sarato ruang pamer PDIKM.',
     },
@@ -106,7 +106,7 @@ export const partInfo = {
       subtitle: 'Pintu Gadang & Surambi Muko',
       category: 'BUKAAN UTAMA · ENGSEL INTERAKTIF',
       description:
-        'Daun pintu ganda berukir ditempatkan di balik lengkungan serambi depan. Tekan tombol Buka Pintu atau tombol D pada keyboard untuk memutar kedua daun pintu ke arah ruang dalam.',
+        'Daun pintu ganda berukir ditempatkan di balik lengkungan serambi depan. Tekan tombol Buka Pintu atau tombol D pada keyboard untuk memutar kedua daun pintu ke arah tangga.',
       evidence:
         'Bukaan serambi terlihat pada foto referensi. Titik putar engsel dan sudut ayun 86 derajat dirancang untuk simulasi interaktif.',
     },
@@ -115,7 +115,7 @@ export const partInfo = {
       subtitle: 'Pintu Gadang & Surambi Muko',
       category: 'PINTU UTAMO · ENGSEL INTERAKTIF',
       description:
-        'Daun pintu duo baukia dipasang di baliak langkuang surambi muko. Takan tombol Bukak Pintu atau huruf D di keyboard untuak mamuta kaduo daun pintu ka arah ruang dalam.',
+        'Daun pintu duo baukia dipasang di baliak langkuang surambi muko. Takan tombol Bukak Pintu atau huruf D di keyboard untuak mamuta kaduo daun pintu ka arah janjang.',
       evidence:
         'Bukaan surambi nampak di foto referensi. Titiak putar engsel jo suduik bukak 86 darajat dirancang untuak simulasi.',
     },
@@ -150,7 +150,7 @@ export const partInfo = {
       description:
         'Kayu di bawah gonjong serambi memuat satu deret petak tegak. Singkok ujung memuat tiga deret. Pilih HD atau foto untuk membandingkan isi petaknya di bawah cahaya yang sama.',
       evidence:
-        'Susunan bidang merujuk foto Rhmtdns dan Detlef Langer. Mode foto memakai cuplikan serambi Rhmtdns dan panel Pemkot. Mode HD memadukan foto dengan sulur atlas AI. Nama motif singkok dan kedalaman alurnya belum terverifikasi.',
+        'Susunan bidang merujuk foto Rhmtdns dan Detlef Langer. Mode foto memakai cuplikan serambi Rhmtdns dan panel Pemkot. Panel badan mengambil bidang foto Pemkot. Pada singkok, mode HD memakai sulur atlas AI. Nama motif singkok dan kedalaman alurnya belum terverifikasi.',
     },
     min: {
       title: 'Ukiran Minang',
@@ -159,7 +159,7 @@ export const partInfo = {
       description:
         'Mode HD mamakai interpretasi panel babantuan AI dari foto PDIKM. Mode foto ado untuak pambandiang. Namo jo katepatan motif alun dipariso ahli budaya.',
       evidence:
-        'Susunan bidang marujuak foto Rhmtdns jo Detlef Langer. Mode foto mamakai cuplikan surambi Rhmtdns jo panel Pemkot Padang Panjang. Detail HD mamakai atlas AI.',
+        'Susunan bidang marujuak foto Rhmtdns jo Detlef Langer. Mode foto mamakai cuplikan surambi Rhmtdns jo panel Pemkot Padang Panjang. Panel badan mamakai foto Pemkot. Singkok HD mamakai atlas AI.',
     },
   },
   interior: {
@@ -230,7 +230,7 @@ export const uiText = {
     captionLeft: 'REKONSTRUKSI PROSEDURAL THREE.JS',
     assumptions: {
       default: 'Fasad dan proporsi mengacu pada foto dokumentasi PDIKM',
-      back: 'Sisi belakang disusun simetris karena ketiadaan foto pembanding',
+      back: 'Dinding belakang disederhanakan menjadi papan polos berdasarkan foto sudut belakang',
       interior: 'Ruang dalam mengacu pada foto Inside the PDIKM.JPG (CC BY-SA 3.0)',
       walk: 'Tabrakan didekati kotak sejajar sumbu · badan 1,75 m · mata 1,64 m',
     },
@@ -326,7 +326,7 @@ export const uiText = {
     captionLeft: 'REKONSTRUKSI PROSEDURAL THREE.JS',
     assumptions: {
       default: 'Fasad muko jo ukuran marujuak foto dokumentasi PDIKM',
-      back: 'Sisi balakang disusun simetris karano alun ado foto pamandiang',
+      back: 'Dindiang balakang dimodelkan jo papan polos manuruik foto suduik balakang',
       interior: 'Ruang dalam marujuak foto Inside the PDIKM.JPG (CC BY-SA 3.0)',
       walk: 'Tabrakan didakati kotak sajajar sumbu · badan 1,75 m · mato 1,64 m',
     },

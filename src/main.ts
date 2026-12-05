@@ -319,6 +319,8 @@ function setLanguage(nextLang: Lang) {
   el('ref-intro').textContent = t.refIntro;
   el('ref-disclosure').textContent = t.refDisclosure;
   el('ref-link').textContent = t.refLink;
+  el('ref-plan').textContent = isMin ? 'Denah rekonstruksi jo jalan masuak (ukuran pakiroan) ↗' : 'Denah rekonstruksi dan jalur masuk (ukuran perkiraan) ↗';
+  el('ref-material').textContent = isMin ? 'Panel badan mamakai detail foto Pemkot. Singkok HD mamakai foto jo sulur atlas AI.' : 'Panel badan memakai detail foto Pemkot. Pada singkok, mode HD memadukan foto dengan sulur atlas AI.';
 
   renderPartButtons();
   updateDetailCard();

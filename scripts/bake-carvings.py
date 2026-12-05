@@ -147,30 +147,50 @@ def paint_gable(name, mode, horizontal, vertical):
     save_surface(name,board,mode)
 
 
-def paint_arcade(mode, horizontal):
-    # Same field continues round both shoulders of the arch. Its cut silhouette
-    # belongs to the extruded timber; only the upper rail needs its own register.
-    board = Image.new("RGB", (896, 560), "#694633")
-    for row in range(3):
-        for col in range(3):
-            tile = horizontal.resize((300, 157), RESAMPLE)
-            if (col+row)%2:
-                tile = ImageOps.mirror(tile)
-            board.paste(tile, (col*300, 100+row*157))
-    for col in range(5):
-        tile = horizontal.resize((180, 72), RESAMPLE)
-        board.paste(ImageOps.mirror(tile) if col%2 else tile, (col*180, 10))
-    pen = ImageDraw.Draw(board)
-    for y in (6,86,96):
-        pen.line((0,y,895,y), fill="#ccb58c", width=3)
-    save_surface("kolong", Image.blend(Image.new("RGB", board.size, "#825d45"), board, .72), mode)
+def body_samples():
+    """Rectify distinct fields of the municipal photograph for their own boards.
+
+    Landmarks use a 900-pixel-wide inspection view. Pillow QUAD visits the
+    corners top left, bottom left, bottom right, top right.
+    """
+    photo = Image.open(ROOT / "references/photos/pdikm-carving.jpg").convert("RGB")
+    def field(size, corners):
+        quad = tuple(v*photo.width/900 for v in corners)
+        return photo.transform(size, Image.Transform.QUAD, quad, Image.Resampling.BICUBIC)
+    return {
+        "papan": field((192,1024), (504,116,506,463,567,462,565,105)),
+        "kepala": field((320,592), (583,105,587,280,668,273,662,91)),
+        "ambang": field((768,270), (517,506,518,582,751,575,748,495)),
+        "lis": field((768,58), (503,82,503,98,780,60,780,44)),
+        "isi-lengkung": field((256,144), (119,254,119,300,221,330,221,283)),
+    }
 
 
+def finish_board(image, mode):
+    if mode == "hd":
+        # Restore local contrast within the observed field; do not transplant a
+        # new floral design onto a photographed window board.
+        image = image.filter(ImageFilter.UnsharpMask(radius=1.8, percent=120, threshold=4))
+    return Image.blend(Image.new("RGB",image.size,"#65422f"),image,.93)
+
+
+def paint_arcade(mode, fields):
+    board = Image.new("RGB", (896,560), "#694633")
+    fill = finish_board(fields["isi-lengkung"],mode)
+    for y in range(65,board.height,fill.height):
+        for x in range(0,board.width,fill.width):
+            tile = ImageOps.mirror(fill) if (x//fill.width)%2 else fill
+            board.paste(tile,(x,y))
+    board.paste(finish_board(fields["lis"],mode).resize((896,60),RESAMPLE),(0,0))
+    ImageDraw.Draw(board).line((0,62,895,62),fill="#c5aa86",width=3)
+    save_surface("kolong",board,mode)
+
+
+fields = body_samples()
 for mode in ("hd", "foto"):
     horizontal, vertical = panel_samples(mode)
-    for name, tile in [("ambang",horizontal),("papan",vertical)]:
-        color = Image.blend(Image.new("RGB",tile.size,"#61412d"),tile,.75)
-        save_surface(name,color,mode)
-    paint_arcade(mode, horizontal)
+    for name in ("ambang","papan","kepala","lis"):
+        save_surface(name,finish_board(fields[name],mode),mode)
+    paint_arcade(mode, fields)
     for name in ("serambi","ujung"):
         paint_gable(name,mode,horizontal,vertical)

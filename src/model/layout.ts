@@ -175,7 +175,7 @@ export interface FrontBay { x: number; width: number; rise: number }
 export const frontBays: FrontBay[] = [];
 for (const sign of [-1, 1]) {
   const inner = FRONT_OPENING.xMax;
-  const transition = 7.6;
+  const transition = ANJUANG.floor.x - ANJUANG.floor.width / 2;
   const outer = WALL.endX;
   const edges = [inner, ...Array.from({length: 4}, (_, i) => inner + (transition-inner)*(i+1)/4),
     ...Array.from({length: 3}, (_, i) => transition + (outer-transition)*(i+1)/3)];
@@ -185,18 +185,27 @@ for (const sign of [-1, 1]) {
   }
 }
 
-export type WallPanel = {x:number; y:number; width:number; height:number; vertical:boolean};
+export type BoardField = 'ambang' | 'lis' | 'papan' | 'kepala';
+export type WallPanel = {x:number; y:number; width:number; height:number; field:BoardField};
+
+function sillBoards(x:number, width:number, base:number, sill:number): WallPanel[] {
+  const rail = .085;
+  return [
+    {x, y:(base+sill-rail)/2, width, height:sill-base-rail, field:'ambang'},
+    {x, y:sill-rail/2, width, height:rail, field:'lis'},
+  ];
+}
+
 export function frontBoards(bay: FrontBay): WallPanel[] {
   const { x, width, rise } = bay;
   const openingWidth = width*.53;
   const jambWidth = (width-openingWidth)/2;
   const sill = 2.48+rise, head = 3.96+rise, base = 1.95+rise, top = 5.31+rise;
   return [
-    {x,y:(base+sill)/2,width,height:sill-base,vertical:false},
-    ...[-1,0,1].map(column => ({x:x+column*openingWidth/3,y:(head+top)/2,
-      width:openingWidth/3,height:top-head,vertical:true})),
+    ...sillBoards(x,width,base,sill),
+    {x,y:(head+top)/2,width:openingWidth,height:top-head,field:'kepala'},
     ...[-1,1].map(sign => ({x:x+sign*(openingWidth+jambWidth)/2,y:(sill+top)/2,
-      width:jambWidth,height:top-sill,vertical:true})),
+      width:jambWidth,height:top-sill,field:'papan' as const})),
   ];
 }
 
@@ -211,13 +220,12 @@ export function endBoards(): WallPanel[] {
   for(let i=0;i<edges.length-1;i++) {
     const left=edges[i], span=edges[i+1]-left;
     if(i%2===1) {
-      boards.push({x:left+span/2,y:(base+sill)/2,width:span,height:sill-base,vertical:false});
-      for(let j=0;j<3;j++) boards.push({x:left+(j+.5)*span/3,y:(head+top)/2,
-        width:span/3,height:top-head,vertical:true});
+      boards.push(...sillBoards(left+span/2,span,base,sill));
+      boards.push({x:left+span/2,y:(head+top)/2,width:span,height:top-head,field:'kepala'});
     } else {
       const count=Math.ceil(span/.55);
       for(let j=0;j<count;j++) boards.push({x:left+(j+.5)*span/count,y:(top+base)/2,
-        width:span/count,height:top-base,vertical:true});
+        width:span/count,height:top-base,field:'papan'});
     }
   }
   return boards;

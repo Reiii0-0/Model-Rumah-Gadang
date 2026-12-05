@@ -141,6 +141,8 @@ export function createSurfaceMaterials() {
       metalness: 0.07,
       side: THREE.DoubleSide, // sisi bawah atap tetap dirender agar tidak tembus pandang dari bawah
     }),
+    windowHeader: carvedSurface('kepala'),
+    carvedRail: carvedSurface('lis'),
     arcade: carvedSurface('kolong'),
     ornament: carvedSurface('ambang'),
     verticalOrnament: carvedSurface('papan'),
