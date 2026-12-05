@@ -8,6 +8,7 @@ import {
   COLUMN,
   COLUMN_X,
   COLUMN_Z,
+  FLOOR,
   FLOOR_LIFT,
   FLOOR_TOP,
   FRONT_OPENING,
@@ -16,9 +17,12 @@ import {
   PORCH,
   PORCH_TOP,
   SITE,
+  SKIRT,
   STAIRS,
   WALL,
   stepCenterZ,
+  stepTop,
+  skirtBays,
   topOf,
 } from '../model/layout';
 import type { Pose } from './controller';
@@ -30,12 +34,12 @@ import type { Collidable, WalkWorld } from './types';
  *   tampak atas (+Z = depan rumah, ke arah jalan setapak)
  *
  *   z=-4.25 +--------------------------------------------------+  dinding belakang
- *           |anjuang|  aula (tiang 11x3, etalase, meja)  |anjuang|  lantai 2.07 / 2.58
- *           |  2.58 |=celah pagar |z|<1.2 di x=±8.35=  |  2.58 |
- *   z=+3.89 +----------------------|ambang|-----------------------+  dinding depan, ambang 2.49
- *                                  |serambi| x ±1.375, lantai 2.045
+ *           |anjuang|  aula (tiang 11x3, etalase, meja)  |anjuang|  lantai 2.46 / 2.97
+ *           |  2.97 |=celah pagar |z|<1.2 di x=±8.35=  |  2.58 |
+ *   z=+3.89 +----------------------|ambang|-----------------------+  dinding depan, ambang 2.88
+ *                                  |serambi| x ±1.375, lantai 2.435
  *   z=+5.26                        |=pintu=| dua daun, membuka ke luar (+Z)
- *                                  |tangga | landai 2.0 -> 0, z 5.675..9.285
+ *                                  |tangga | landai 2.4 -> 0, z 5.675..10.005 (12 anak tangga)
  *   z=+18                          |setapak|
  *
  * Murni data (Box3 + fungsi), tanpa mesh dan WebGL, supaya bisa diuji headless.
@@ -50,16 +54,16 @@ const HOUSE_OUTER = { x: 11.25, z: 4.25 } as const;
 const WALL_TOP = 5.4;
 /** Tiang di dalam rumah dibungkus cincin ukir selebar ini, setinggi dada. */
 const COLUMN_BAND = 0.33;
-/** Pegangan tangga tertinggi (ujung atas pipa pegangan). */
-const STAIR_RAIL_TOP = 2.95;
+/** Pegangan tangga tertinggi (ujung atas pipa pegangan + 0.1), sama dengan house.ts. */
+const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.topRise + 0.1;
 
 
 
 // --- Tangga --------------------------------------------------------------------------
 // Pijakan tangga = bidang miring halus yang melewati TENGAH tiap anak tangga, setengah
 // undakan di bawah puncaknya. Galat kaki terhadap anak tangga visual paling besar ±0.1 m,
-// dan landai bertemu tanah (0) di tepi depan anak tangga pertama serta lantai serambi
-// (2.0) di tepi belakang anak tangga teratas. Anak tangga sendiri bukan collider.
+// dan landai bertemu tanah (0) di tepi depan anak tangga pertama serta puncak anak tangga
+// teratas (2.4, tepat di bawah serambi 2.435) di tepi belakang anak tangga teratas. Anak tangga sendiri bukan collider.
 const stairFootEdge = stepCenterZ(0) + STAIRS.depth / 2;
 const stairTopEdge = stepCenterZ(STAIRS.steps - 1) - STAIRS.depth / 2;
 
@@ -173,6 +177,18 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   // Pipi dan pegangan tangga: satu kotak tegak setinggi pegangan (pegangan aslinya miring).
   const cheekX: [number, number] = [STAIRS.cheek.x - STAIRS.cheek.width / 2, STAIRS.cheek.x + STAIRS.cheek.width / 2];
   addMirrored('pipi tangga', cheekX[0], cheekX[1], [-1, STAIR_RAIL_TOP], [stairTopEdge, stairFootEdge]);
+
+  // Ujung skirt ukir menggantung sampai SKIRT.tipY di depan tiap tiang fasad. Hanya jalur
+  // selebar lowHalfWidth di tiang itu yang lebih rendah dari kepala; di antara tiang bebas.
+  const skirtTop = lifted(FLOOR.centerY - FLOOR.thickness / 2);
+  for (const z of [-SKIRT.rowZ, SKIRT.rowZ]) {
+    const s = Math.sign(z);
+    const zs = [z + 0.12 * s, z + 0.26 * s].sort((p, q) => p - q);
+    const tips = new Set(skirtBays(z > 0).flat());
+    for (const x of tips) {
+      add(`ujung skirt ${x},${z}`, [x - SKIRT.lowHalfWidth, SKIRT.tipY - 0.03, zs[0]], [x + SKIRT.lowHalfWidth, skirtTop, zs[1]]);
+    }
+  }
 
   // --- Interior ----------------------------------------------------------------------
   for (const f of opts.furniture) collidables.push({ name: f.name, enabled: true, box: liftedBox(f.box) });

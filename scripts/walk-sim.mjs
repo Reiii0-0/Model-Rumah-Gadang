@@ -101,7 +101,7 @@ try {
         const doorFront = colliders.closed.box.max.z;
         return [
           near('z (berhenti di depan daun pintu)', player.z, doorFront + R),
-          near('kaki di atas lantai serambi', player.feet, L.PORCH_TOP),
+          near('kaki di atas lantai serambi', player.feet, L.PORCH_TOP + L.FLOOR_LIFT),
           near('x (tidak tergeser)', player.x, 0),
         ];
       },
@@ -113,7 +113,7 @@ try {
         const { maxFeet } = run(0, 1, 5);
         return [near('sampai aula tanpa berbelok', player.z, -1),
           near('x tetap di sumbu pintu', player.x, 0),
-          near('lantai tanpa lonjakan ambang', maxFeet, L.HALL_FLOOR_TOP),
+          near('lantai tanpa lonjakan ambang', maxFeet, L.HALL_FLOOR_TOP + L.FLOOR_LIFT),
           is('di dalam', world.isIndoors(player.x,player.z), world.isIndoors(player.x,player.z), 'true')];
       },
     },
@@ -161,7 +161,7 @@ try {
         run(1, 0, 2);
         return [
           near('x (tertahan pagar sisi)', player.x, L.PORCH.sideWall.innerX - R),
-          near('kaki tetap di serambi', player.feet, L.PORCH_TOP),
+          near('kaki tetap di serambi', player.feet, L.PORCH_TOP + L.FLOOR_LIFT),
         ];
       },
     },
@@ -181,8 +181,8 @@ try {
         const { maxFeet } = run(1, 0, 3);
         return [
           near('x (tertahan lapisan dinding ujung)', player.x, L.INNER_LINING.endX - 0.015 - R),
-          near('kaki di lantai anjuang', player.feet, L.ANJUANG_FLOOR_TOP),
-          is('melewati undakan tengah', maxFeet >= L.ANJUANG_STEP_TOP, maxFeet.toFixed(3), `>= ${L.ANJUANG_STEP_TOP}`),
+          near('kaki di lantai anjuang', player.feet, L.ANJUANG_FLOOR_TOP + L.FLOOR_LIFT),
+          is('melewati undakan tengah', maxFeet >= L.ANJUANG_STEP_TOP + L.FLOOR_LIFT, maxFeet.toFixed(3), `>= ${L.ANJUANG_STEP_TOP + L.FLOOR_LIFT}`),
         ];
       },
     },
@@ -192,7 +192,7 @@ try {
         const { player, run } = setup(6.8, 2.5);
         run(1, 0, 2);
         const riserMin = L.ANJUANG.riser.x - L.ANJUANG.riser.width / 2;
-        return [near('x (tertahan riser/pagar)', player.x, riserMin - R), near('kaki tetap di aula', player.feet, L.HALL_FLOOR_TOP)];
+        return [near('x (tertahan riser/pagar)', player.x, riserMin - R), near('kaki tetap di aula', player.feet, L.HALL_FLOOR_TOP + L.FLOOR_LIFT)];
       },
     },
     {
@@ -201,7 +201,7 @@ try {
         const { player, run } = setup(9.5, 2.5);
         run(-1, 0, 2);
         const riserMax = L.ANJUANG.riser.x + L.ANJUANG.riser.width / 2;
-        return [near('x (tertahan pagar)', player.x, riserMax + R), near('kaki tetap di anjuang', player.feet, L.ANJUANG_FLOOR_TOP)];
+        return [near('x (tertahan pagar)', player.x, riserMax + R), near('kaki tetap di anjuang', player.feet, L.ANJUANG_FLOOR_TOP + L.FLOOR_LIFT)];
       },
     },
     {

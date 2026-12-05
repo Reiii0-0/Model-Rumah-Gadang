@@ -194,7 +194,11 @@ try {
     assert.ok(distance(await snapshot()) < distance(before));
     await page.locator('#zoom-out').click();
     await page.locator('#reset-camera').click();
-    assert.deepEqual((await snapshot()).target, [0, 4.7, 0]);
+    const reset = await snapshot();
+    // The orbit target follows the raised house (main.ts: 4.7 + FLOOR_LIFT).
+    assert.equal(reset.target[0], 0);
+    assert.ok(Math.abs(reset.target[1] - (4.7 + reset.floorLift)) < 1e-6, `target y=${reset.target[1]}`);
+    assert.equal(reset.target[2], 0);
   });
 
   await check('Door opens and closes around its hinge, including keyboard D', async () => {
@@ -294,7 +298,8 @@ try {
     await page.keyboard.up('KeyW');
     w = await walkSnap();
     assert.ok(Math.abs(w.z - 5.64) < 0.01, `stopped at the closed door, z=${w.z}`);
-    assert.ok(Math.abs(w.feet - 2.045) < 0.01, 'standing on the porch floor');
+    // Porch floor 2.045 is floor-relative; the house is raised by floorLift.
+    assert.ok(Math.abs(w.feet - (2.045 + (await snapshot()).floorLift)) < 0.01, `standing on the porch floor, feet=${w.feet}`);
 
     await page.keyboard.press('Escape');
     await waitForCondition(() => !window.__app.snapshot().walking);

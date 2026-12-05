@@ -4,7 +4,7 @@ import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {hasColumn,skirtBays,BEAM_DEPTH,SKIRT,KOLONG_CLEAR,FRONT_OPENING,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -24,7 +24,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const detailed = phase !== 'blockout';
   const surfaces=detailed?createSurfaceMaterials():null;
   const mat = (color: string, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
-  const timber = surfaces?.wood||mat('#312821'), red = mat('#6e352b'), trim = mat('#c4bca5'), roofMat = surfaces?.roof||mat('#363c39', .88), stone = mat('#777b72'), wall = mat('#5b3229'), under = mat('#89977e');
+  const timber = surfaces?.wood||mat('#312821'), red = mat('#6e352b'), trim = mat('#c4bca5'), roofMat = surfaces?.roof||mat('#363c39', .88), stone = mat('#777b72'), wall = mat('#5b3229');
   const glass = mat('#1d2725', .3), silver = mat('#b5ad93', .45, .32);
   roofMat.side = THREE.DoubleSide;
   const cache = new Map<string, THREE.BoxGeometry>();
@@ -64,9 +64,16 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const ceilingGroup = interiorBuild.ceilingGroup;
   for (const x of COLUMN_X) for (const z of COLUMN_Z) {
     if (!hasColumn(x,z)) continue;
-    box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height,COLUMN.size],[x,COLUMN.centerY,z],timber);
+    // Ground-anchored, extended by the lift so the column still reaches the raised roof.
+    box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height+FLOOR_LIFT,COLUMN.size],[x,COLUMN.centerY+FLOOR_LIFT/2,z],timber);
     box(parts.pillars,`stone-foot-${x}-${z}`,[.52,.24,.52],[x,.12,z],stone);
   }
+  // Open kolong: girders along each column row and cross beams along each column line carry
+  // the slab. Ground-anchored; the girder underside is exactly KOLONG_CLEAR. Cross beams are
+  // slightly shallower so their undersides do not coincide with the girders'.
+  const crossDepth=BEAM_DEPTH-.03;
+  for(const z of COLUMN_Z)box(parts.pillars,`kolong-girder-${z}`,[FLOOR.length,BEAM_DEPTH,.2],[0,KOLONG_CLEAR+BEAM_DEPTH/2,z],timber);
+  for(const x of COLUMN_X)box(parts.pillars,`kolong-cross-beam-${x}`,[.16,crossDepth,FLOOR.depth],[x,KOLONG_CLEAR+BEAM_DEPTH-crossDepth/2,0],timber);
   for (const z of [-WALL.z,WALL.z]) {
     const isFront=z>0;
     if (isFront) {
@@ -164,7 +171,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     box(parts.doors,`porch-side-panel-${side}`,[...PORCH.sidePanel.size],[side*PORCH.sidePanel.x,PORCH.sidePanel.centerY,PORCH.sidePanel.z],red);
   }
   for(const side of [-1,1]) {
-    box(parts.pillars,`porch-support-${side}`,[.25,1.93,.3],[side*PORCH.pillar.x,.965,PORCH.pillar.z],timber);
+    box(parts.pillars,`porch-support-${side}`,[.25,1.93+FLOOR_LIFT,.3],[side*PORCH.pillar.x,(1.93+FLOOR_LIFT)/2,PORCH.pillar.z],timber);
     box(parts.pillars,`porch-support-foot-${side}`,[.45,.18,.48],[side*PORCH.pillar.x,.09,PORCH.pillar.z],stone);
     // Close the entrance passage sides; the front doorway remains unobstructed.
     box(parts.doors,`porch-side-wall-${side}`,[.14,2.98,1.65],[side*1.34,3.535,4.875],timber);
@@ -185,24 +192,34 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const [leafW,leafH]=DOOR.leaf;
   for(const [pivot,s] of [[doorLeft,1],[doorRight,-1]] as const){box(pivot,`door-leaf-${s}`,[...DOOR.leaf],[s*leafW/2,leafH/2,0],timber);for(const y of [.63,1.91]) box(pivot,`door-inset-${s}-${y}`,[.57,1.0,.04],[s*.405,y,.075],red);box(pivot,`door-handle-${s}`,[.035,.2,.08],[s*.69,1.23,.12],silver);}
   for(let i=0;i<STAIRS.steps;i++) {const h=stepTop(i);box(parts.stairs,`entry-step-${i}`,[STAIRS.width,h,STAIRS.depth],[0,h/2,stepCenterZ(i)],stone);}
-  box(parts.stairs,'stair-base-pad',[2.95,.14,.85],[0,.07,9.52],stone);
+  box(parts.stairs,'stair-base-pad',[2.95,.14,.85],[0,.07,STAIRS.firstZ+.42],stone);
+  const rail=STAIRS.rail,railFoot=new THREE.Vector2(stepTop(0)+rail.footRise,STAIRS.firstZ+rail.footZOffset),railTop=new THREE.Vector2(stepTop(STAIRS.steps-1)+rail.topRise,rail.topZ);
   for(const side of [-1,1]){
     for(let i=0;i<STAIRS.steps;i++){const h=stepTop(i)+STAIRS.cheek.extra;box(parts.stairs,`stair-cheek-${side}-${i}`,[STAIRS.cheek.width,h,.38],[side*STAIRS.cheek.x,h/2,stepCenterZ(i)],red);}
-    tube(parts.stairs,`stair-handrail-${side}`,[new THREE.Vector3(side*STAIRS.cheek.x,.95,9.2),new THREE.Vector3(side*STAIRS.cheek.x,2.85,5.7)],.045,timber);
-    for(const t of [0,.33,.66,1])box(parts.stairs,`rail-post-${side}-${t}`,[.065,.85,.065],[side*STAIRS.cheek.x,.5+t*1.9,9.2-t*3.5],timber);
+    tube(parts.stairs,`stair-handrail-${side}`,[new THREE.Vector3(side*STAIRS.cheek.x,railFoot.x,railFoot.y),new THREE.Vector3(side*STAIRS.cheek.x,railTop.x,railTop.y)],.045,timber);
+    for(const t of [0,.33,.66,1]){const p=railFoot.clone().lerp(railTop,t);box(parts.stairs,`rail-post-${side}-${t}`,[.065,rail.postHeight,.065],[side*STAIRS.cheek.x,p.x-rail.postDrop,p.y],timber);}
   }
   if(detailed) {
     const ornament=surfaces!.ornament;
+    // Skirt (see SKIRT in layout.ts). Heights are floor-relative because parts.ornaments is
+    // lifted. Profile: u runs from the bay centre (0) to a column (1), f from the tips (0) to
+    // the crown (1); the trim tube follows the same edge.
+    const trimR=.026,top=1.94,tip=SKIRT.tipY-FLOOR_LIFT,crown=FLOOR.centerY-FLOOR.thickness/2;
+    for(const z of [-SKIRT.rowZ,SKIRT.rowZ]) for(const [a,b] of skirtBays(z>0)) {
+      const cx=(a+b)/2,half=(b-a)/2,s=Math.sign(z),at=(u:number,f:number)=>[u*half,tip+f*(crown-tip)] as const;
+      const arch=new THREE.Shape();arch.moveTo(-half,top);arch.lineTo(half,top);arch.lineTo(...at(1,0));
+      arch.bezierCurveTo(...at(.828,.1125),...at(.929,.5875),...at(.606,.775));arch.quadraticCurveTo(...at(.303,1),...at(0,1));
+      arch.quadraticCurveTo(...at(-.303,1),...at(-.606,.775));arch.bezierCurveTo(...at(-.929,.5875),...at(-.828,.1125),...at(-1,0));arch.closePath();
+      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
+      const fascia=new THREE.Mesh(geo,[red,timber]);fascia.position.set(cx,0,z+.12*s);fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${cx}-${z}`;parts.ornaments.add(fascia);
+      box(parts.ornaments,`arcade-header-${cx}-${z}`,[2*half-.12,top-crown,.025],[cx,(top+crown)/2,z+.215*s],ornament);
+      const pts=([[-1,0],[-.91,.3375],[-.606,.775],[0,1],[.606,.775],[.91,.3375],[1,0]] as const).map(([u,f])=>{const [x,y]=at(u,f);return new THREE.Vector3(cx+x,y,z+.23*s);});
+      tube(parts.ornaments,`arcade-trim-${cx}-${z}`,pts,trimR,trim);
+    }
     for(const z of [-3.99,3.99]) for(const x of COLUMN_X) {
       if(z>0 && x===0)continue;
       const dy=Math.abs(x)===10?.26:0;
-      box(parts.pillars,`infill-${x}-${z}`,[1.55,.85+dy*.4,.08],[x,.7+dy*.2,z-.12*Math.sign(z)],under);
       for(const offset of [-.45,.45])box(parts.ornaments,`lower-panel-${x}-${z}-${offset}`,[.86,.37,.035],[x+offset,2.22+dy*.5,z+.15*Math.sign(z)],ornament);
-      const arch=new THREE.Shape();arch.moveTo(-.99,1.94+dy*.5);arch.lineTo(.99,1.94+dy*.5);arch.lineTo(.99,.68+dy*.35);arch.bezierCurveTo(.82,.77+dy*.35,.92,1.15+dy*.4,.60,1.30+dy*.45);arch.quadraticCurveTo(.3,1.48+dy*.45,0,1.48+dy*.45);arch.quadraticCurveTo(-.3,1.48+dy*.45,-.60,1.30+dy*.45);arch.bezierCurveTo(-.92,1.15+dy*.4,-.82,.77+dy*.35,-.99,.68+dy*.35);arch.closePath();
-      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
-      const fascia=new THREE.Mesh(geo,[red,timber]);fascia.position.set(x,0,z+.12*Math.sign(z));fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${x}-${z}`;parts.ornaments.add(fascia);
-      box(parts.ornaments,`arcade-header-${x}-${z}`,[1.88,.27,.025],[x,1.78+dy*.5,z+.215*Math.sign(z)],ornament);
-      const pts=[new THREE.Vector3(-.99,.68+dy*.35,0),new THREE.Vector3(-.9,.95+dy*.38,0),new THREE.Vector3(-.6,1.30+dy*.45,0),new THREE.Vector3(0,1.48+dy*.45,0),new THREE.Vector3(.6,1.30+dy*.45,0),new THREE.Vector3(.9,.95+dy*.38,0),new THREE.Vector3(.99,.68+dy*.35,0)].map(p=>p.add(new THREE.Vector3(x,0,z+.23*Math.sign(z))));tube(parts.ornaments,`arcade-trim-${x}-${z}`,pts,.026,trim);
       box(parts.ornaments,`vertical-carving-${x}-${z}`,[.51,2.42-dy*.4,.035],[x-.62,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
       for(let strip=-1;strip<=1;strip++)box(parts.ornaments,`top-carving-${x}-${z}-${strip}`,[.32,.91-dy*.35,.05],[x+.20+strip*.37,4.55+dy*.45,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
       box(parts.ornaments,`fine-carving-${x}-${z}`,[.13,2.42-dy*.4,.035],[x+.85,3.73+dy*.5,z+.15*Math.sign(z)],surfaces!.verticalOrnament);
