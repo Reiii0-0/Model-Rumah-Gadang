@@ -416,6 +416,34 @@ try {
     await waitForCondition(() => window.__app.snapshot().doorAngle < 0.01);
   });
 
+  await check('Kolong: preset view, walking under the raised floor, night-only kolong lamps', async () => {
+    await page.locator('[data-view="kolong"]').click();
+    let s = await snapshot();
+    assert.equal(s.view, 'kolong');
+    assert.ok(s.camera[1] < s.kolongClear, `kolong camera below the beams, y=${s.camera[1]}`);
+    assert.equal(s.kolongLampsOn, false, 'kolong lamps stay off by day');
+
+    await page.keyboard.press('KeyJ');
+    await waitForCondition(() => window.__app.snapshot().walking);
+    // Without a level hint a teleport lands on the floor; with feet = 0 it lands in the kolong.
+    await page.evaluate(() => window.__app.walk.teleport(5, 2, 0));
+    let w = await walkSnap();
+    assert.ok(w.indoors && w.feet > 2.4, `teleport without hint lands on the floor, feet=${w.feet}`);
+    await page.evaluate(() => window.__app.walk.teleport(5, 2, 0, 0));
+    await page.locator('canvas').hover();
+    await holdKey('KeyW', () => window.__app.walk.snapshot().z < 1.5);
+    w = await walkSnap();
+    assert.ok(w.feet < 0.1 && !w.indoors, `walking in the kolong, feet=${w.feet} indoors=${w.indoors}`);
+    await page.keyboard.press('Escape');
+    await waitForCondition(() => !window.__app.snapshot().walking);
+
+    await page.keyboard.press('KeyN');
+    await waitForCondition(() => window.__app.snapshot().kolongLampsOn, undefined, 60000);
+    await page.keyboard.press('KeyN');
+    await waitForCondition(() => !window.__app.snapshot().kolongLampsOn, undefined, 60000);
+    await page.locator('#reset-camera').click();
+  });
+
   await check('Help dialog and six licensed reference photos work in the production build', async () => {
     await page.locator('#help-button').click();
     assert.equal(await page.locator('#help-dialog').evaluate((e) => e.open), true);
