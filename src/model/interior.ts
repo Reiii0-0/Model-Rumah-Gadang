@@ -241,7 +241,10 @@ export function buildInterior(
     ch.add(rod);
     const hub = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass);
     ch.add(hub);
-    const light=new THREE.PointLight('#ffe0b1',18,7,2);
+    // Unshadowed point lights shine through the floor. The range (4.6 m) reaches the hall floor
+    // 2.6 m below but stops short of the kolong ground (4.65 m + FLOOR_LIFT below); the
+    // intensity is raised slightly for the shorter falloff window.
+    const light=new THREE.PointLight('#ffe0b1',21,4.6,2);
     light.position.set(cx,4.65,0); light.name=`chandelier-source-${cx}`;
     lampLights.push(light);group.add(light);
     for (let a = 0; a < 6; a++) {
@@ -259,14 +262,17 @@ export function buildInterior(
   }
 
   // Tube fixtures seen attached below the cross-beams in Inside_the_PDIKM.JPG.
-  // Four fixed downlights approximate their broad emission; only two cast shadows.
+  // Four fixed downlights approximate their broad emission. All four cast shadows so the floor
+  // blocks them from the open kolong below. The lamps and the floor never move, so each
+  // shadow map is rendered once (autoUpdate off) instead of every frame.
   for(const x of [-6,-2,2,6]) {
     box(group,`tube-housing-${x}`,[.16,.08,1.3],[x,4.96,-1.9],creamShelf);
     box(group,`tube-diffuser-${x}`,[.09,.035,1.18],[x,4.90,-1.9],lampGlass);
     const light=new THREE.SpotLight('#fff1d8',42,8,Math.PI*.44,.65,2);
     light.position.set(x,4.84,-1.9);light.target.position.set(x,2.05,-1.9);
-    light.name=`tube-source-${x}`;light.castShadow=Math.abs(x)===2;
+    light.name=`tube-source-${x}`;light.castShadow=true;
     light.shadow.mapSize.set(512,512);light.shadow.bias=-.0002;light.shadow.normalBias=.025;
+    light.shadow.autoUpdate=false;light.shadow.needsUpdate=true;
     lampLights.push(light);group.add(light,light.target);
   }
 
