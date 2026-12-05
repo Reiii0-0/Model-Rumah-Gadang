@@ -222,17 +222,12 @@ export function buildInterior(
 
   // The national emblem is omitted until a faithful, verified asset is available.
 
-  // Pillar-mounted archival frames & lantern sconces (seen on foreground pillars in pdikm-interior.jpg)
+  // Pillar-mounted archival frames (seen on foreground pillars in pdikm-interior.jpg). The photo
+  // also shows small lantern sconces on these pillars; they are left out because they would
+  // glow without lighting anything.
   for (const x of [-4, -2, 2, 4]) {
     box(group, `pillar-notice-frame-${x}`, [0.34, 0.44, 0.03], [x, 3.38, 0.16], timber);
     box(group, `pillar-notice-pic-${x}`, [0.28, 0.38, 0.035], [x, 3.38, 0.165], photoMat1);
-  }
-  for (const x of [-2, 2]) {
-    box(group, `pillar-sconce-bracket-${x}`, [0.06, 0.14, 0.18], [x, 3.58, 0.22], brass);
-    const sconceGlobe = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 6), lampGlass);
-    sconceGlobe.position.set(x, 3.72, 0.28);
-    sconceGlobe.name = `pillar-sconce-lamp-${x}`;
-    group.add(sconceGlobe);
   }
 
   // 5. Three antique multi-arm chandeliers along the central hall axis (seen in pdikm-interior.jpg)
