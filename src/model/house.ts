@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { createShutters, type WindowOpening } from './windows';
 import { panelCapUV } from './ornament';
 import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
 import {mergeStaticPart} from './merge-static';
-import {hasColumn,skirtBays,BEAM_DEPTH,SKIRT,KOLONG_CLEAR,frontBays,frontBoards,END_WINDOWS,endBoards,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_DOOR_BAY,PORCH,SILL,STAIRS,WALL,WALL_BAY,stepCenterZ,stepTop} from './layout';
+import {apronLift,ROOFS,roofY,PORCH_PEAK,ENTRY_SHIFT,supports,ANJUANG,WING_EDGE,WINDOW,skirtBays,BEAM_DEPTH,SKIRT,KOLONG_CLEAR,frontBays,frontBoards,END_WINDOWS,endBoards,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_OPENING,PORCH,STAIRS,WALL,MODEL_SCALE_XZ,MODEL_SCALE_Y,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
@@ -12,11 +13,13 @@ export interface House {
   root: THREE.Group; parts: Record<PartId, THREE.Group>; doorLeft: THREE.Group; doorRight: THREE.Group; ceilingGroup: THREE.Group;
   /** Floor-relative boxes of free-standing interior furniture, measured before static merging and before FLOOR_LIFT; walk mode lifts them. */
   furniture: FurnitureBounds[];
+  shutters: ReturnType<typeof createShutters>;
   lampLights: THREE.Light[]; lampMaterials: THREE.MeshStandardMaterial[];
 }
 
 export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const root = new THREE.Group(); root.name = 'pdikm-house';
+  root.scale.set(MODEL_SCALE_XZ,MODEL_SCALE_Y,MODEL_SCALE_XZ);
   const parts = {} as Record<PartId, THREE.Group>;
   for (const key of ['roof','body','pillars','stairs','doors','windows','ornaments','interior'] as PartId[]) {
     const group = new THREE.Group(); group.name = key; group.userData.partId = key; parts[key] = group; root.add(group);
@@ -34,7 +37,6 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const trim    = mat('#c4bca5');                         // Krem pucat: bingkai jendela, ambang serambi, dan lis lengkung
   const roofMat = surfaces?.roof || mat('#363c39', 0.88); // Sirap ijuk gelap ber-bumpMap: 3 lapis atap gonjong & atap serambi
   const stone   = mat('#777b72');                         // Abu batu: umpak penopang tiang & 10 anak tangga depan
-  const glass   = mat('#1d2725', 0.3);                    // Hijau tua semi-kilap: kaca jendela
   const silver  = mat('#b5ad93', 0.45, 0.32);             // Logam perak kusam: lis tepi atap (eave/verge), kemuncak (finial), & gagang pintu
   roofMat.side = THREE.DoubleSide;
   const boardFinishes = surfaces ? {
@@ -91,87 +93,112 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(12,points.length*2), radius, 5, false), material);
     mesh.name=name; mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
   }
-  // One unit is nominally one meter; dimensions are visual estimates, not a survey (see layout.ts).
-  box(parts.body,'raised-floor',[FLOOR.length,FLOOR.thickness,FLOOR.depth],[0,FLOOR.centerY,0],timber);
+  // Layout coordinates are blockout units; root maps the plan and photo-derived height to metres.
+  box(parts.body,'raised-floor',[2*WING_EDGE,FLOOR.thickness,FLOOR.depth],[0,FLOOR.centerY,0],timber);
   const interiorBuild = buildInterior(surfaces);
+  for(const light of interiorBuild.lampLights) {
+    light.intensity *= MODEL_SCALE_XZ * MODEL_SCALE_XZ;
+    if(light instanceof THREE.PointLight) light.distance *= MODEL_SCALE_XZ;
+  }
   while (interiorBuild.group.children.length > 0) {
     parts.interior.add(interiorBuild.group.children[0]);
   }
   const ceilingGroup = interiorBuild.ceilingGroup;
-  for (const x of COLUMN_X) for (const z of COLUMN_Z) {
-    if (!hasColumn(x,z)) continue;
+  for (const {x,z,rise} of supports) {
     // Ground-anchored, extended by the lift so the column still reaches the raised roof.
-    box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height+FLOOR_LIFT,COLUMN.size],[x,COLUMN.centerY+FLOOR_LIFT/2,z],timber);
+    box(parts.pillars,`column-${x}-${z}`,[COLUMN.size,COLUMN.height+FLOOR_LIFT+rise,COLUMN.size],[x,COLUMN.centerY+(FLOOR_LIFT+rise)/2,z],timber);
     box(parts.pillars,`stone-foot-${x}-${z}`,[.52,.24,.52],[x,.12,z],stone);
   }
   // Open kolong: girders along each column row and cross beams along each column line carry
   // the slab. Ground-anchored; the girder underside is exactly KOLONG_CLEAR. Cross beams are
   // slightly shallower so their undersides do not coincide with the girders'.
   const crossDepth=BEAM_DEPTH-.03;
-  for(const z of COLUMN_Z)box(parts.pillars,`kolong-girder-${z}`,[FLOOR.length,BEAM_DEPTH,.2],[0,KOLONG_CLEAR+BEAM_DEPTH/2,z],timber);
-  for(const x of COLUMN_X)box(parts.pillars,`kolong-cross-beam-${x}`,[.16,crossDepth,FLOOR.depth],[x,KOLONG_CLEAR+BEAM_DEPTH-crossDepth/2,0],timber);
-  for (const z of [-WALL.z,WALL.z]) {
-    const isFront=z>0;
-    if (isFront) {
-      for (const [i,bay] of frontBays.entries()) {
-        const {x, width, rise} = bay;
-        box(parts.body,`front-edge-beam-${i}`,[width,rise+.10,.17],[x,1.90+rise/2,z],timber);
-        for (const [j,board] of frontBoards(bay).entries()) {
-          const finish = boardFinishes?.[board.field];
-          box(parts.ornaments,`front-board-${i}-${j}`,[board.width,board.height,WALL.thickness],
-            [board.x,board.y,z],finish || timber,'z');
-        }
-        const opening = width*.53, mid = 3.22+rise;
-        box(parts.windows,`front-window-${i}`,[opening,1.48,.06],[x,mid,z-.065],glass);
-        for(const side of [-1,1]) {
-          box(parts.windows,`front-jamb-${i}-${side}`,[.065,1.56,.16],[x+side*(opening/2+.015),mid,z+.05],timber);
-          box(parts.windows,`front-rail-${i}-${side}`,[opening+.09,.065,.16],[x,mid+side*.74,z+.05],trim);
-        }
-        box(parts.windows,`front-mullion-${i}`,[.035,1.48,.07],[x,mid,z],timber);
-      }
-      continue;
+  for(const z of COLUMN_Z)box(parts.pillars,`kolong-girder-${z}`,[2*WING_EDGE,BEAM_DEPTH,.2],[0,KOLONG_CLEAR+BEAM_DEPTH/2,z],timber);
+  for(const x of COLUMN_X)box(parts.pillars,`kolong-cross-beam-${x}`,[.16,crossDepth,Math.abs(x)>WING_EDGE ? 2*ANJUANG.wallZ : FLOOR.depth],[x,KOLONG_CLEAR+BEAM_DEPTH-crossDepth/2,0],timber);
+  const openings: WindowOpening[]=[];
+  function windowAt(x:number,y:number,z:number,yaw:number) {
+    const frame=new THREE.Group();
+    frame.position.set(x,y,z); frame.rotation.y=yaw; parts.windows.add(frame);
+    const {width,height}=WINDOW;
+    for(const side of [-1,1]) {
+      box(frame,'window-jamb',[.055,height+.12,.25],[side*(width+.055)/2,0,0],timber);
+      box(frame,'window-rail',[width,.06,.25],[0,side*(height+.06)/2,0],timber);
     }
-    box(parts.body,`sill-band-${z}`,[FLOOR.length,SILL.height,WALL.thickness],[0,SILL.centerY,z],red);
-    box(parts.body,`upper-frieze-${z}`,[FLOOR.length,.4,WALL.thickness],[0,5.2,z],red);
-    for (let i=0;i<COLUMN_X.length;i++) {
-      const x=COLUMN_X[i];
-      if(isFront&&i===FRONT_DOOR_BAY) continue;
-      const dy=(i===0||i===10)?.26:0;
-      box(parts.body,`wall-pier-${z}-${i}`,[WALL_BAY.pier.width,2.65-dy*.4,WALL.thickness],[x+WALL_BAY.pier.offset,3.72+dy*.5,z],wall);
-      box(parts.body,`wall-return-${z}-${i}`,[WALL_BAY.ret.width,2.65-dy*.4,WALL.thickness],[x+WALL_BAY.ret.offset,3.72+dy*.5,z],wall);
-      box(parts.body,`wall-spandrel-${z}-${i}`,[1.45,1.0-dy*.35,WALL.thickness],[x+.25,4.55+dy*.45,z],red);
-      const w=box(parts.windows,`window-recess-${z}-${i}`,[.94,1.42,.07],[x+.23,3.2+dy,z+(isFront?-.07:.07)],glass);
-      w.userData.observed=isFront;
-      for(const dx of [-.51,.51]) box(parts.windows,`window-jamb-${z}-${i}-${dx}`,[.1,1.58,.16],[x+.23+dx,3.2+dy,z+(isFront?.07:-.07)],trim);
-      for(const y of [2.43+dy,3.97+dy]) box(parts.windows,`window-lintel-${z}-${i}-${y}`,[1.12,.09,.16],[x+.23,y,z+(isFront?.07:-.07)],trim);
-      box(parts.windows,`window-mullion-${z}-${i}`,[.045,1.42,.08],[x+.23,3.2+dy,z+(isFront?.02:-.02)],timber);
-    }
-    for(const x of [-WALL.endX,WALL.endX]) box(parts.body,`facade-corner-${z}-${x}`,[.3,3.55,.3],[x,3.7,z],timber);
+    openings.push({x:x-.14*Math.sin(yaw),y,z:z-.14*Math.cos(yaw),yaw});
   }
-  for(const x of [-WALL.endX,WALL.endX]) {
-    for (const [i,b] of endBoards().entries()) {
-      const finish = boardFinishes?.[b.field];
-      box(parts.ornaments,`end-timber-${x}-${i}`,[WALL.thickness,b.height,b.width],[x,b.y,b.x],finish || timber,'x');
+  // Vertical infill meets the curved outer roof at the wall, including across the inset returns.
+  function roofHeight(x:number,z:number) {
+    return Math.max(...ROOFS.filter(r=>Math.abs(x)<=r.half && Math.abs(z)<=r.depth).map(r=>roofY(r,x,z)));
+
+  }
+  function attic(name:string,x0:number,z0:number,x1:number,z1:number,base:number) {
+    const span=Math.hypot(x1-x0,z1-z0), profile=new THREE.Shape();
+    profile.moveTo(0,base);
+    for(let j=0;j<=24;j++){
+      const t=j/24;
+      profile.lineTo(t*span,roofHeight(x0+(x1-x0)*t,z0+(z1-z0)*t));
     }
-    const {width,sill,head} = END_WINDOWS;
-    for (const z of END_WINDOWS.centers) {
-      const mid = (sill+head)/2;
-      for (const side of [-1,1]) {
-        box(parts.windows,`end-jamb-${x}-${z}-${side}`,[.26,head-sill+.1,.088],[x,mid,z+side*width/2],timber);
-        box(parts.windows,`end-rail-${x}-${z}-${side}`,[.28,.095,width+.1],[x,mid+side*(head-sill)/2,z],timber);
+    profile.lineTo(span,base);profile.closePath();
+    const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:.085,bevelEnabled:false}),timber);
+    mesh.name=name; mesh.position.set(x0,0,z0);
+    mesh.rotation.y=-Math.atan2(z1-z0,x1-x0);
+    mesh.castShadow=mesh.receiveShadow=true; parts.body.add(mesh);
+  }
+  for (const side of [-1,1]) {
+    for (const [i,bay] of frontBays.entries()) {
+      const {x,width,rise}=bay, z=side*bay.wallZ;
+      const base=1.95+rise, top=5.31+rise, slabBottom=FLOOR.centerY-FLOOR.thickness/2+apronLift(x);
+      box(parts.body,`edge-beam-${i}-${side}`,[width,base-slabBottom,WALL.thickness],[x,(slabBottom+base)/2,z],timber);
+      for(const [j,board] of frontBoards(bay).entries()) {
+        const finish=boardFinishes ? boardFinishes[board.field] : timber;
+        box(boardFinishes ? parts.ornaments : parts.body,`wall-board-${side}-${i}-${j}`,
+          [board.width,board.height,WALL.thickness],[board.x,board.y,z],finish,'z');
       }
-      box(parts.windows,`end-mullion-${x}-${z}`,[.075,head-sill,.045],[x,mid,z],timber);
+      windowAt(x,WINDOW.sill+rise+WINDOW.height/2,z,side>0?0:Math.PI);
+      attic(`wall-head-${side}-${i}`,x-width/2,z-.045,x+width/2,z-.045,top-.03);
     }
-    box(parts.body,`raised-end-floor-${x}`,[2.8,.3,8],[x>0?9.8:-9.8,2.4,0],timber);
+    const centerWidth=FRONT_OPENING.xMax-FRONT_OPENING.xMin;
+    if(side<0) {
+      const bay={x:0,width:centerWidth,rise:.08,wallZ:WALL.z};
+      for(const b of frontBoards(bay))
+        box(parts.body,'rear-center-board',[b.width,b.height,WALL.thickness],[b.x,b.y,-WALL.z],timber);
+      box(parts.body,'rear-center-foot',[centerWidth,.30,WALL.thickness],[0,1.885,-WALL.z],timber);
+      windowAt(0,WINDOW.sill+.08+WINDOW.height/2,-WALL.z,Math.PI);
+    } else {
+      box(parts.body,'entrance-head',[centerWidth,.51,WALL.thickness],[0,5.16,WALL.z],timber);
+    }
+    attic('central-head-'+side,-centerWidth/2,side*WALL.z-.045,centerWidth/2,side*WALL.z-.045,5.38);
+    for(const sign of [-1,1]) {
+      const depth=WALL.z-ANJUANG.wallZ;
+      const x=sign*WING_EDGE, z=side*(WALL.z+ANJUANG.wallZ)/2;
+      const bay={x:z,width:depth,rise:.08,wallZ:0};
+      for(const b of frontBoards(bay))
+        box(boardFinishes ? parts.ornaments : parts.body,'shoulder-wall',[WALL.thickness,b.height,b.width],[x,b.y,b.x],boardFinishes ? boardFinishes[b.field] : wall,'x');
+      box(parts.body,'shoulder-foot',[WALL.thickness,.3,depth],[x,1.88,z],timber);
+      windowAt(x,WINDOW.sill+.08+WINDOW.height/2,z,sign*Math.PI/2);
+      attic('shoulder-head',x+.04,side*ANJUANG.wallZ,x+.04,side*WALL.z,5.37);
+    }
+  }
+  for (const sign of [-1,1]) {
+    const x=sign*WALL.endX;
+    for (const [i,b] of endBoards().entries())
+      box(parts.ornaments,`end-timber-${x}-${i}`,[WALL.thickness,b.height,b.width],
+        [x,b.y,b.x],boardFinishes?.[b.field] || timber,'x');
+    for(const z of END_WINDOWS.centers)
+      windowAt(x,(END_WINDOWS.sill+END_WINDOWS.head)/2,z,sign*Math.PI/2);
+    for(const bay of frontBays.filter(b=>Math.sign(b.x)===sign && b.wallZ===ANJUANG.wallZ)) {
+      const lift=apronLift(bay.x), bottom=FLOOR.centerY-FLOOR.thickness/2+lift;
+      const top=ANJUANG.floor.centerY-ANJUANG.floor.thickness/2;
+      box(parts.body,'raised-end-floor',[bay.width,top-bottom,2*ANJUANG.wallZ],
+        [bay.x,(top+bottom)/2,0],timber);
+      for(const side of [-1,1])
+        box(parts.pillars,'wing-girder',[bay.width,BEAM_DEPTH,.16],
+          [bay.x,KOLONG_CLEAR+BEAM_DEPTH/2+lift,side*ANJUANG.wallZ],timber);
+    }
 
   }
   // Three overlapping saddle roofs: six main gonjong tips, continuously curved surfaces.
-  const roofSpecs = [
-    { id:'outer',half:12.15,depth:4.85,ridge:7.6,eave:5.9,tip:12.05,start:0 },
-    { id:'middle',half:8.7,depth:5.0,ridge:7.75,eave:5.1,tip:11.35,start:0 },
-    { id:'inner',half:5.0,depth:5.12,ridge:8.0,eave:5.7,tip:10.55,start:0 },
-  ];
-  for(const spec of roofSpecs) {
+  for(const spec of ROOFS) {
     const nx=96,nz=24; const positions:number[]=[],uvs:number[]=[],indices:number[]=[];
     function point(u:number,v:number,side:number) {
       const a=Math.abs(u);
@@ -191,38 +218,66 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
       }
       const ranges=spec.start===0?[[-1,1]]:[[-1,-spec.start/spec.half],[spec.start/spec.half,1]];
       ranges.forEach(([lo,hi],k)=>tube(parts.roof,`${spec.id}-eave-${side}-${k}`,Array.from({length:33},(_,i)=>point(lo+(hi-lo)*i/32,1,side)),.045,silver));
-      for(const end of [-1,1]) tube(parts.roof,`${spec.id}-verge-${side}-${end}`,Array.from({length:33},(_,i)=>point(end,i/32,side)),.052,silver);
+      for(const end of [-1,1]) tube(parts.roof,`${spec.id}-verge-${side}-${end}`,Array.from({length:33},(_,i)=>point(end,i/32,side)),spec.id==='outer'?.075:.052,spec.id==='outer'?red:silver);
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
     const mesh=new THREE.Mesh(geometry,roofMat);mesh.name=`gonjong-${spec.id}-shell`;mesh.castShadow=true;mesh.receiveShadow=true;parts.roof.add(mesh);
     for(const sign of [-1,1]) {
+      if(spec.id!=='outer') {
+        const profile=new THREE.Shape(), lower:number[]=[];
+        const x=sign*(spec.half-.025);
+        for(let j=0;j<=48;j++) {
+          const z=spec.depth*(2*j/48-1), high=roofY(spec,x,z);
+          if(j===0) profile.moveTo(z,high); else profile.lineTo(z,high);
+          const below=ROOFS.filter(r=>r.half>spec.half && Math.abs(z)<=r.depth)
+            .map(r=>roofY(r,x,z));
+          lower.push(Math.min(high-.025, Math.max(spec.eave, ...below)-.035));
+        }
+        for(let j=48;j>=0;j--) profile.lineTo(spec.depth*(2*j/48-1),lower[j]);
+        profile.closePath();
+        const fascia=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:.045,bevelEnabled:false}),timber);
+        fascia.rotation.y=Math.PI/2; fascia.position.x=x-.0225; fascia.castShadow=fascia.receiveShadow=true;
+        parts.roof.add(fascia);
+      }
       tube(parts.roof,`${spec.id}-finial-${sign}`,[new THREE.Vector3(sign*spec.half,spec.tip,0),new THREE.Vector3(sign*spec.half,spec.tip+.8,0)],.022,silver);
       for(let b=0;b<3;b++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.07-b*.012,8,6),silver);bead.position.set(sign*spec.half,spec.tip+.15+b*.18,0);parts.roof.add(bead);}
     }
   }
   // Close the outer gables against the underside of the roof with symmetric clearance so no seam bleeds through.
   for(const sign of [-1,1]) {
-    const x=sign*11.12,a=Math.abs(x)/12.15;
-    const ridge=7.6+(12.05-7.6)*Math.pow(a,3.4),eave=5.9+.42*Math.pow(a,3);
-    const end=new THREE.Shape();end.moveTo(-4,5.35);
-    for(let i=0;i<=48;i++){const z=-4+8*i/48;end.lineTo(z,ridge-(ridge-eave)*Math.pow(Math.abs(z)/4.85,.56)-.18);}
-    end.lineTo(4,5.35);end.closePath();
+    const x=sign*WALL.endX;
+    const end=new THREE.Shape();end.moveTo(-ANJUANG.wallZ-.1,6.19);
+    for(let i=0;i<=48;i++){const z=(2*i/48-1)*(ANJUANG.wallZ+.1);end.lineTo(z,roofY(ROOFS[0],x,z));}
+    end.lineTo(ANJUANG.wallZ+.1,6.19);end.closePath();
     const cap = new THREE.ExtrudeGeometry(end,{depth:.12,bevelEnabled:false});
     panelCapUV(cap);
     const mesh=new THREE.Mesh(cap,[surfaces?.endGable || timber,timber]);mesh.rotation.y=Math.PI/2;mesh.position.x=x-.06;mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=`end-gable-${sign}`;parts.body.add(mesh);
   }
   // Central porch gable, whose two concave verges meet at a seventh peak with finial.
-  const gable = new THREE.Shape();gable.moveTo(-1.65,5.05);gable.bezierCurveTo(-.65,5.7,-.28,6.75,0,9.1);gable.bezierCurveTo(.28,6.75,.65,5.7,1.65,5.05);gable.closePath();
+  const gable = new THREE.Shape();gable.moveTo(-1.65,5.05);gable.bezierCurveTo(-.65,5.7,-.28,6.75,0,PORCH_PEAK-.75);gable.bezierCurveTo(.28,6.75,.65,5.7,1.65,5.05);gable.closePath();
   const gableGeo=new THREE.ExtrudeGeometry(gable,{depth:.13,bevelEnabled:false,curveSegments:30});
   panelCapUV(gableGeo);
-  const gableMesh=new THREE.Mesh(gableGeo,[surfaces?.carvedGable||timber,timber]);gableMesh.position.z=5.6;gableMesh.name='porch-gable';gableMesh.castShadow=true;gableMesh.receiveShadow=true;parts.doors.add(gableMesh);
-  tube(parts.roof,'porch-finial',[new THREE.Vector3(0,9.1,5.7),new THREE.Vector3(0,9.85,5.7)],.024,silver);
-  for(let b=0;b<3;b++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.068-b*.012,8,6),silver);bead.position.set(0,9.24+b*.17,5.7);parts.roof.add(bead);}
+  const gableMesh=new THREE.Mesh(gableGeo,[surfaces?.carvedGable||timber,timber]);gableMesh.position.z=5.6+ENTRY_SHIFT;gableMesh.name='porch-gable';gableMesh.castShadow=true;gableMesh.receiveShadow=true;parts.doors.add(gableMesh);
+  tube(parts.roof,'porch-finial',[new THREE.Vector3(0,PORCH_PEAK-.75,5.7+ENTRY_SHIFT),new THREE.Vector3(0,PORCH_PEAK,5.7+ENTRY_SHIFT)],.024,silver);
+  for(let b=0;b<3;b++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.068-b*.012,8,6),silver);bead.position.set(0,PORCH_PEAK-.61+b*.17,5.7+ENTRY_SHIFT);parts.roof.add(bead);}
   for(const side of [-1,1]) {
-    const curve=new THREE.CubicBezierCurve3(new THREE.Vector3(side*1.65,5.05,5.7),new THREE.Vector3(side*.65,5.7,5.7),new THREE.Vector3(side*.28,6.75,5.7),new THREE.Vector3(0,9.1,5.7));
+    const curve=new THREE.CubicBezierCurve3(new THREE.Vector3(side*1.65,5.05,5.7+ENTRY_SHIFT),new THREE.Vector3(side*.65,5.7,5.7+ENTRY_SHIFT),new THREE.Vector3(side*.28,6.75,5.7+ENTRY_SHIFT),new THREE.Vector3(0,PORCH_PEAK-.75,5.7+ENTRY_SHIFT));
     const pts=curve.getPoints(40);tube(parts.roof,`porch-verge-${side}`,pts,.077,red);
+    // Close the porch cheek from the top plate to the sloping roof at the same X.
+    const wallX=1.34, rearZ=2.8+ENTRY_SHIFT, faceZ=5.7+ENTRY_SHIFT;
+    const k=pts.findIndex(v=>Math.abs(v.x)<wallX), a=pts[k-1], b=pts[k];
+    const t=(wallX-Math.abs(a.x))/(Math.abs(b.x)-Math.abs(a.x));
+    const atFront=a.y+t*(b.y-a.y), atRear=roofY(ROOFS[2],wallX,rearZ)+.025;
+    const z0=PORCH.sideWall.zMin, atJoin=atRear+(atFront-atRear)*(z0-rearZ)/(faceZ-rearZ);
+    const cheek=new THREE.Shape();
+    cheek.moveTo(0,5.01);cheek.lineTo(0,atJoin);cheek.lineTo(faceZ-z0,atFront);
+    cheek.lineTo(faceZ-z0,5.01);cheek.closePath();
+    const cap=new THREE.Mesh(new THREE.ExtrudeGeometry(cheek,{depth:.09,bevelEnabled:false}),timber);
+    cap.rotation.y=-Math.PI/2;cap.position.set(side*wallX+.045,0,z0);
+    cap.castShadow=cap.receiveShadow=true;parts.doors.add(cap);
     const p:number[]=[],idx:number[]=[];
-    pts.forEach(v=>{const a=Math.abs(v.x)/5;const ridge=8+(10.55-8)*Math.pow(a,3.4),eave=5.7+.42*Math.pow(a,3);const rear=ridge-(ridge-eave)*Math.pow(2.8/5.12,.56)+.025;p.push(v.x,v.y,v.z,v.x,rear,2.8);});
+    pts.forEach(v=>{const rearZ=2.8+ENTRY_SHIFT;
+      p.push(v.x,v.y,v.z,v.x,roofY(ROOFS[2],v.x,rearZ)+.025,rearZ);});
     for(let i=0;i<40;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(pts.flatMap((_,i)=>[i/40,0,i/40,1]),2));geo.setIndex(idx);geo.computeVertexNormals();
     const mesh=new THREE.Mesh(geo,roofMat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=`porch-roof-${side}`;parts.roof.add(mesh);
@@ -245,12 +300,12 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     }
   }
   box(parts.doors,'porch-landing',[...PORCH.landing.size],[...PORCH.landing.center],timber);
-  box(parts.doors,'porch-lintel',[2.6,.19,.3],[0,5.02,5.58],timber);
+  box(parts.doors,'porch-lintel',[2.6,.19,.3],[0,5.02,5.58+ENTRY_SHIFT],timber);
   const porchArch=new THREE.Shape();porchArch.moveTo(-.9,4.92);porchArch.lineTo(.9,4.92);porchArch.lineTo(.9,3.88);porchArch.bezierCurveTo(.75,4.02,.76,4.42,.48,4.58);porchArch.quadraticCurveTo(.22,4.74,0,4.74);porchArch.quadraticCurveTo(-.22,4.74,-.48,4.58);porchArch.bezierCurveTo(-.76,4.42,-.75,4.02,-.9,3.88);porchArch.closePath();
   const porchArchGeo=new THREE.ExtrudeGeometry(porchArch,{depth:.08,bevelEnabled:false,curveSegments:14});
   panelCapUV(porchArchGeo);
-  const porchArchMesh=new THREE.Mesh(porchArchGeo,[surfaces?.arcade || red,timber]);porchArchMesh.position.z=5.59;porchArchMesh.castShadow=true;porchArchMesh.name='porch-arch';parts.doors.add(porchArchMesh);
-  tube(parts.doors,'porch-arch-trim',[new THREE.Vector3(-.9,3.88,5.68),new THREE.Vector3(-.75,4.28,5.68),new THREE.Vector3(-.48,4.58,5.68),new THREE.Vector3(0,4.74,5.68),new THREE.Vector3(.48,4.58,5.68),new THREE.Vector3(.75,4.28,5.68),new THREE.Vector3(.9,3.88,5.68)],.025,trim);
+  const porchArchMesh=new THREE.Mesh(porchArchGeo,[surfaces?.arcade || red,timber]);porchArchMesh.position.z=5.59+ENTRY_SHIFT;porchArchMesh.castShadow=true;porchArchMesh.name='porch-arch';parts.doors.add(porchArchMesh);
+  tube(parts.doors,'porch-arch-trim',[new THREE.Vector3(-.9,3.88,5.68+ENTRY_SHIFT),new THREE.Vector3(-.75,4.28,5.68+ENTRY_SHIFT),new THREE.Vector3(-.48,4.58,5.68+ENTRY_SHIFT),new THREE.Vector3(0,4.74,5.68+ENTRY_SHIFT),new THREE.Vector3(.48,4.58,5.68+ENTRY_SHIFT),new THREE.Vector3(.75,4.28,5.68+ENTRY_SHIFT),new THREE.Vector3(.9,3.88,5.68+ENTRY_SHIFT)],.025,trim);
   const doorLeft=new THREE.Group();doorLeft.name='door-left-hinge';doorLeft.position.set(-DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ);parts.doors.add(doorLeft);
   const doorRight=new THREE.Group();doorRight.name='door-right-hinge';doorRight.position.set(DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ);parts.doors.add(doorRight);
   const [leafW,leafH]=DOOR.leaf;
@@ -268,25 +323,43 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     // Skirt (see SKIRT in layout.ts). Heights are floor-relative because parts.ornaments is
     // lifted. Profile: u runs from the bay centre (0) to a column (1), f from the tips (0) to
     // the crown (1); the trim tube follows the same edge.
-    const trimR=.026,top=1.94,tip=SKIRT.tipY-FLOOR_LIFT,crown=FLOOR.centerY-FLOOR.thickness/2;
-    for(const z of [-SKIRT.rowZ,SKIRT.rowZ]) for(const [a,b] of skirtBays(z>0)) {
-      const cx=(a+b)/2,half=(b-a)/2,s=Math.sign(z),at=(u:number,f:number)=>[u*half,tip+f*(crown-tip)] as const;
-      const arch=new THREE.Shape();arch.moveTo(-half,top);arch.lineTo(half,top);arch.lineTo(...at(1,0));
+    // Author the scallop once in its own plane; wrap it around the stepped wall perimeter.
+    function apron(x:number,z:number,yaw:number,width:number,lift:number,carved:boolean) {
+      const half=width/2,tip=SKIRT.tipY-FLOOR_LIFT, crown=FLOOR.centerY-FLOOR.thickness/2;
+      const at=(u:number,f:number)=>[u*half,tip+f*(crown-tip)] as const;
+      const arch=new THREE.Shape();arch.moveTo(-half,1.94);arch.lineTo(half,1.94);arch.lineTo(...at(1,0));
       arch.bezierCurveTo(...at(.828,.1125),...at(.929,.5875),...at(.606,.775));arch.quadraticCurveTo(...at(.303,1),...at(0,1));
       arch.quadraticCurveTo(...at(-.303,1),...at(-.606,.775));arch.bezierCurveTo(...at(-.929,.5875),...at(-.828,.1125),...at(-1,0));arch.closePath();
-      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12});panelCapUV(geo);
-      const fascia=new THREE.Mesh(geo,[z>0?surfaces!.arcade:timber,timber]);fascia.position.set(cx,0,z+.12*s);fascia.castShadow=true;fascia.receiveShadow=true;fascia.name=`arcade-fascia-${cx}-${z}`;parts.ornaments.add(fascia);
-      const pts=([[-1,0],[-.91,.3375],[-.606,.775],[0,1],[.606,.775],[.91,.3375],[1,0]] as const).map(([u,f])=>{const [x,y]=at(u,f);return new THREE.Vector3(cx+x,y,z+.23*s);});
-      tube(parts.ornaments,`arcade-trim-${cx}-${z}`,pts,trimR,trim);
+      const section=new THREE.Group(); section.position.set(x,lift,z);section.rotation.y=yaw;parts.ornaments.add(section);
+      const geo=new THREE.ExtrudeGeometry(arch,{depth:.08,bevelEnabled:false,curveSegments:12}); panelCapUV(geo);
+      const fascia=new THREE.Mesh(geo,[carved?surfaces!.arcade:timber,timber]);
+      fascia.castShadow=fascia.receiveShadow=true;section.add(fascia);
+      const pts=([[-1,0],[-.91,.3375],[-.606,.775],[0,1],[.606,.775],[.91,.3375],[1,0]] as const)
+        .map(([u,f])=>{const [x,y]=at(u,f);return new THREE.Vector3(x,y,.09);});
+      tube(section,'arcade-trim',pts,.026,trim);
+    }
+    for(const side of [-1,1]) {
+      for(const [a,b] of skirtBays(side>0)) {
+        const cx=(a+b)/2;
+        const depth=Math.abs(cx)>WING_EDGE ? ANJUANG.wallZ : WALL.z;
+        apron(cx,side*(depth+.105),side>0?0:Math.PI,b-a,apronLift(cx),side>0);
+      }
+      for(const half of [-1,1]) {
+        apron(side*(WALL.endX+.1),half*ANJUANG.wallZ/2,side*Math.PI/2,ANJUANG.wallZ,apronLift(WALL.endX),true);
+        const width=WALL.z-ANJUANG.wallZ;
+        apron(side*(WING_EDGE+.1),half*(ANJUANG.wallZ+width/2),side*Math.PI/2,width,0,half>0);
+      }
     }
     // Panel ukiran sisi kiri-kanan bangunan, kiri-kanan serambi, dan papan nama hijau PDIKM
 
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.32),createSignMaterial());sign.position.set(0,5.23,5.76);sign.name='pdikm-sign';parts.ornaments.add(sign);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.32),createSignMaterial());sign.position.set(0,5.23,5.76+ENTRY_SHIFT);sign.name='pdikm-sign';parts.ornaments.add(sign);
   }
   for(const [id,group] of Object.entries(parts))if(id!=='doors')mergeStaticPart(group);
   mergeStaticPart(ceilingGroup);
   // Everything above the floor is modelled floor-relative and lifted here. The ceiling vault
   // is a child of parts.interior, so it is lifted with it.
   for(const id of ['roof','body','windows','ornaments','doors','interior'] as PartId[])parts[id].position.y=FLOOR_LIFT;
-  return {root,parts,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture,lampLights:interiorBuild.lampLights,lampMaterials:interiorBuild.lampMaterials};
+  const shutters=createShutters(openings);
+  parts.windows.add(shutters.mesh);
+  return {root,parts,shutters,doorLeft,doorRight,ceilingGroup,furniture:interiorBuild.furniture,lampLights:interiorBuild.lampLights,lampMaterials:interiorBuild.lampMaterials};
 }

@@ -64,7 +64,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Kolong',
       category: 'FONDASI PANGGUNG · UMPAK BATU SANDI',
       description:
-        'Model memakai 31 tiang kayu pada batu sandi; dua posisi grid di jalur masuk dikosongkan untuk navigasi. Susunan ini belum diverifikasi sebagai denah struktur asli. Kolong dibiarkan terbuka: lantai bertumpu pada balok induk dan balok silang dengan dasar 2,0 m dari tanah, sehingga pengunjung bisa berjalan di bawahnya. Papan lengkung antartiang memakai ukiran pada sisi depan dan kayu polos pada sisi belakang. Tinggi kolong 2,0 m dan balok 0,15 m adalah asumsi desain, bukan hasil survei.',
+        'Model memakai 48 tiang badan pada batu sandi. Empat baris menopang aula dan dua baris menerus ke setiap sayap. Susunan ini belum diverifikasi sebagai denah struktur asli. Kolong dibiarkan terbuka: lantai bertumpu pada balok induk dan balok silang dengan dasar 2,0 m dari tanah, sehingga pengunjung bisa berjalan di bawahnya. Papan lengkung antartiang memakai ukiran pada sisi depan dan kayu polos pada sisi belakang. Tinggi kolong 2,0 m dan balok 0,15 m adalah asumsi desain, bukan hasil survei.',
       evidence:
         'Barisan tiang luar dan tonggak ruang dalam merujuk foto eksterior serta ruang pamer PDIKM.',
     },
@@ -73,7 +73,7 @@ export const partInfo = {
       subtitle: 'Tonggak Tuo & Sandi Batu',
       category: 'TONGGAK PANGGUANG · BATU SANDI',
       description:
-        'Model mamakai 31 tonggak; duo posisi di jalan masuak dikosongkan untuak bajalan. Susunan iko alun diverifikasi sebagai denah asli. Kolong dibiaan tabukak: lantai batumpu ka balok induak jo balok silang nan dasarnyo 2,0 m dari tanah, jadi pangunjuang bisa bajalan di bawahnyo. Papan langkuang antartonggak baukia di muko, jo kayu polos di balakang. Tinggi kolong 2,0 m jo balok 0,15 m adolah asumsi rancangan, alun hasil ukua.',
+        'Model mamakai 48 tonggak badan. Ampek baris di aula jo duo baris di tiap anjuang. Susunan iko alun diverifikasi sebagai denah asli. Kolong dibiaan tabukak: lantai batumpu ka balok induak jo balok silang nan dasarnyo 2,0 m dari tanah, jadi pangunjuang bisa bajalan di bawahnyo. Papan langkuang antartonggak baukia di muko, jo kayu polos di balakang. Tinggi kolong 2,0 m jo balok 0,15 m adolah asumsi rancangan, alun hasil ukua.',
       evidence:
         'Barisan tonggak lua jo tonggak ruang dalam marujuak foto lua sarato ruang pamer PDIKM.',
     },
@@ -127,16 +127,16 @@ export const partInfo = {
       subtitle: 'Jandela Angin & Anjuang',
       category: 'BUKAAN DEPAN DAN UJUNG ANJUANG',
       description:
-        'Di tiap sisi serambi, empat jendela memiliki ambang yang sejajar. Tiga jendela berikutnya naik bertahap ke ujung anjuang. Dua bukaan pada dinding ujung menghadap ke samping.',
+        'Di tiap sisi serambi, empat jendela memiliki ambang yang sejajar. Tiga jendela berikutnya naik bertahap ke ujung anjuang. Bukaan sama besar di depan, belakang, dan kedua ujung. Klik daun atau kusen untuk mengayun satu jendela ke dalam. Tombol jendela menggerakkan semuanya.',
       evidence:
-        'Empat bukaan tengah dan dua bukaan luar terlihat pada foto depan. Bukaan luar ketiga dan pencerminan jendela ujung merupakan interpretasi model.',
+        'Empat bukaan tengah dan dua bukaan luar terlihat pada foto depan. Bukaan luar ketiga, simetri belakang dan ukuran daun merupakan perkiraan. Ayunan ke dalam mengikuti dokumentasi kunjungan PDIKM.',
     },
     min: {
       title: 'Jandela Rumah',
       subtitle: 'Jandela Angin & Anjuang',
       category: 'JANDELA MUKO JO UJUANG ANJUANG',
       description:
-        'Di satiok sisi surambi ado ampek jandela sajaja. Tigo jandela barikuiknyo makin tinggi ka ujuang anjuang. Duo jandela di dindiang ujuang manghadap ka sampiang.',
+        'Di satiok sisi surambi ado ampek jandela sajaja. Tigo jandela barikuiknyo makin tinggi ka ujuang anjuang. Jandela samo gadang di muko, balakang, jo ujuang. Klik daun atau kusen untuak mambukak satu jandela ka dalam. Tombol jandela untuak kasadonyo.',
       evidence:
         'Ampek bukaan tangah jo duo bukaan lua tampak di foto muko. Bukaan lua katigo jo jandela ujuang sabalah lai masih pakiroan.',
     },

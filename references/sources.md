@@ -120,3 +120,10 @@ Mode HD memakai atlas digital 1254 × 1254, dibuat 1 Desember 2026 dengan imageg
 ## pdikm-rhmtdns-depan.jpg
 
 Rhmtdns memotret gedung utama PDIKM dari depan pada 26 Juni 2018. Berkas asli 3955 × 2966 piksel disimpan pada 5 Desember 2026. Foto ini memperlihatkan hubungan antara serambi, singkok, dan deret jendela. Untuk material singkok serambi, bidang kayu dicuplik, diluruskan per baris, dan bayangannya dicerahkan. Mode HD memadukan cuplikan ini dengan sulur dari atlas pilihan kelompok. Tangkapan pembanding menyertakan potongan foto dengan kredit. [Halaman foto dan berkas asli](https://commons.wikimedia.org/wiki/File:PDIKM_saat_dipotret_digitalisasi.jpg), [lisensi CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+
+## Revisi anjuang, jendela dan gonjong, 6 Desember 2026
+
+Amelia Yuli Astuti mendokumentasikan kunjungan ke PDIKM pada 3 Desember 2022. Bab 2 menyertakan foto bangunan dan anjuang, serta menyebut daun jendela membuka ke dalam. Arah buka pada model mengikuti keterangan ini. [Astuti, 2023, *Culture and History in West Sumatera*, hlm. 52–56](https://repo.unespadang.ac.id/id/eprint/162/3/contents.pdf#page=59).
+
+Foto serong dan foto udara yang diberikan kelompok dipakai untuk membaca sayap yang menyempit, sudut bangunan, serta tepian kolong. Sketsa kelompok menjadi dasar simulasi 48 tiang badan dan 37 jendela seragam. Distribusinya 8 di muka aula, 9 di belakang aula, 12 di sisi kedua sayap, dan 8 di kedua ujung serta bahu. Foto belum memberi ukuran terukur untuk semua bukaan atau tinggi puncak. [Denah rekonstruksi](denah-model.svg).

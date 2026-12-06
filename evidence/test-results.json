@@ -1,5 +1,5 @@
 {
-  "testedAt": "2026-11-30T20:18:11.681Z",
+  "testedAt": "2026-12-06T09:22:13.028Z",
   "browser": "159.0.8154.6",
   "renderer": "Chromium headless / SwiftShader; touch emulated through CDP",
   "results": [
@@ -64,11 +64,15 @@
       "status": "pass"
     },
     {
-      "name": "Help dialog and six licensed reference photos work in the production build",
+      "name": "Kolong: preset view and walking under the raised floor",
       "status": "pass"
     },
     {
-      "name": "Five camera presets, cutaway view, and full model screenshots",
+      "name": "Help dialog and seven licensed reference photos work in the production build",
+      "status": "pass"
+    },
+    {
+      "name": "Seven camera presets, cutaway view, and full model screenshots",
       "status": "pass"
     },
     {
@@ -104,6 +108,15 @@
   "warnings": [],
   "stats": {
     "ready": true,
+    "modelScaleXZ": 2.5,
+    "modelScaleY": 2.293671922998157,
+    "floorLift": 0.8945320499692815,
+    "wallZ": 6.35,
+    "doorZ": 9.5,
+    "entryShift": -3.65,
+    "ornamentHDLoaded": true,
+    "ornamentHDEnabled": true,
+    "ornamentHDError": "",
     "ornamentPhotoLoaded": true,
     "ornamentPhotoError": "",
     "phase": "interaction",
@@ -114,55 +127,228 @@
     "solar": {
       "hour": 10,
       "running": false,
+      "sunDiscPosition": [
+        -68.75773329907685,
+        57.164105993890324,
+        -220.02474655704594
+      ],
+      "moonDiscPosition": [
+        68.75773329907685,
+        -57.164105993890324,
+        220.02474655704594
+      ],
       "sunPosition": [
-        -21.87567169789029,
-        22.197485914090862,
-        -46.66809962216594
+        -39.80710875209712,
+        40.59500873330492,
+        -127.38274800671081
       ],
       "moonVisible": false,
       "sunVisible": true
     },
+    "solarScreen": {
+      "sun": [
+        -1.2143527570089034,
+        0.9436508980724684,
+        0.9997410907084573
+      ],
+      "moon": [
+        14.1165442127832,
+        -15.646351154311315,
+        0.9884870455487537
+      ]
+    },
     "lampsEnabled": true,
+    "kolongClear": 4.587343845996314,
     "lampPositions": [
       [
-        -5.2,
-        4.65,
+        -13,
+        11.560106491910712,
         0
       ],
       [
         0,
-        4.65,
+        11.560106491910712,
         0
       ],
       [
-        5.2,
-        4.65,
+        13,
+        11.560106491910712,
         0
       ],
       [
-        -6,
-        4.84,
-        -1.9
+        -15,
+        11.99590415728036,
+        -4.75
       ],
       [
-        -2,
-        4.84,
-        -1.9
+        -5,
+        11.99590415728036,
+        -4.75
       ],
       [
-        2,
-        4.84,
-        -1.9
+        5,
+        11.99590415728036,
+        -4.75
       ],
       [
-        6,
-        4.84,
-        -1.9
+        15,
+        11.99590415728036,
+        -4.75
       ]
     ],
     "playerHeight": 1.75,
     "eyeHeight": 1.64,
     "scaleVisible": false,
+    "windows": [
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      },
+      {
+        "open": true,
+        "angle": 1.361356816555577
+      }
+    ],
     "doorOpen": false,
     "doorAngle": 0,
     "cutaway": false,
@@ -172,13 +358,13 @@
     "view": "perspective",
     "walking": false,
     "camera": [
-      18.998323676700757,
-      11.919362997146292,
-      35.146898801896405
+      -76.13849454910589,
+      21.79865833192337,
+      66.20738656443991
     ],
     "target": [
       0,
-      4.7,
+      11.674790088060618,
       0
     ],
     "fov": 34,
@@ -191,9 +377,9 @@
       2048,
       2048
     ],
-    "drawCalls": 368,
-    "triangles": 269738,
-    "frameCount": 117,
+    "drawCalls": 283,
+    "triangles": 195916,
+    "frameCount": 120,
     "canvas": [
       554,
       184

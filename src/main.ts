@@ -7,7 +7,7 @@ import type { ModelPhase } from './model/house';
 import { createDaylight } from './scene/daylight';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { FLOOR, FLOOR_LIFT, KOLONG_CLEAR, SITE, topOf } from './model/layout';
+import { ANJUANG,WING_EDGE,DOOR,ENTRY_SHIFT,WALL,FLOOR,FLOOR_LIFT,HALL_FLOOR_TOP,KOLONG_CLEAR,MODEL_SCALE_XZ,MODEL_SCALE_Y,scaleToWorldInPlace,SITE,topOf } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -46,7 +46,7 @@ viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e8e2d5');
-scene.fog = new THREE.Fog('#e8e2d5', 65, 160);
+scene.fog = new THREE.Fog('#e8e2d5', 65*MODEL_SCALE_XZ, 160*MODEL_SCALE_XZ);
 
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 250);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -70,12 +70,16 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const phase = (params.get('phase') || 'interaction') as ModelPhase;
 const house = buildHouse(phase);
 scene.add(house.root);
+const siteRoot = new THREE.Group();
+siteRoot.name = 'scaled-site';
+siteRoot.scale.set(MODEL_SCALE_XZ,MODEL_SCALE_Y,MODEL_SCALE_XZ);
+scene.add(siteRoot);
 
 const groundMaterial = new THREE.MeshStandardMaterial({ color: '#b4b8a0', roughness: 1 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(350, 350), groundMaterial);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
-ground.position.y = SITE.groundY;
+ground.position.y = SITE.groundY*MODEL_SCALE_Y;
 scene.add(ground);
 
 const platform = new THREE.Mesh(
@@ -84,7 +88,7 @@ const platform = new THREE.Mesh(
 );
 platform.position.set(...SITE.platform.center);
 platform.receiveShadow = true;
-scene.add(platform);
+siteRoot.add(platform);
 
 const path = new THREE.Mesh(
   new THREE.BoxGeometry(...SITE.path.size),
@@ -92,7 +96,7 @@ const path = new THREE.Mesh(
 );
 path.position.set(...SITE.path.center);
 path.receiveShadow = true;
-scene.add(path);
+siteRoot.add(path);
 
 // Fake ambient occlusion under the raised floor: a soft dark patch on the platform. The sky
 // fill (hemisphere) otherwise lights the kolong ground as brightly as the open yard.
@@ -105,7 +109,10 @@ const kolongShade = (() => {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.filter = 'blur(10px)';
   ctx.fillStyle = '#fff';
-  ctx.fillRect(26, 22, canvas.width - 52, canvas.height - 44);
+  const sx=canvas.width/(FLOOR.length+2.4), sz=canvas.height/(FLOOR.depth+2.4);
+  for(const [width,depth] of [[2*WING_EDGE,FLOOR.depth],[FLOOR.length,2*ANJUANG.wallZ]]) {
+    ctx.fillRect((canvas.width-width*sx)/2,(canvas.height-depth*sz)/2,width*sx,depth*sz);
+  }
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(FLOOR.length + 2.4, FLOOR.depth + 2.4),
     new THREE.MeshBasicMaterial({
@@ -124,7 +131,7 @@ const kolongShade = (() => {
   mesh.raycast = () => {}; // decoration only: never blocks clicks or selection
   return mesh;
 })();
-scene.add(kolongShade);
+siteRoot.add(kolongShade);
 
 const bushMat = new THREE.MeshStandardMaterial({ color: '#5c7148', roughness: 0.96 });
 const hedge = SITE.shrubs;
@@ -142,7 +149,7 @@ for (let i = 0; i < shrubCount; i++) {
 }
 shrubs.castShadow = true;
 shrubs.receiveShadow = true;
-scene.add(shrubs);
+siteRoot.add(shrubs);
 
 type View = 'perspective' | 'front' | 'side' | 'back' | 'interior' | 'kolong' | 'ukiran';
 /** Close-up presets: their own framing, not the whole-house orbit distance. */
@@ -176,7 +183,7 @@ const walk = new WalkMode({
   hud: el('walk-hud'),
   text: () => ({ doorBlocked: uiText[lang].walkDoorBlocked, doorOpen: uiText[lang].walkDoorOpen, doorClose: uiText[lang].walkDoorClose, doorApproach: uiText[lang].walkDoorApproach }),
   toggleDoor: () => toggleDoor(),
-  selectFromObject: (obj) => selectFromObject(obj),
+  selectFromObject,
   acceptKey: isAppShortcut,
 });
 
@@ -301,7 +308,16 @@ function updateViewLabels() {
   });
 }
 
+function updateWindowLabel() {
+  const count=house.shutters.states.filter(s=>s.open).length;
+  const all=count===house.shutters.states.length;
+  const button=el('window-button');
+  button.setAttribute('aria-pressed',count===0?'false':all?'true':'mixed');
+  el('window-label').textContent=lang==='min' ? (all?'Tutuik jandela':'Bukak jandela') : (all?'Tutup jendela':'Buka jendela');
+}
+
 function updateToolbarLabels() {
+  updateWindowLabel();
   const t = uiText[lang];
   el('light-label').textContent = night ? t.nightLabel : t.dayLabel;
   el('door-label').textContent = door.open ? t.doorCloseLabel : t.doorOpenLabel;
@@ -398,6 +414,8 @@ function setCutaway(open: boolean) {
     controls.enableDamping = false;
     controls.target.set(0, 3.1 + FLOOR_LIFT, 0);
     camera.position.set(12.5, 27.5 + FLOOR_LIFT, 21.5);
+    scaleToWorldInPlace(controls.target);
+    scaleToWorldInPlace(camera.position);
     controls.update();
     controls.enableDamping = prevDamping;
     camera.updateMatrixWorld();
@@ -425,8 +443,8 @@ function setView(view: View) {
     camera.updateProjectionMatrix();
     controls.minDistance = 1;
     controls.maxDistance = 36;
-    controls.target.set(0, 6.68 + FLOOR_LIFT, 5.7);
-    camera.position.set(.75, 7.02 + FLOOR_LIFT, 13.9);
+    controls.target.set(0, 6.68 + FLOOR_LIFT, 5.7+ENTRY_SHIFT);
+    camera.position.set(.75, 7.02 + FLOOR_LIFT, 13.9+ENTRY_SHIFT);
     controls.update();
   } else if (view === 'interior') {
     if (cutaway) setCutaway(false);
@@ -434,8 +452,13 @@ function setView(view: View) {
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
     controls.maxDistance = 16;
-    controls.target.set(1.55, 3.22 + FLOOR_LIFT, -0.45);
-    camera.position.set(-2.25, 3.36 + FLOOR_LIFT, 2.62);
+    const eyeY=HALL_FLOOR_TOP+FLOOR_LIFT+1.64/MODEL_SCALE_Y;
+    // Start in the central aisle, between the inner support rows, and look down
+    // the long axis. The previous pose was only 1.3 m behind the front pillars,
+    // so the columns filled most of the visitor's view and made the scaled hall
+    // read as a narrow corridor.
+    controls.target.set(8,eyeY-.25/MODEL_SCALE_Y,0);
+    camera.position.set(0,eyeY,0);
     controls.update();
   } else if (view === 'kolong') {
     // Low view from the front-right yard, under the skirt and along the column rows.
@@ -443,8 +466,8 @@ function setView(view: View) {
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
     controls.maxDistance = 20;
-    controls.target.set(3.2, 1.05, -0.5);
-    camera.position.set(10.8, 1.3, 8.6);
+    controls.target.set(3.2, 0.45, -0.5);
+    camera.position.set(10.8, 0.75, 8.6);
     controls.update();
   } else {
     camera.fov = 34;
@@ -463,13 +486,18 @@ function setView(view: View) {
           ? new THREE.Vector3(0.0001, 0.16, -1)
           : view === 'side'
             ? new THREE.Vector3(1, 0.2, 0.0001)
-            : new THREE.Vector3(1, 0.38, 1.85);
+            : new THREE.Vector3(-1.38, .20, 1.2);
     const d =
       view === 'side' ? Math.max(32, distance * 0.8) : view === 'perspective' ? distance * 1.16 : distance;
     controls.target.set(0, 4.7 + FLOOR_LIFT, 0);
     camera.position.copy(direction.normalize().multiplyScalar(d).add(controls.target));
     controls.update();
   }
+  scaleToWorldInPlace(controls.target);
+  scaleToWorldInPlace(camera.position);
+  controls.minDistance *= MODEL_SCALE_XZ;
+  controls.maxDistance *= MODEL_SCALE_XZ;
+  controls.update();
   controls.enableDamping = prevDamping;
   camera.updateMatrixWorld();
   updateViewLabels();
@@ -489,7 +517,7 @@ function resize() {
   if(!walk.active && !isCloseView(activeView)) {
     const offset=camera.position.clone().sub(controls.target);
     const length=offset.length();
-    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35,95)/length));
+    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35*MODEL_SCALE_XZ,95*MODEL_SCALE_XZ)/length));
   }
   camera.aspect = nextAspect;
   camera.updateProjectionMatrix();
@@ -581,13 +609,25 @@ renderer.domElement.addEventListener('pointerup', (event) => {
   );
   raycaster.setFromCamera(pointer, camera);
   const hit = raycaster.intersectObject(house.root, true)[0];
-  selectFromObject(hit?.object || null);
+  selectFromObject(hit?.object || null,hit?.instanceId,hit?.point);
 });
 
 /** Select the semantic part that owns a clicked mesh, or clear the selection. */
-function selectFromObject(hitObject: THREE.Object3D | null) {
+function selectFromObject(hitObject: THREE.Object3D | null, instance?:number, point?:THREE.Vector3) {
   let obj = hitObject;
   while (obj && !obj.userData.partId) obj = obj.parent;
+  if (obj===house.parts.windows && point) {
+    const local=house.parts.windows.worldToLocal(point.clone());
+    let index=instance===undefined ? -1 : Math.floor(instance/2);
+    if(index<0) {
+      let nearest=Infinity;
+      house.shutters.openings.forEach((_,i)=>{
+        const distance=house.shutters.center(i).distanceToSquared(local);
+        if(distance<nearest) {nearest=distance;index=i;}
+      });
+    }
+    if(index>=0) { house.shutters.toggle(index); updateWindowLabel(); }
+  }
   selectPart(obj ? (obj.userData.partId as PartId) : null);
 }
 
@@ -704,6 +744,10 @@ el('texture-hd').addEventListener('click',()=>{
 });
 el('interior-lamps').addEventListener('click',()=>{lampsEnabled=!lampsEnabled;el('interior-lamps').setAttribute('aria-pressed',String(lampsEnabled));});
 el('human-scale').addEventListener('click',()=>{humanScale.visible=!humanScale.visible;el('human-scale').setAttribute('aria-pressed',String(humanScale.visible));});
+el('window-button').addEventListener('click',()=>{
+  house.shutters.toggle();
+  updateWindowLabel();
+});
 el('door-button').addEventListener('click', () => {
   const refused = toggleDoor();
   if (refused) walk.showMessage(refused);
@@ -790,6 +834,7 @@ function frame(time: number) {
   frameCount++;
 
   door.update(dt);
+  house.shutters.update(dt,reducedMotion.matches);
   house.doorLeft.rotation.y = -door.angle;
   house.doorRight.rotation.y = door.angle;
 
@@ -826,7 +871,10 @@ requestAnimationFrame(frame);
 const diagnostics = {
   snapshot: () => ({
     ready: true,
-    floorLift: FLOOR_LIFT,
+    modelScaleXZ: MODEL_SCALE_XZ,
+    modelScaleY: MODEL_SCALE_Y,
+    floorLift: FLOOR_LIFT*MODEL_SCALE_Y,
+    wallZ: WALL.z*MODEL_SCALE_XZ, doorZ: DOOR.hingeZ*MODEL_SCALE_XZ, entryShift: ENTRY_SHIFT*MODEL_SCALE_XZ,
     ornamentHDLoaded:ornamentSourceStatus.hdLoaded,
     ornamentHDEnabled:ornamentSourceStatus.hdEnabled,
     ornamentHDError:ornamentSourceStatus.hdError,
@@ -843,11 +891,12 @@ const diagnostics = {
       moon: new THREE.Vector3().fromArray(daylight.snapshot().moonDiscPosition).project(camera).toArray(),
     },
     lampsEnabled,
-    kolongClear: KOLONG_CLEAR,
-    lampPositions: house.lampLights.map(l=>l.position.toArray()),
+    kolongClear: KOLONG_CLEAR*MODEL_SCALE_Y,
+    lampPositions: house.lampLights.map(l=>new THREE.Vector3().setFromMatrixPosition(l.matrixWorld).toArray()),
     playerHeight: PLAYER_HEIGHT,
     eyeHeight: EYE_HEIGHT,
     scaleVisible:humanScale.visible,
+    windows: house.shutters.states.map(s=>({open:s.open, angle:s.angle})),
     doorOpen: door.open,
     doorAngle: door.angle,
     cutaway,

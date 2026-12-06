@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PLAYER_HEIGHT } from '../walk/collision';
 /** Neutral measuring mannequin, not an inferred museum exhibit or traditional outfit. */
 export function createHumanScale() {
-  const root=new THREE.Group();root.name='human-height-reference';root.position.set(3,.07,9);
+  const root=new THREE.Group();root.name='human-height-reference';root.position.set(4.2,.07,9);
   const material=new THREE.MeshStandardMaterial({color:'#375e69',roughness:.9});
   const add=(g:THREE.BufferGeometry,x:number,y:number,z=0)=>{const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;};
   add(new THREE.SphereGeometry(.11,16,12),0,PLAYER_HEIGHT-.11);

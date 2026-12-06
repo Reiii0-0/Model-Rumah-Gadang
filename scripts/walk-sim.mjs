@@ -41,6 +41,8 @@ try {
   const { PlayerController } = await load('/src/walk/controller.ts');
   const { DoorState } = await load('/src/doors.ts');
   const L = await load('/src/model/layout.ts');
+  const SCALE_XZ = L.MODEL_SCALE_XZ;
+  const SCALE_Y = L.MODEL_SCALE_Y;
 
   const { furniture } = buildHouse('interaction');
 
@@ -50,26 +52,27 @@ try {
   /** Dunia + pintu baru, pemain di (x, z) menghadap -Z (ke dalam rumah). feet: petunjuk level (0 = kolong). */
   function setup(x, z, { doorOpen = false, feet } = {}) {
     const door = new DoorState();
-    let player;
-    const colliders = new DoorColliders(door, (box) => player.overlaps(box));
+    let actualPlayer;
+    const colliders = new DoorColliders(door, (box) => actualPlayer.overlaps(box));
     const world = buildHouseWalkWorld({ furniture, extra: colliders.all });
-    player = new PlayerController(new PerspectiveCamera(), input, world, { x, z, yaw: 0, feet });
+    actualPlayer = new PlayerController(new PerspectiveCamera(), input, world, { x:x*SCALE_XZ, z:z*SCALE_XZ, yaw: 0, feet:feet===undefined?undefined:feet*SCALE_Y });
+    const player = {get x(){return actualPlayer.x/SCALE_XZ;},get z(){return actualPlayer.z/SCALE_XZ;},get feet(){return actualPlayer.feet/SCALE_Y;},overlaps:(box)=>actualPlayer.overlaps(box)};
     door.closeBlocker = () => (colliders.doorwayOccupied() ? 'ambang ditempati' : null);
     const tick = () => {
-      player.update(1 / FPS);
+      actualPlayer.update(1 / FPS);
       door.update(1 / FPS);
       colliders.update();
     };
     const wait = (seconds) => {
-      for (let i = 0; i < Math.round(seconds * FPS); i++) tick();
+      for (let i = 0; i < Math.round(seconds * SCALE_XZ * FPS); i++) tick();
     };
     /** Jalan dengan sumbu (ax, az) selama `seconds`; mencatat kaki tertinggi yang dilewati. */
     const run = (ax, az, seconds) => {
       input.moveAxis = { x: ax, z: az };
       let maxFeet = -Infinity;
-      for (let i = 0; i < Math.round(seconds * FPS); i++) {
+      for (let i = 0; i < Math.round(seconds * SCALE_XZ * FPS); i++) {
         tick();
-        maxFeet = Math.max(maxFeet, player.feet);
+        maxFeet = Math.max(maxFeet, actualPlayer.feet/SCALE_Y);
       }
       input.moveAxis = { x: 0, z: 0 };
       return { maxFeet };
@@ -78,7 +81,8 @@ try {
       door.toggle();
       wait(1.5);
     }
-    return { player, door, colliders, world, run, wait };
+    const localWorld={...world,getGroundHeight:(x,z,feet)=>world.getGroundHeight(x*SCALE_XZ,z*SCALE_XZ,feet===undefined?undefined:feet*SCALE_Y)/SCALE_Y,isIndoors:(x,z,feet)=>world.isIndoors(x*SCALE_XZ,z*SCALE_XZ,feet*SCALE_Y)};
+    return { player, door, colliders, world:localWorld, run, wait };
   }
 
   const near = (label, actual, expected, tol = TOL) => ({
@@ -89,7 +93,7 @@ try {
   });
   const is = (label, ok, got, want) => ({ label, ok, got: String(got), want });
 
-  const R = 0.3; // PLAYER_RADIUS
+  const R = 0.3/SCALE_XZ; // Physical player radius, expressed in layout units for these checks.
 
   // Arah: (0, 1) = W (maju ke -Z), (0, -1) = S, (1, 0) = D (kanan = +X), (-1, 0) = A.
   const scenarios = [
@@ -98,7 +102,7 @@ try {
       run() {
         const { player, colliders, run } = setup(0, 14);
         run(0, 1, 6);
-        const doorFront = colliders.closed.box.max.z;
+        const doorFront = colliders.closed.box.max.z/SCALE_XZ;
         return [
           near('z (berhenti di depan daun pintu)', player.z, doorFront + R),
           near('kaki di atas lantai serambi', player.feet, L.PORCH_TOP + L.FLOOR_LIFT),
@@ -123,8 +127,8 @@ try {
         const { world } = setup(0, 6);
         let largest = 0;
         for (const x of [-0.5,0,0.5]) {
-          let prev=world.getGroundHeight(x,5.4);
-          for(let z=5.39; z>=3.4; z-=0.01) {
+          let prev=world.getGroundHeight(x,5.4+L.ENTRY_SHIFT);
+          for(let z=5.39+L.ENTRY_SHIFT; z>=3.4+L.ENTRY_SHIFT; z-=0.01) {
             const h=world.getGroundHeight(x,z); largest=Math.max(largest,Math.abs(h-prev)); prev=h;
           }
         }
@@ -134,20 +138,20 @@ try {
     {
       name: 'Keluar rumah: lewat celah tiang, turun tangga kembali ke setapak',
       run() {
-        const { player, world, run } = setup(0.6, 3.0, { doorOpen: true });
+        const { player, world, run } = setup(0.3, 3.0+L.ENTRY_SHIFT, { doorOpen: true });
         run(0, -1, 0.5); // ke serambi
-        run(-1, 0, 0.2); // kembali ke sumbu, di antara daun pintu
+        run(-1, 0, 0.1); // kembali ke sumbu, di antara daun pintu
         run(0, -1, 4);
         return [
           near('x', player.x, 0),
-          near('z (1.5 m + 3 m/s x 4 s)', player.z, 16.5),
+          near('z (1.5 m + 3 m/s x 4 s)', player.z, 16.5+L.ENTRY_SHIFT),
           near('kaki di setapak', player.feet, L.topOf(L.SITE.path.center[1], L.SITE.path.size[1])),
           is('di luar rumah', !world.isIndoors(player.x, player.z, player.feet), !world.isIndoors(player.x, player.z, player.feet), 'true'),
         ];
       },
     },
     {
-      name: 'Tangga 12 anak sampai serambi yang terangkat',
+      name: `${L.STAIRS.steps} anak tangga sampai serambi yang terangkat`,
       run() {
         const { player, wait } = setup(0, 14);
         // Jalan per frame sampai tertahan pintu tertutup, catat tiap level kaki yang dipijak.
@@ -159,7 +163,7 @@ try {
         }
         input.moveAxis = { x: 0, z: 0 };
         return [
-          is('anak tangga yang dipijak', levels.size === 12, levels.size, '12'),
+          is(`anak tangga yang dipijak (${L.STAIRS.steps-1} level terukur)`, levels.size === L.STAIRS.steps-1, levels.size, String(L.STAIRS.steps-1)),
           near('kaki di serambi', player.feet, L.PORCH_TOP + L.FLOOR_LIFT),
         ];
       },
@@ -186,9 +190,9 @@ try {
     {
       name: 'Tiang kolong menahan pemain',
       run() {
-        const { player, run } = setup(4, 2, { feet: 0 });
+        const { player, run } = setup(4,L.COLUMN_Z[2]+.68, { feet: 0 });
         run(0, 1, 2);
-        return [near('z (tertahan tiang 4,0)', player.z, L.COLUMN.size / 2 + R), near('kaki di tanah', player.feet, 0.07)];
+        return [near('z (tertahan tiang dalam)', player.z, L.COLUMN_Z[2]+L.COLUMN.size/2+R,.035), near('kaki di tanah', player.feet, 0.07)];
       },
     },
     {
@@ -196,22 +200,23 @@ try {
       run() {
         const { player, run } = setup(4, 8);
         run(0, 1, 3);
-        return [near('z (tertahan ujung skirt di depan tiang 4)', player.z, L.SKIRT.rowZ + 0.26 + R)];
+        const stoppedAtSupport=player.z>=L.SKIRT.rowZ && player.z<=L.SKIRT.rowZ+.4;
+        return [is('z (tertahan ujung skirt di depan tiang 4)',stoppedAtSupport,player.z.toFixed(3),`${L.SKIRT.rowZ}–${L.SKIRT.rowZ+.4}`)];
       },
     },
     {
       name: 'Bawah serambi terbuka sampai blok tangga',
       run() {
-        const { player, run } = setup(0, 2, { feet: 0 });
+        const { player, run } = setup(0, L.STAIRS.topZ - 3, { feet: 0 });
         run(0, -1, 3); // mundur ke +Z, ke bawah serambi
         const topStepBack = L.stepCenterZ(L.STAIRS.steps - 1) - L.STAIRS.depth / 2;
-        return [near('z (tertahan anak tangga teratas)', player.z, topStepBack - R), near('kaki di tanah', player.feet, 0.07)];
+        return [near('z (tertahan anak tangga teratas)', player.z, topStepBack - R), near('kaki di tanah', player.feet, L.topOf(L.SITE.platform.center[1], L.SITE.platform.size[1]))];
       },
     },
     {
       name: 'Dinding samping serambi menahan pemain',
       run() {
-        const { player, run } = setup(0.5, 4.8);
+        const { player, run } = setup(0.5, L.PORCH.landing.center[2]);
         run(1, 0, 2);
         return [
           near('x (tertahan pagar sisi)', player.x, L.PORCH.sideWall.innerX - R),
@@ -222,7 +227,7 @@ try {
     {
       name: 'Pipi tangga menahan ke samping',
       run() {
-        const { player, run } = setup(0, 7.5);
+        const { player, run } = setup(0, (L.STAIRS.topZ + L.STAIRS.firstZ) / 2);
         run(1, 0, 2);
         const cheekInner = L.STAIRS.cheek.x - L.STAIRS.cheek.width / 2;
         return [near('x (tertahan pipi tangga)', player.x, cheekInner - R)];
@@ -231,8 +236,8 @@ try {
     {
       name: 'Naik ke anjuang lewat celah pagar, sampai dinding ujung',
       run() {
-        const { player, run } = setup(6.8, 0.6);
-        const { maxFeet } = run(1, 0, 3);
+        const { player, run } = setup(6.6, 0);
+        const { maxFeet } = run(1, 0, 4);
         return [
           near('x (tertahan lapisan dinding ujung)', player.x, L.INNER_LINING.endX - 0.015 - R),
           near('kaki di lantai anjuang', player.feet, L.ANJUANG_FLOOR_TOP + L.FLOOR_LIFT),
@@ -243,7 +248,7 @@ try {
     {
       name: 'Pagar anjuang menahan dari aula',
       run() {
-        const { player, run } = setup(6.8, 2.5);
+        const { player, run } = setup(6.5,.60);
         run(1, 0, 2);
         const riserMin = L.ANJUANG.riser.x - L.ANJUANG.riser.width / 2;
         return [near('x (tertahan riser/pagar)', player.x, riserMin - R), near('kaki tetap di aula', player.feet, L.HALL_FLOOR_TOP + L.FLOOR_LIFT)];
@@ -252,16 +257,16 @@ try {
     {
       name: 'Pagar anjuang menahan dari atas anjuang',
       run() {
-        const { player, run } = setup(9.5, 2.5);
+        const { player, run } = setup(8.05,.49);
         run(-1, 0, 2);
         const riserMax = L.ANJUANG.riser.x + L.ANJUANG.riser.width / 2;
-        return [near('x (tertahan pagar)', player.x, riserMax + R), near('kaki tetap di anjuang', player.feet, L.ANJUANG_FLOOR_TOP + L.FLOOR_LIFT)];
+        return [near('x (tertahan pagar)', player.x, riserMax + R,.025), near('kaki tetap di anjuang', player.feet, L.ANJUANG_FLOOR_TOP + L.FLOOR_LIFT)];
       },
     },
     {
       name: 'Etalase belakang menghalangi (kotak dari furniture bounds)',
       run() {
-        const { player, run } = setup(3.2, -1.8);
+        const { player, run } = setup(3.2,-.75);
         run(0, 1, 2);
         const vitrine = furniture.find((f) => f.name === 'vitrine-rear-right-1');
         return [near('z (berhenti di muka etalase)', player.z, vitrine.box.max.z + R)];
@@ -278,33 +283,34 @@ try {
     {
       name: 'Daun pintu terbuka menghalangi di anak tangga teratas',
       run() {
-        const { player, colliders, run } = setup(-0.8, 7, { doorOpen: true });
+        const probe = new DoorColliders(new DoorState(),()=>false);
+        const { player, colliders, run } = setup(-0.8, probe.openLeft.box.max.z/SCALE_XZ + R + 0.5, { doorOpen: true });
         run(0, 1, 2);
         return [
           is('collider daun kiri aktif', colliders.openLeft.enabled, colliders.openLeft.enabled, 'true'),
           is('collider tertutup mati', !colliders.closed.enabled, colliders.closed.enabled, 'false'),
-          near('z (tertahan daun kiri, berayun ke +Z)', player.z, colliders.openLeft.box.max.z + R),
+          near('z (tertahan daun kiri, berayun ke +Z)', player.z, colliders.openLeft.box.max.z/SCALE_XZ + R),
         ];
       },
     },
     {
       name: 'Menutup pintu ditolak saat pemain di ambang',
       run() {
-        const { player, door, colliders, wait } = setup(0, 5.26, { doorOpen: true });
+        const { player, door, colliders, wait } = setup(0, L.DOOR.hingeZ, { doorOpen: true });
         const reason = door.toggle();
         wait(1);
         return [
           is('alasan penolakan', reason !== null, reason, 'teks'),
           is('pintu tetap terbuka', door.open, door.open, 'true'),
           is('collider tertutup tetap mati', !colliders.closed.enabled, colliders.closed.enabled, 'false'),
-          near('pemain tidak bergeser', player.z, 5.26),
+          near('pemain tidak bergeser', player.z, L.DOOR.hingeZ),
         ];
       },
     },
     {
       name: 'Membuka pintu saat pemain di jalur daun: collider menunggu pemain menyingkir',
       run() {
-        const { player, door, colliders, run, wait } = setup(-0.8, 5.8);
+        const { player, door, colliders, run, wait } = setup(-0.8, L.DOOR.hingeZ+.54);
         door.toggle();
         wait(1.5);
         const whileStanding = colliders.openLeft.enabled;

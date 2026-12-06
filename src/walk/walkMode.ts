@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { DOOR } from '../model/layout';
+import { DOOR, MODEL_SCALE_XZ } from '../model/layout';
 import type { Object3D, PerspectiveCamera, Scene } from 'three';
 import type { DoorState } from '../doors';
 import type { House } from '../model/house';
@@ -43,7 +43,7 @@ export interface WalkModeOptions {
   /** Buka/tutup pintu lewat main.ts supaya label toolbar ikut. Mengembalikan alasan penolakan atau null. */
   toggleDoor(): string | null;
   /** Klik yang tidak mengenai pintu: serahkan objek yang kena ke logika pilih-komponen. */
-  selectFromObject(obj: Object3D | null): void;
+  selectFromObject(obj: Object3D | null, instance?:number, point?:import('three').Vector3): void;
   /** false = tombol ini bukan untuk walk mode (dialog terbuka, mengetik di input, dll.). */
   acceptKey(e: KeyboardEvent): boolean;
 }
@@ -218,7 +218,7 @@ export class WalkMode {
 
   private nearDoor(): boolean {
     const p = this.player;
-    return !!p && Math.abs(p.x) < DOOR.hingeX + 0.15 && Math.abs(p.z - DOOR.hingeZ) <= DOOR_REACH;
+    return !!p && Math.abs(p.x) < (DOOR.hingeX + 0.15)*MODEL_SCALE_XZ && Math.abs(p.z - DOOR.hingeZ*MODEL_SCALE_XZ) <= DOOR_REACH;
   }
 
   private interactDoor(): void {
@@ -237,7 +237,7 @@ export class WalkMode {
       return;
     }
     if (result?.outOfReach) { this.showMessage(this.o.text().doorApproach); return; }
-    this.o.selectFromObject(result?.hit.object ?? null);
+    this.o.selectFromObject(result?.hit.object ?? null,result?.hit.instanceId,result?.hit.point);
   }
 
   /** Pesan singkat di HUD, mis. penolakan menutup pintu dari tombol toolbar. */

@@ -1,6 +1,6 @@
 import { Box3, Vector3 } from 'three';
 import type { DoorState } from '../doors';
-import { DOOR } from '../model/layout';
+import { DOOR, scaleToWorldInPlace } from '../model/layout';
 import { lifted } from './houseWorld';
 import type { Collidable } from './types';
 
@@ -40,8 +40,9 @@ export class DoorColliders {
         new Vector3(DOOR.hingeX, y0 + height, DOOR.hingeZ + half),
       ),
     };
-    this.openLeft = { name: 'daun kiri (terbuka)', enabled: false, box: openLeafBox(-1) };
-    this.openRight = { name: 'daun kanan (terbuka)', enabled: false, box: openLeafBox(1) };
+    scaleBox(this.closed.box);
+    this.openLeft = { name: 'daun kiri (terbuka)', enabled: false, box: scaleBox(openLeafBox(-1)) };
+    this.openRight = { name: 'daun kanan (terbuka)', enabled: false, box: scaleBox(openLeafBox(1)) };
     this.all = [this.closed, this.openLeft, this.openRight];
   }
 
@@ -63,6 +64,10 @@ export class DoorColliders {
       else if (door.settled && !leaf.enabled && !this.occupied(leaf.box)) leaf.enabled = true;
     }
   }
+}
+
+function scaleBox(box:Box3):Box3 {
+  scaleToWorldInPlace(box.min);scaleToWorldInPlace(box.max);return box;
 }
 
 /**

@@ -165,10 +165,10 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 1. **Model 3D prosedural 8 komponen semantik ([`src/model/`](./src/model/)):**
    - `roof` (**ATOK · Atap & Gonjong**): Tiga pasang atap pelana melengkung enam gonjong utama, gonjong ketujuh serambi, lis perak, dan mahkota puncak.
    - `body` (**BADAN · Badan & Anjuang**): Lantai panggung berundak, dinding papan merah tua miring keluar, teluk ujung (*anjuang*) lebih tinggi di kiri-kanan, dan bidang *gable*.
-   - `pillars` (**TONGGAK · Tiang & Kolong**): 31 tiang penopang (dua posisi jalur masuk dikosongkan sebagai adaptasi navigasi) pada grid $11 \times 3$, batu sandi, balok induk dan balok silang, kolong terbuka setinggi 2,0 m, dan skirt ukir melengkung antartiang. Lihat [Kolong terangkat](#kolong-terangkat).
+   - `pillars` (**TONGGAK · Tiang & Kolong**): 48 tiang badan (40 di aula dan empat tambahan per sayap), batu sandi, balok induk dan balok silang, kolong terbuka setinggi 2,0 m, dan skirt ukir melengkung antartiang. Lihat [Kolong terangkat](#kolong-terangkat).
    - `stairs` (**JANJANG · Tangga Masuk**): Tangga batu bersumbu tengah dengan pipi tangga merah bata dan pegangan kayu.
    - `doors` (**SURAMBI · Pintu & Serambi**): Serambi berukir di bawah papan nama PDIKM dan dua daun pintu berengsel yang dapat berputar membuka dan menutup.
-   - `windows` (**JANDELA · Jendela Fasad**): Bukaan kaca berbingkai krem dengan kisi kayu di sepanjang fasad serta jendela sudut *anjuang*.
+   - `windows` (**JANDELA · Jendela Fasad**): 37 kusen kayu dengan 74 daun berengsel yang membuka ke dalam. Klik daun atau kusen untuk satu jendela. Tombol di bilah kontrol mengatur seluruh jendela.
    - `ornaments` (**UKIRAN · Ukiran Minang**): Panel berbingkai dengan skala dan crop tetap, papan nama PDIKM, serta pembanding foto ukiran. Panel badan mengikuti empat bidang foto Pemkot. Sulur singkok HD merupakan interpretasi digital.
    - `interior` (**PUSTAKA · Ruang Dalam PDIKM**): Lantai tikar rotan, panggung *anjuang*, plafon miring anyaman bambu (`ceilingGroup` yang dapat dibuka via mode potong atap), tiga lampu gantung bercabang enam, panel informasi rekonstruksi, meja tamu mahoni, enam etalase kaca, bingkai foto referensi, dan meja baca perpustakaan.
 
@@ -183,7 +183,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
    - Tombol alih bahasa `ID / MIN` atau pintasan keyboard **`L`** menerjemahkan seluruh antarmuka, kontrol, panduan, sumber foto, serta kedelapan komponen arsitektur ke dalam **Baso Minang** asli.
    - Mendukung kontrol kamera mouse dan gestur sentuh satu/dua jari (*pinch* & *pan*), dengan tata letak responsif. Pemeriksaan layar dilakukan pada desktop, tablet, dan ponsel emulasi Chromium.
 
-4. **Skala dan tur museum:** Acuan figur manusia 175 cm dengan tinggi mata 164 cm dapat ditampilkan dari panel **Cahaya & skala**. Dimensi bangunan masih perkiraan berbasis foto.
+4. **Skala dan tur museum:** Acuan figur manusia 175 cm dengan tinggi mata 164 cm dapat ditampilkan dari panel **Cahaya & skala**. Preset **Dalam** memulai pandangan di lorong tengah setinggi mata dan mengarah sepanjang sumbu panjang aula agar deret tiang tidak memenuhi pandangan pintu masuk. Dimensi bangunan masih perkiraan berbasis foto.
 
 5. **Mode jalan orang pertama ([`src/walk/`](./src/walk/)):** Pengunjung naik tangga, membuka pintu serambi, melewati lantai penghubung, berkeliling aula, naik ke *anjuang*, dan berjalan di kolong di bawah rumah, dengan tabrakan terhadap dinding, tiang, pagar, dan perabot. Lihat bagian [Mode jalan](#mode-jalan-orang-pertama).
 
@@ -250,9 +250,9 @@ Mode jalan dimulai di jalan setapak menghadap tangga. Bila dibuka dari sudut pan
 1. Collider berupa AABB. Prasasti yang diputar memakai kotak yang sedikit lebih besar, dan pegangan tangga yang miring didekati satu kotak tegak setinggi maksimum.
 2. Daun pintu yang sedang berayun tidak punya collider, dan pintu tidak mendorong pemain.
 3. Permukaan pijakan berupa persegi panjang datar. Tidak ada lompat; turun dari tepi permukaan berarti tinggi mata langsung mengejar permukaan di bawahnya.
-4. Dua posisi tiang di sumbu pintu ditiadakan untuk membuka jalur lurus. Ini adaptasi navigasi yang belum dibuktikan denah asli, bukan simulasi struktur bangunan.
+4. Pintu terletak di antara dua garis tiang sehingga jalur masuk tetap terbuka. Ini adaptasi navigasi yang belum dibuktikan denah asli, bukan simulasi struktur bangunan.
 5. Meja tamu digeser ke kanan agar koridor masuk lapang; posisi perabot tetap merupakan perkiraan visual, bukan hasil survei.
-6. Semua collider (132 kotak, termasuk tiang kolong dan anak tangga) diperiksa linear tiap frame. Cukup untuk ukuran ini; model yang jauh lebih rinci memerlukan grid spasial atau BVH.
+6. Semua collider (termasuk tiang kolong dan anak tangga) diperiksa linear tiap frame. Cukup untuk ukuran ini; model yang jauh lebih rinci memerlukan grid spasial atau BVH.
 7. Tanpa *pointer lock*, satu seretan dibatasi lebar layar. Mode jalan tidak tersedia di layar sentuh.
 
 ## Kolong terangkat
@@ -266,7 +266,7 @@ Rumah dinaikkan agar pengunjung setinggi 175 cm bisa berjalan di bawahnya. Semua
 | `FLOOR_LIFT` | ≈0,39 m | Selisih yang menaikkan semua bagian di atas lantai |
 | Lantai aula / serambi | 2,46 / 2,435 m | Sebelumnya 2,07 / 2,045 m |
 | Tangga | 12 anak tangga | Jumlahnya dihitung dari tinggi serambi |
-| Skirt ukir | ujung 1,5 m di tiang, puncak 2,15 m | Hanya fasad depan dan belakang; bay di samping pintu masuk dibiarkan terbuka |
+| Skirt ukir | ujung 1,5 m di tiang, puncak 2,15 m | Lengkung mengikuti tepi depan, belakang, bahu dan ujung. Lengkung sayap ikut berundak. |
 
 Bagian di atas lantai (atap, badan, jendela, ukiran, serambi, interior) dimodelkan dalam koordinat relatif lantai lalu diangkat sekali sebesar `FLOOR_LIFT` di `house.ts`. Tiang, balok, dan tangga memakai koordinat absolut dari tanah. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, dan collider.
 
@@ -286,7 +286,7 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 
 ## Asumsi model dan keterbatasan
 
-1. **Fasad dan sisi ujung.** Pada tiap sayap depan, empat bidang naik sekitar 8 cm dari tengah. Tiga bidang terluar naik sekitar 34, 49 dan 64 cm. Ini varian 4+3 yang diminta untuk proyek. Foto depan menunjukkan empat bukaan tengah dan dua bukaan luar yang terbaca. Jendela luar ketiga dan tinggi ambang merupakan asumsi desain. Dua jendela pada salah satu dinding ujung terlihat di dokumentasi kunjungan. Pencerminan dua bukaan pada ujung seberang serta susunan belakang masih berupa pendekatan. [Rencana dan rujukan Koto Piliang](./docs/rencana-koto-piliang.md).
+1. **Fasad dan sisi ujung.** Pada tiap sayap depan, empat bidang naik sekitar 8 cm dari tengah. Tiga bidang terluar naik sekitar 40, 66 dan 92 cm. Ini varian 4+3 yang diminta untuk proyek. Foto depan menunjukkan empat bukaan tengah dan dua bukaan luar yang terbaca. Jendela luar ketiga dan tinggi ambang merupakan asumsi desain. Dua jendela pada salah satu dinding ujung terlihat di dokumentasi kunjungan. Pencerminan dua bukaan pada ujung seberang serta susunan belakang masih berupa pendekatan. [Rencana dan rujukan Koto Piliang](./docs/rencana-koto-piliang.md).
 2. **Proporsi berbasis pengamatan visual foto:** Ukuran model memakai skala pendekatan ($1\text{ unit} \approx 1\text{ meter}$) dari foto referensi, bukan gambar ukur lapangan.
 3. **Tekstur dan ornamen:** Pola awal adalah atlas interpretasi AI dari foto PDIKM, dengan provenansi di `references/generated/README.md`; foto ukiran asli tersedia sebagai pembanding. Proporsi motif dipertahankan dalam panel berbingkai, tetapi ketepatan ukiran belum diverifikasi ahli budaya. Anyaman dan tikar masih prosedural. Isi bingkai adalah foto referensi; papan informasi bukan salinan prasasti asli.
 4. **Tata letak sudut interior & halaman luar:** Elemen tengah ruang dalam mengikuti `pdikm-interior.jpg`, sedangkan penataan ke sudut *anjuang* di luar cakupan kamera merupakan rekonstruksi simetris; dua bangunan *rangkiang* terpisah di halaman luar tidak dimodelkan.
@@ -296,7 +296,7 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 
 - Atlas awal adalah **interpretasi digital berbantuan AI berukuran 1254 × 1254 px**, dibuat dari foto ukiran PDIKM. Foto asli tetap dapat dipilih sebagai pembanding. Rincian dan batas penggunaan ada di [`references/generated/README.md`](./references/generated/README.md).
 - Pilih **Ukiran** pada kontrol kamera, atau buka `/?view=ukiran`, untuk memeriksa singkok di atas serambi. Dalam **Cahaya & skala**, tombol **Tekstur HD (AI) / foto** mengganti warna dan alur bersama. Geser jam untuk memeriksa respons kayu. Bidang serambi memiliki satu deret petak dan bidang ujung memiliki tiga. Muka papan dan kayu tepinya membagi geometri yang sama. Peta alur mengikuti batas motif dengan kedalaman visual perkiraan. [Peta riset](./references/riset-motif-pdikm.md) · [Generator dan atribusi](./references/generated/README.md) · [Hasil render lokal](./evidence/ukiran-koto-piliang/).
-- Satu unit model diperlakukan kira-kira sebagai satu meter. Figur acuan 175 cm dan tinggi mata 164 cm membantu membaca skala, tetapi model sekitar 22,4 × 8 m belum diverifikasi dengan gambar ukur atau survei PDIKM. [Catatan riset ukuran dan interior](./references/research-scale-interior.md).
+- Model memakai konversi sumbu terpisah agar konsisten dengan denah dan siluet foto: badan utama berukuran 56 × 12,7 m, sedangkan seluruh bangunan diskalakan vertikal mengikuti rasio bentang puncak terhadap tinggi sekitar 1,9:1, sehingga puncak model sekitar 29,5 m. Figur pengunjung tetap 1,75 m dengan mata 1,64 m. Dimensi tinggi adalah estimasi dari proporsi foto, bukan hasil survei PDIKM; nilai 12,85 pada sketsa sebelumnya adalah tinggi blockout sebelum kalibrasi. [Catatan riset ukuran dan interior](./references/research-scale-interior.md).
 - Slider 24 jam mengendalikan lintasan matahari dan bulan bergaya. Tujuh armatur interior berada tetap di bangunan. Tata ruang sebagian interior dan sisi belakang/samping masih rekonstruksi berdasarkan foto.
 
 ### Pemeriksaan yang tercatat
@@ -305,7 +305,7 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 |---|---|
 | Build produksi (`npm run build`) | Lulus; Vite memberi peringatan bundle JavaScript di atas 500 kB |
 | Simulasi gerak (`npm run sim:walk`) | 20 skenario lulus |
-| Regresi browser (`npm run test:e2e`) | 24 skenario lulus; Chromium dengan SwiftShader |
+| Regresi browser (`npm run test:e2e`) | 25 skenario lulus; Chromium dengan SwiftShader |
 | Cahaya, skala, kontrol, dan mode jalan (`node scripts/test-environment.mjs`) | 9 pemeriksaan lulus |
 | Tekstur dari sudut dan ukuran layar (`node scripts/check-ornament.mjs`) | Depan, samping, belakang, perspektif, dekat/miring, 768/390 px; tanpa error browser |
 
@@ -332,3 +332,14 @@ Laporan dan tangkapan layar ada di [`evidence/`](./evidence/). SwiftShader mengu
 Jalankan `node scripts/check-floor-plan.mjs` untuk menggambar ulang denah dan memeriksa batas panel, bukaan ujung dan pertemuan fasad dengan lantai anjuang. Jalankan `npm run sim:walk` untuk memeriksa jalur bawah kolong dan akses pengunjung hingga lantai pamer. Ukuran pada denah adalah ukuran rekonstruksi.
 
 Denah yang tersedia mencakup lantai pamer utama. Posisi ruang pamer bawah yang disebut dalam dokumentasi pengunjung masih memerlukan konfirmasi pengelola.
+
+
+### Kalibrasi denah dan atap, 6 Desember 2026
+
+Sketsa kelompok memberi 37 jendela dengan pembagian 8 pada badan depan, 9 pada badan belakang, 12 di sisi panjang kedua sayap, dan 8 pada bahu serta muka ujung. Tinggi dan lebar setiap bukaan sama, 1,25 × 0,54 m. Empat petak utama dan tiga petak sayap membentuk tujuh bukaan per sisi serambi. Di belakang, satu bukaan tambahan menempati sumbu tengah. Tiga posisi tiang di tiap tepi sayap berakhir makin tinggi menuju ujung. Panjang petaknya 1,6 + 1,6 + 0,8 m, dengan setengah petak terakhir menjorok melewati tiang terakhir. Dua penopang serambi dihitung terpisah dari 48 tiang badan.
+
+Denah kelompok memberi ukuran badan utama 56 × 12,7 m. Nilai itu menetapkan panjang dan kedalaman, bukan elevasi. Untuk menghindari siluet mendatar, tinggi seluruh bangunan mengikuti rasio bentang gonjong/tinggi sekitar 1,9:1 yang dibaca dari foto referensi. Dengan bentang 56 m, puncak model diperkirakan 29,5 m; sumbu Y memakai faktor sekitar 2,29. Ini estimasi visual, bukan hasil survei. Tinggi 12,85 m pada diagram elevasi awal berasal dari blockout dan tidak dipakai sebagai ukuran dunia. Modul tiang horizontal menjadi 4 m; figur pengunjung tetap 1,75 m dengan mata 1,64 m. Ukuran detail seperti lantai, tangga, dan pintu ikut skala vertikal model, sehingga perlu ditinjau ulang jika kelompok memperoleh ukuran lapangan.
+
+Astuti mendeskripsikan anjuang bertangga dan arah buka jendela dalam laporan kunjungan PDIKM. Foto udara dan tampak serong dari kelompok menjadi rujukan bentuk pertemuan sayap dengan aula. Jumlah jendela, grid tiang, selisih elevasi, dan sudut ayun 78° mengikuti rancangan kelompok. [Astuti, *Culture and History in West Sumatera*, hlm. 52–56](https://repo.unespadang.ac.id/id/eprint/162/3/contents.pdf#page=59).
+
+Jalankan `node scripts/check-floor-plan.mjs`, `npm run sim:walk`, `npm run build`, lalu `node scripts/check-windows.mjs`. Pemeriksaan terakhir memakai Chromium, tombol keyboard, sentuhan emulasi, dan tiga ukuran layar (1366, 768, 390 piksel). Hasil gambar berada di [evidence/anjuang](./evidence/anjuang/). Daun dari seluruh jendela memakai satu instanced mesh. Kusen dan ambang tetap menahan pengunjung dalam mode jalan saat jendela terbuka.

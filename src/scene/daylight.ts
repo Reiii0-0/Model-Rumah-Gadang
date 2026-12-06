@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MODEL_SCALE_XZ } from '../model/layout';
 
 /** A deliberately accelerated solar demonstration, not a geographic ephemeris. */
 export function createDaylight(scene: THREE.Scene) {
@@ -8,9 +9,9 @@ export function createDaylight(scene: THREE.Scene) {
   const moon = new THREE.DirectionalLight('#92b7ef', .18);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-28,right:28,top:25,bottom:-25,near:1,far:130});
+  Object.assign(sun.shadow.camera,{left:-28*MODEL_SCALE_XZ,right:28*MODEL_SCALE_XZ,top:25*MODEL_SCALE_XZ,bottom:-25*MODEL_SCALE_XZ,near:1,far:130*MODEL_SCALE_XZ});
   sun.shadow.normalBias=.025; sun.shadow.bias=-.00015;
-  sun.target.position.set(0,3,0); moon.target.position.set(0,3,0);
+  sun.target.position.set(0,3*MODEL_SCALE_XZ,0); moon.target.position.set(0,3*MODEL_SCALE_XZ,0);
   scene.add(hemi,ambient,sun,moon,sun.target,moon.target);
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.2,24,16),new THREE.MeshBasicMaterial({color:'#ffe4a0',fog:false,toneMapped:false}));
   const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(1.65,24,16),new THREE.MeshBasicMaterial({color:'#d7e5ff',fog:false,toneMapped:false}));
@@ -27,10 +28,11 @@ export function createDaylight(scene: THREE.Scene) {
     // At ten the visible disc still sits beyond the roof in the front view.
     const horizon = Math.cos(angle);
     const direction=new THREE.Vector3(-horizon*.5,elevation*.24,-horizon*1.6).normalize();
-    sun.position.copy(direction).multiplyScalar(55); sun.position.y+=3;
+    // Sky objects orbit outside the reconstructed building and retain a visual orbit radius.
+    sun.position.copy(direction).multiplyScalar(55*MODEL_SCALE_XZ); sun.position.y+=3*MODEL_SCALE_XZ;
     const moonDirection=direction.clone().negate();
-    moon.position.copy(moonDirection).multiplyScalar(55);moon.position.y+=3;
-    sunDisc.position.copy(direction).multiplyScalar(95);moonDisc.position.copy(moonDirection).multiplyScalar(95);
+    moon.position.copy(moonDirection).multiplyScalar(55*MODEL_SCALE_XZ);moon.position.y+=3*MODEL_SCALE_XZ;
+    sunDisc.position.copy(direction).multiplyScalar(95*MODEL_SCALE_XZ);moonDisc.position.copy(moonDirection).multiplyScalar(95*MODEL_SCALE_XZ);
     sunDisc.visible=elevation>-.03;moonDisc.visible=elevation<.03;
     const daylight=THREE.MathUtils.smoothstep(elevation,-.06,.28);
     sun.intensity=3.2*Math.max(0,elevation)**.4;
