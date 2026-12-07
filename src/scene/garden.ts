@@ -28,15 +28,15 @@ function mulberry32(seed: number) {
 
 /** Tekstur rumput taman hijau tropis dengan variasi warna halus. */
 function createGrassTexture() {
-  const c = makeCanvas(512, 512);
+  const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d')!;
   const rng = mulberry32(2026);
   ctx.fillStyle = '#567e35';
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 4800; i++) {
-    const x = rng() * 512;
-    const y = rng() * 512;
-    const r = 1.4 + rng() * 4.2;
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1600; i++) {
+    const x = rng() * 256;
+    const y = rng() * 256;
+    const r = 1.0 + rng() * 2.8;
     const g = 108 + Math.floor(rng() * 38);
     const rv = 70 + Math.floor(rng() * 30);
     const b = 38 + Math.floor(rng() * 20);
@@ -48,7 +48,7 @@ function createGrassTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -59,9 +59,9 @@ function createGrassTexture() {
 function createLeafClusterTexture(
   palette: readonly string[],
   seed: number,
-  leafCount = 46
+  leafCount = 40
 ): THREE.CanvasTexture {
-  const size = 256;
+  const size = 128;
   const c = makeCanvas(size, size);
   const ctx = c.getContext('2d')!;
   const rng = mulberry32(seed);
@@ -72,8 +72,8 @@ function createLeafClusterTexture(
     const dist = Math.pow(rng(), 0.65) * (size * 0.34);
     const cx = size / 2 + Math.cos(angle) * dist;
     const cy = size / 2 + Math.sin(angle) * dist;
-    const len = 26 + rng() * 30;
-    const wid = 10 + rng() * 12;
+    const len = 14 + rng() * 15;
+    const wid = 5.5 + rng() * 6;
     const rot = angle + (rng() - 0.5) * 1.1;
 
     ctx.save();
@@ -87,9 +87,8 @@ function createLeafClusterTexture(
     ctx.closePath();
     ctx.fill();
 
-    // Tulang daun tipis
     ctx.strokeStyle = 'rgba(255,255,235,0.18)';
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.moveTo(-len * 0.35, 0);
     ctx.lineTo(len * 0.42, 0);
@@ -830,17 +829,17 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     trunk.castShadow = true;
     garden.add(trunk);
 
-    const tiers = 15;
+    const tiers = 11;
     for (let tier = 0; tier < tiers; tier++) {
       const t = tier / (tiers - 1);
       const y = platTop + (1.15 + t * 6.35) * sc;
       const frondLen = 2.35 * Math.pow(1 - t * 0.84, 0.95) * sc;
-      const count = Math.max(5, Math.round(11 - t * 5));
+      const count = Math.max(4, Math.round(8 - t * 4));
       for (let k = 0; k < count; k++) {
         const a = (k / count) * Math.PI * 2 + tier * 0.55;
         frondDummy.position.set(tx, y, tz);
         frondDummy.rotation.set(1.16 - t * 0.62, a, 0);
-        frondDummy.scale.set(frondLen * 0.82, frondLen, 1);
+        frondDummy.scale.set(frondLen * 0.86, frondLen, 1);
         frondDummy.updateMatrix();
         pineFrondMatrices.push(frondDummy.matrix.clone());
       }
@@ -987,13 +986,13 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     garden.add(group);
   }
 
-  // 2 Lampu Depan Utama (di sudut Alun-Alun Bintang — terang & memancarkan sinar ke plaza + tangga)
-  addLampPost('front-lamp-left', -5.45, 15.1, 3.65, 1, -0.25, 22, 18);
-  addLampPost('front-lamp-right', 5.45, 15.1, 3.65, -1, -0.25, 22, 18);
+  // 2 Lampu Depan Utama (2 PointLight terang jangkauan luas + halo cahaya)
+  addLampPost('front-lamp-left', -5.45, 15.1, 3.65, 1, -0.25, 28, 26);
+  addLampPost('front-lamp-right', 5.45, 15.1, 3.65, -1, -0.25, 28, 26);
 
-  // 4 Lampu Taman Samping (2 PointLight jangkauan luas + 4 tiang bersinar agar tetap ringan)
-  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 20, 20);
-  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 20, 20);
+  // 4 Lampu Taman Samping (tiang lampu + kepala emisif + halo cahaya terang tanpa menambah PointLight berat)
+  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 0, 0);
+  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 0, 0);
   addLampPost('side-lamp-mid-left', -13.8, 1.4, 3.3, 0.9, 0.15, 0, 0);
   addLampPost('side-lamp-mid-right', 13.8, 1.4, 3.3, -0.9, 0.15, 0, 0);
 
