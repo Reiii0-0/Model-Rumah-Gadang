@@ -310,7 +310,7 @@ export function buildInterior(
     mesh.name = name;
     mesh.position.set(...pos);
     mesh.rotation.set(...rot);
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
@@ -325,7 +325,7 @@ export function buildInterior(
     pos: [number, number, number],
     material: THREE.Material,
     rot: [number, number, number] = [0, 0, 0],
-    segments = 12
+    segments = 10
   ) {
     return exhibitMesh(
       parent,
@@ -343,7 +343,7 @@ export function buildInterior(
     profile: [number, number][],
     pos: [number, number, number],
     material: THREE.Material,
-    segments = 16
+    segments = 12
   ) {
     const points = profile.map(([radius, height]) => new THREE.Vector2(radius, height));
 
@@ -368,7 +368,7 @@ export function buildInterior(
     return exhibitMesh(
       parent,
       name,
-      new THREE.TorusGeometry(radius, tube, 8, 24),
+      new THREE.TorusGeometry(radius, tube, 6, 16),
       material,
       pos,
       rot
@@ -996,6 +996,7 @@ function registerMuseumItem(
 	vitrine.add(item);
 
 	for (const mesh of meshes) {
+		mesh.castShadow = false;
 		item.add(mesh);
 	}
 

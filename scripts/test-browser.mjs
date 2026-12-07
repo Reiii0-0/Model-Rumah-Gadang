@@ -83,9 +83,12 @@ try {
   await page.goto('http://127.0.0.1:4173');
   await ready(page);
 
-  await check('WebGL context, nine semantic parts, antialias and shadow map', async () => {
+  await check('WebGL context, nine architectural parts + sixteen museum items, antialias and shadow map', async () => {
     const s = await snapshot();
-    assert.equal(s.parts.length, 9);
+    const coreParts = ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior', 'rangkiang'];
+    for (const id of coreParts) assert.ok(s.parts.includes(id), `missing architectural part ${id}`);
+    assert.equal(s.parts.filter((id) => id.startsWith('museum')).length, 16);
+    assert.equal(s.parts.length, 25);
     assert.equal(s.antialias, true);
     assert.equal(s.shadowEnabled, true);
     assert.deepEqual(s.shadowMap, [2048, 2048]);
@@ -94,8 +97,8 @@ try {
 
   await capturePng('evidence/final/desktop.png');
 
-  await check('All nine part buttons select, highlight and describe their component', async () => {
-    for (const id of ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior', 'rangkiang']) {
+  await check('All nine architectural part buttons and museum exhibit buttons select, highlight and describe their component', async () => {
+    for (const id of ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior', 'rangkiang', 'museumSongket']) {
       await page.locator(`[data-part="${id}"]`).click();
       assert.equal((await snapshot()).selected, id);
       assert.ok((await page.locator('#detail-description').textContent()).length > 40);
@@ -317,52 +320,58 @@ try {
   });
 
   await check('Walk mode: click opens the door, doorway veto, threshold, indoor light, part selection, debug', async () => {
-    await page.keyboard.press('KeyJ');
-    await waitForCondition(() => window.__app.snapshot().walking);
-    await teleport(0,doorZ+1.34);
-    const r = await page.locator('canvas').boundingBox();
-    const cx = r.x + r.width / 2;
-    const cy = r.y + r.height / 2;
-    await page.mouse.click(cx, cy); // door leaf at the centre of the visitor's view
-    await waitForCondition(() => window.__app.snapshot().doorAngle > 1.4);
-    assert.equal((await snapshot()).doorOpen, true);
+    try {
+      await page.keyboard.press('KeyJ');
+      await waitForCondition(() => window.__app.snapshot().walking);
+      await teleport(0,doorZ+1.34);
+      const r = await page.locator('canvas').boundingBox();
+      const cx = r.x + r.width / 2;
+      const cy = r.y + r.height / 2;
+      await page.mouse.click(cx, cy); // door leaf at the centre of the visitor's view
+      await waitForCondition(() => window.__app.snapshot().doorAngle > 1.4);
+      assert.equal((await snapshot()).doorOpen, true);
 
-    await page.keyboard.press('KeyD'); // strafe, not the door shortcut, while walking
-    assert.equal((await snapshot()).doorOpen, true);
+      await page.keyboard.press('KeyD'); // strafe, not the door shortcut, while walking
+      assert.equal((await snapshot()).doorOpen, true);
 
-    await teleport(0,doorZ); // in the doorway: closing would trap the visitor
-    await page.locator('#door-button').click();
-    await waitForCondition(() => window.__app.walk.snapshot().message !== '');
-    assert.equal((await snapshot()).doorOpen, true);
-    await waitForCondition(() => document.querySelector('#walk-hud').textContent.includes('»'));
+      await teleport(0,doorZ); // in the doorway: closing would trap the visitor
+      await page.locator('#door-button').click();
+      await waitForCondition(() => window.__app.walk.snapshot().message !== '');
+      assert.equal((await snapshot()).doorOpen, true);
+      await waitForCondition(() => document.querySelector('#walk-hud').textContent.includes('»'));
 
-    // Walk through the open porch and the level threshold into the main hall.
-    await teleport(.25,wallZ+.60);
-    await holdKey('KeyW', () => window.__app.walk.snapshot().indoors);
-    await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 7);
-    let w = await walkSnap();
-    assert.ok(w.z < wallZ-.11*modelScaleXZ && w.feet > 2.06*modelScaleY, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
-    // The interior preset now starts in the centre aisle and faces down the
-    // long axis, so the walkthrough screenshot checks the same useful view.
-    await teleport(0,0,-Math.PI/2);
-    await capturePng('evidence/final/walk-interior.png');
+      // Walk through the open porch and the level threshold into the main hall.
+      await teleport(.25,wallZ+.60);
+      await holdKey('KeyW', () => window.__app.walk.snapshot().indoors);
+      await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 7);
+      let w = await walkSnap();
+      assert.ok(w.z < wallZ-.11*modelScaleXZ && w.feet > 2.06*modelScaleY, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
+      // The interior preset now starts in the centre aisle and faces down the
+      // long axis, so the walkthrough screenshot checks the same useful view.
+      await teleport(0,0,-Math.PI/2);
+      await capturePng('evidence/final/walk-interior.png');
 
-    // Stand directly in front of a human-scale vitrine and click its glass.
-    await teleport(2.65*modelScaleXZ,-.9*modelScaleXZ,0);
-    await page.mouse.click(cx, cy);
-    await waitForCondition(() => window.__app.snapshot().selected === 'interior');
+      // Stand directly in front of a human-scale vitrine and click its glass.
+      await teleport(2.65*modelScaleXZ,-.9*modelScaleXZ,0);
+      await page.mouse.click(cx, cy);
+      await waitForCondition(() => window.__app.snapshot().selected === 'interior');
 
-    await page.keyboard.press('Backquote');
-    await waitForCondition(() => document.querySelector('#walk-hud').textContent.includes('collider aktif'));
-    assert.equal((await walkSnap()).debug, true);
-    await capturePng('evidence/final/walk-debug.png');
-    await page.keyboard.press('Backquote');
-
-    await page.keyboard.press('Escape');
-    await waitForCondition(() => !window.__app.snapshot().walking);
-    await page.keyboard.press('Escape'); // clear selection
-    await page.locator('#door-button').click();
-    await waitForCondition(() => window.__app.snapshot().doorAngle < 0.03);
+      await page.keyboard.press('Backquote');
+      await waitForCondition(() => document.querySelector('#walk-hud').textContent.includes('collider aktif'));
+      assert.equal((await walkSnap()).debug, true);
+      await capturePng('evidence/final/walk-debug.png');
+    } finally {
+      if ((await walkSnap()).debug) await page.keyboard.press('Backquote');
+      if ((await snapshot()).walking) {
+        await page.keyboard.press('Escape');
+        await waitForCondition(() => !window.__app.snapshot().walking);
+      }
+      if ((await snapshot()).selected) await page.keyboard.press('Escape');
+      if ((await snapshot()).doorOpen) {
+        await page.locator('#door-button').click();
+        await waitForCondition(() => window.__app.snapshot().doorAngle < 0.03);
+      }
+    }
   });
 
   await check('Walk mode: entering from the interior preset starts inside, language switch stays available', async () => {
