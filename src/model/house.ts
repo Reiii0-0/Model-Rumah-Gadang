@@ -4,6 +4,7 @@ import { panelCapUV } from './ornament';
 import type { PartId } from './parts';
 import {createSurfaceMaterials,createSignMaterial} from './materials';
 import {buildInterior} from './interior';
+import {buildRangkiang} from './rangkiang';
 import {mergeStaticPart} from './merge-static';
 import {apronLift,ROOFS,roofY,PORCH_PEAK,ENTRY_SHIFT,supports,ANJUANG,WING_EDGE,WINDOW,skirtBays,BEAM_DEPTH,SKIRT,KOLONG_CLEAR,frontBays,frontBoards,END_WINDOWS,endBoards,COLUMN,COLUMN_X,COLUMN_Z,DOOR,FLOOR,FLOOR_LIFT,FRONT_OPENING,PORCH,STAIRS,WALL,MODEL_SCALE_XZ,MODEL_SCALE_Y,stepCenterZ,stepTop} from './layout';
 import type {FurnitureBounds} from './interior';
@@ -21,7 +22,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const root = new THREE.Group(); root.name = 'pdikm-house';
   root.scale.set(MODEL_SCALE_XZ,MODEL_SCALE_Y,MODEL_SCALE_XZ);
   const parts = {} as Record<PartId, THREE.Group>;
-  for (const key of ['roof','body','pillars','stairs','doors','windows','ornaments','interior'] as PartId[]) {
+  for (const key of ['roof','body','pillars','stairs','doors','windows','ornaments','interior','rangkiang'] as PartId[]) {
     const group = new THREE.Group(); group.name = key; group.userData.partId = key; parts[key] = group; root.add(group);
   }
   // Mode `blockout` hanya memakai warna solid; mode penuh memuat tekstur kanvas dari `materials.ts`.
@@ -355,6 +356,18 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
 
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.32),createSignMaterial());sign.position.set(0,5.23,5.76+ENTRY_SHIFT);sign.name='pdikm-sign';parts.ornaments.add(sign);
   }
+  buildRangkiang(
+    parts.rangkiang,
+    {
+      timber,
+      stone,
+      roofMat,
+      silver,
+      carvedGable: surfaces?.carvedGable || timber,
+      carvedRail: surfaces?.carvedRail || timber,
+    },
+    detailed
+  );
   for(const [id,group] of Object.entries(parts))if(id!=='doors')mergeStaticPart(group);
   mergeStaticPart(ceilingGroup);
   // Everything above the floor is modelled floor-relative and lifted here. The ceiling vault

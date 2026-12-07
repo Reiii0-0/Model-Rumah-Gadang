@@ -5,6 +5,7 @@ import { ornamentSourceStatus, setHDTexture } from './model/ornament';
 import { buildHouse } from './model/house';
 import type { ModelPhase } from './model/house';
 import { createDaylight } from './scene/daylight';
+import { buildGarden } from './scene/garden';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
 import { ANJUANG,WING_EDGE,DOOR,ENTRY_SHIFT,WALL,FLOOR,FLOOR_LIFT,HALL_FLOOR_TOP,KOLONG_CLEAR,MODEL_SCALE_XZ,MODEL_SCALE_Y,scaleToWorldInPlace,SITE,topOf } from './model/layout';
@@ -75,28 +76,7 @@ siteRoot.name = 'scaled-site';
 siteRoot.scale.set(MODEL_SCALE_XZ,MODEL_SCALE_Y,MODEL_SCALE_XZ);
 scene.add(siteRoot);
 
-const groundMaterial = new THREE.MeshStandardMaterial({ color: '#b4b8a0', roughness: 1 });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(350, 350), groundMaterial);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-ground.position.y = SITE.groundY*MODEL_SCALE_Y;
-scene.add(ground);
-
-const platform = new THREE.Mesh(
-  new THREE.BoxGeometry(...SITE.platform.size),
-  new THREE.MeshStandardMaterial({ color: '#c2beaa', roughness: 0.94 })
-);
-platform.position.set(...SITE.platform.center);
-platform.receiveShadow = true;
-siteRoot.add(platform);
-
-const path = new THREE.Mesh(
-  new THREE.BoxGeometry(...SITE.path.size),
-  new THREE.MeshStandardMaterial({ color: '#8f9686', roughness: 1 })
-);
-path.position.set(...SITE.path.center);
-path.receiveShadow = true;
-siteRoot.add(path);
+const garden = buildGarden(siteRoot, scene);
 
 // Fake ambient occlusion under the raised floor: a soft dark patch on the platform. The sky
 // fill (hemisphere) otherwise lights the kolong ground as brightly as the open yard.
@@ -127,29 +107,11 @@ const kolongShade = (() => {
   );
   mesh.name = 'kolong-shade';
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = topOf(SITE.platform.center[1], SITE.platform.size[1]) + 0.004;
+  mesh.position.y = topOf(SITE.platform.center[1], SITE.platform.size[1]) + 0.021;
   mesh.raycast = () => {}; // decoration only: never blocks clicks or selection
   return mesh;
 })();
 siteRoot.add(kolongShade);
-
-const bushMat = new THREE.MeshStandardMaterial({ color: '#5c7148', roughness: 0.96 });
-const hedge = SITE.shrubs;
-const shrubCount = hedge.perSide * 2;
-const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(hedge.radius, 1), bushMat, shrubCount);
-const dummy = new THREE.Object3D();
-for (let i = 0; i < shrubCount; i++) {
-  const side = i < hedge.perSide ? -1 : 1;
-  const j = i % hedge.perSide;
-  dummy.position.set(side * (hedge.x + 0.16 * Math.sin(j)), 0.36, hedge.zStart + j * hedge.zStep);
-  dummy.scale.set(1, 0.8 + Math.sin(j * 2) * 0.1, 1);
-  dummy.rotation.y = j * 1.9;
-  dummy.updateMatrix();
-  shrubs.setMatrixAt(i, dummy.matrix);
-}
-shrubs.castShadow = true;
-shrubs.receiveShadow = true;
-siteRoot.add(shrubs);
 
 type View = 'perspective' | 'front' | 'side' | 'back' | 'interior' | 'kolong' | 'ukiran';
 /** Close-up presets: their own framing, not the whole-house orbit distance. */
@@ -872,6 +834,7 @@ function frame(time: number) {
   }
   for(const light of house.lampLights) light.visible=lampsEnabled;
   for(const material of house.lampMaterials) material.emissiveIntensity=lampsEnabled?1.8:0;
+  garden.updateNight(nightMix, lampsEnabled);
   const hours=daylight.snapshot().hour;
   if(document.activeElement!==el('solar-hour')) el<HTMLInputElement>('solar-hour').value=String(hours);
   el('solar-time').textContent=`${String(Math.floor(hours)).padStart(2,'0')}:${String(Math.floor(hours%1*60)).padStart(2,'0')}`;

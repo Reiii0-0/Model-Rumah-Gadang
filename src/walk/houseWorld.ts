@@ -18,6 +18,7 @@ import {
   KOLONG_CLEAR,
   PORCH,
   PORCH_TOP,
+  RANGKIANG,
   SITE,
   SKIRT,
   STAIRS,
@@ -112,6 +113,23 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   const hedgeZ: [number, number] = [hedge.zStart - hedge.radius, hedge.zStart + (hedge.perSide - 1) * hedge.zStep + hedge.radius];
   // Semak digambar dengan goyangan x ±0.16 m; kotaknya mencakup goyangan itu.
   addMirrored('semak', hedge.x - 0.16 - hedge.radius, hedge.x + 0.16 + hedge.radius, [-1, 0.8], hedgeZ);
+
+  // Empat Rangkiang (lumbung) di halaman depan: 4 tiang sudut menghalangi, kolong di antaranya
+  // tetap terbuka setinggi RANGKIANG.kolongClear (~2,4 m) agar pengunjung bisa berdiri di bawahnya.
+  const rkHalfP = RANGKIANG.pillar.size / 2;
+  const rkBodyTop = RANGKIANG.kolongClear + RANGKIANG.beamDepth + RANGKIANG.body.height + 0.16;
+  const rkHalfW = RANGKIANG.body.topW / 2;
+  const rkHalfD = RANGKIANG.body.topD / 2;
+  for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const px = rx + sx * RANGKIANG.pillar.offsetX;
+        const pz = RANGKIANG.z + sz * RANGKIANG.pillar.offsetZ;
+        add(`tiang rangkiang ${idx + 1} (${sx},${sz})`, [px - rkHalfP, -1, pz - rkHalfP], [px + rkHalfP, RANGKIANG.kolongClear, pz + rkHalfP]);
+      }
+    }
+    add(`badan rangkiang ${idx + 1}`, [rx - rkHalfW, RANGKIANG.kolongClear, RANGKIANG.z - rkHalfD], [rx + rkHalfW, rkBodyTop, RANGKIANG.z + rkHalfD]);
+  }
 
   // --- Badan rumah -------------------------------------------------------------------
   // Panggung: slab dari dasar balok sampai puncak lantai. Dari kolong dasarnya (2.0 m) di atas
@@ -244,6 +262,14 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   for (let i = 0; i < STAIRS.steps; i++) {
     const z0 = stepCenterZ(i) - STAIRS.depth / 2;
     surface(`anak tangga ${i + 1}`, [-STAIRS.width / 2, STAIRS.width / 2], [z0, z0 + STAIRS.depth], stepTop(i));
+  }
+  for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
+    surface(
+      `alas rangkiang ${idx + 1}`,
+      [rx - RANGKIANG.pad.width / 2, rx + RANGKIANG.pad.width / 2],
+      [RANGKIANG.z - RANGKIANG.pad.depth / 2, RANGKIANG.z + RANGKIANG.pad.depth / 2],
+      RANGKIANG.pad.topY
+    );
   }
 
   function getGroundHeight(x: number, z: number, feet = Infinity): number {

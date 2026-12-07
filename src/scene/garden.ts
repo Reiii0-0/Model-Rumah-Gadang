@@ -1,0 +1,1064 @@
+import * as THREE from 'three';
+import { MODEL_SCALE_XZ, SITE, topOf } from '../model/layout';
+
+export interface GardenBuild {
+  lampMaterials: THREE.MeshStandardMaterial[];
+  groundMaterial: THREE.MeshStandardMaterial;
+  /** Perbarui intensitas cahaya lampu taman & efek sinar berdasarkan transisi siang–malam. */
+  updateNight: (nightMix: number, enabled: boolean) => void;
+}
+
+function makeCanvas(w: number, h: number) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+/** PRNG deterministik agar penempatan variasi rumput & tanaman selalu konsisten. */
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Tekstur rumput taman hijau tropis dengan variasi warna halus. */
+function createGrassTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d')!;
+  const rng = mulberry32(2026);
+  ctx.fillStyle = '#567e35';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 4800; i++) {
+    const x = rng() * 512;
+    const y = rng() * 512;
+    const r = 1.4 + rng() * 4.2;
+    const g = 108 + Math.floor(rng() * 38);
+    const rv = 70 + Math.floor(rng() * 30);
+    const b = 38 + Math.floor(rng() * 20);
+    ctx.fillStyle = `rgba(${rv},${g},${b},0.35)`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Tekstur rumpun daun realistis (alpha-cutout) berisi puluhan helai daun tropis
+ * bertumpuk dengan tulang daun halus, untuk tajuk pohon & semak hias.
+ */
+function createLeafClusterTexture(
+  palette: readonly string[],
+  seed: number,
+  leafCount = 46
+): THREE.CanvasTexture {
+  const size = 256;
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d')!;
+  const rng = mulberry32(seed);
+  ctx.clearRect(0, 0, size, size);
+
+  for (let i = 0; i < leafCount; i++) {
+    const angle = rng() * Math.PI * 2;
+    const dist = Math.pow(rng(), 0.65) * (size * 0.34);
+    const cx = size / 2 + Math.cos(angle) * dist;
+    const cy = size / 2 + Math.sin(angle) * dist;
+    const len = 26 + rng() * 30;
+    const wid = 10 + rng() * 12;
+    const rot = angle + (rng() - 0.5) * 1.1;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.fillStyle = palette[Math.floor(rng() * palette.length)];
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.45, 0);
+    ctx.quadraticCurveTo(0, -wid, len * 0.55, 0);
+    ctx.quadraticCurveTo(0, wid, -len * 0.45, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tulang daun tipis
+    ctx.strokeStyle = 'rgba(255,255,235,0.18)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.35, 0);
+    ctx.lineTo(len * 0.42, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Tekstur rumpun rumput hias & bunga tepi (alang-alang hias + bunga biru/ungu kecil)
+ * seperti barisan tanaman di pinggir jalan setapak pada foto referensi.
+ */
+function createOrnamentalGrassTexture(withFlowers: boolean, seed: number): THREE.CanvasTexture {
+  const w = 256;
+  const h = 256;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  const rng = mulberry32(seed);
+  ctx.clearRect(0, 0, w, h);
+
+  // Helai daun ramping melengkung ke atas
+  const greens = ['#355e24', '#46742d', '#588a35', '#6b9a3d', '#2b4f1d'];
+  for (let i = 0; i < 65; i++) {
+    const bx = 18 + rng() * (w - 36);
+    const tipX = bx + (rng() - 0.5) * 90;
+    const tipY = 24 + rng() * 110;
+    const ctrlX = (bx + tipX) * 0.5 + (rng() - 0.5) * 24;
+    const ctrlY = (h + tipY) * 0.5 - 20;
+    const width = 4 + rng() * 4.5;
+
+    ctx.fillStyle = greens[Math.floor(rng() * greens.length)];
+    ctx.beginPath();
+    ctx.moveTo(bx - width / 2, h);
+    ctx.quadraticCurveTo(ctrlX - width * 0.3, ctrlY, tipX, tipY);
+    ctx.quadraticCurveTo(ctrlX + width * 0.3, ctrlY, bx + width / 2, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (withFlowers) {
+    // Bunga kecil biru-ungu & putih di sela daun (seperti referensi)
+    const blooms = ['#4b6fd4', '#6d7be8', '#8a8cf2', '#dce2ff', '#5f52b8'];
+    for (let i = 0; i < 34; i++) {
+      const fx = 22 + rng() * (w - 44);
+      const fy = 62 + rng() * 120;
+      const fr = 3.5 + rng() * 4.5;
+      ctx.fillStyle = blooms[Math.floor(rng() * blooms.length)];
+      ctx.beginPath();
+      ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Tekstur cabang jarum pohon cemara / araucaria untuk tajuk bertingkat yang lebih alami. */
+function createPineFrondTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d')!;
+  const rng = mulberry32(7331);
+  ctx.clearRect(0, 0, size, size);
+
+  // Ranting utama
+  ctx.strokeStyle = '#3d3022';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(size / 2, size - 8);
+  ctx.lineTo(size / 2, 18);
+  ctx.stroke();
+
+  const greens = ['#234920', '#2c5927', '#386b30', '#457a37', '#1d3e1b'];
+  for (let i = 0; i < 165; i++) {
+    const t = i / 165;
+    const y = size - 10 - t * (size - 20);
+    const span = Math.pow(1 - t, 0.85) * 114;
+    for (const side of [-1, 1]) {
+      const len = span * (0.72 + rng() * 0.35);
+      const angle = side * (0.48 + rng() * 0.45);
+      ctx.strokeStyle = greens[Math.floor(rng() * greens.length)];
+      ctx.lineWidth = Math.max(1.8, 4.2 - t * 2.2);
+      ctx.beginPath();
+      ctx.moveTo(size / 2, y);
+      ctx.quadraticCurveTo(
+        size / 2 + Math.sin(angle) * len * 0.52,
+        y - len * 0.24,
+        size / 2 + Math.sin(angle) * len,
+        y - len * 0.32 + rng() * 12
+      );
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Tekstur halo cahaya hangat radial (additive) untuk bola lampu taman saat malam. */
+function createGlowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255, 246, 210, 1)');
+  grad.addColorStop(0.28, 'rgba(255, 206, 120, 0.72)');
+  grad.addColorStop(0.62, 'rgba(255, 168, 72, 0.22)');
+  grad.addColorStop(1, 'rgba(255, 145, 40, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Tekstur jalan setapak abu gelap bermotif belah ketupat putih (diamond lattice)
+ * khas halaman taman PDIKM Padang Panjang, lengkap dengan kanstin putih di kedua tepi.
+ */
+function createDiamondPathTexture(repeatX: number, repeatY: number) {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#4e555d';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rng = mulberry32(8841);
+  for (let i = 0; i < 900; i++) {
+    const v = 64 + Math.floor(rng() * 34);
+    ctx.fillStyle = `rgba(${v},${v + 3},${v + 6},0.28)`;
+    ctx.fillRect(rng() * 256, rng() * 256, 2, 2);
+  }
+
+  ctx.fillStyle = '#e7e5dd';
+  ctx.fillRect(0, 0, 14, 256);
+  ctx.fillRect(242, 0, 14, 256);
+
+  ctx.strokeStyle = '#eceae2';
+  ctx.lineWidth = 7;
+  const x0 = 18;
+  const x1 = 238;
+  const cw = (x1 - x0) / 2;
+  const ch = 128;
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 2; col++) {
+      const cx = x0 + (col + 0.5) * cw;
+      const cy = (r + 0.5) * ch;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ch / 2);
+      ctx.lineTo(cx + cw / 2, cy);
+      ctx.lineTo(cx, cy + ch / 2);
+      ctx.lineTo(cx - cw / 2, cy);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Tekstur Alun-Alun Tengah PDIKM: pelataran batu abu gelap berbingkai putih
+ * dengan motif Bintang Delapan (8-pointed compass star) berwarna krem batu di tengahnya.
+ */
+function createStarPlazaTexture() {
+  const size = 1024;
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d')!;
+  const rng = mulberry32(4099);
+
+  // 1. Latar batu andesit abu gelap
+  ctx.fillStyle = '#4c535b';
+  ctx.fillRect(0, 0, size, size);
+
+  // Variasi warna tipis antar-ubin kotak (26 kolom x 16 baris -> kotak persegi 1m x 1m di dunia 10.4x6.4)
+  const cols = 26;
+  const rows = 16;
+  const cw = size / cols;
+  const ch = size / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const delta = Math.floor((rng() - 0.5) * 14);
+      ctx.fillStyle = `rgb(${76 + delta}, ${83 + delta}, ${91 + delta})`;
+      ctx.fillRect(col * cw, r * ch, cw, ch);
+    }
+  }
+
+  // 2. Motif Bintang Delapan menyatu dengan lantai ubin
+  const cx = size / 2;
+  const cy = size / 2;
+  const outerMain = size * 0.39;
+  const outerDiag = size * 0.24;
+  const innerR = size * 0.105;
+
+  const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, outerMain);
+  grad.addColorStop(0, '#ead9bd');
+  grad.addColorStop(0.55, '#e6ddca');
+  grad.addColorStop(1, '#dbd3c1');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const angle = (i * Math.PI) / 8 - Math.PI / 2;
+    const r = i % 2 === 1 ? innerR : i % 4 === 0 ? outerMain : outerDiag;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(130, 122, 108, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Butiran batu halus di seluruh permukaan (termasuk di atas bintang agar menyatu)
+  for (let i = 0; i < 4500; i++) {
+    const dark = rng() > 0.5;
+    ctx.fillStyle = dark ? 'rgba(28, 32, 36, 0.14)' : 'rgba(255, 250, 240, 0.1)';
+    ctx.fillRect(rng() * size, rng() * size, 3, 3);
+  }
+
+  // 3. Grid nat ubin kotak-kotak digambar DI ATAS seluruh lantai & bintang
+  ctx.strokeStyle = 'rgba(28, 32, 36, 0.52)';
+  ctx.lineWidth = 2.5;
+  for (let col = 0; col <= cols; col++) {
+    const x = col * cw;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, size);
+    ctx.stroke();
+  }
+  for (let r = 0; r <= rows; r++) {
+    const y = r * ch;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+  }
+
+  // 4. Bingkai kanstin tepi putih bersih
+  ctx.strokeStyle = '#eae7df';
+  ctx.lineWidth = 24;
+  ctx.strokeRect(12, 12, size - 24, size - 24);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** Geometri 3 bidang bersilang untuk rumpun daun bertekstur alpha-cutout agar tampak rimbun dari segala arah. */
+function createFoliageCardGeometry(size: number): THREE.BufferGeometry {
+  const planes: THREE.PlaneGeometry[] = [
+    new THREE.PlaneGeometry(size, size),
+    new THREE.PlaneGeometry(size, size),
+    new THREE.PlaneGeometry(size, size),
+  ];
+  planes[1].rotateY(Math.PI / 3);
+  planes[2].rotateY((2 * Math.PI) / 3);
+  // Gabungkan atribut posisi, normal, uv, dan indeks secara manual tanpa ketergantungan tambahan
+  const pos: number[] = [];
+  const norm: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  let vOffset = 0;
+  for (const g of planes) {
+    const p = g.attributes.position;
+    const n = g.attributes.normal;
+    const u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      norm.push(n.getX(i), n.getY(i), n.getZ(i));
+      uv.push(u.getX(i), u.getY(i));
+    }
+    const gi = g.index!;
+    for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + vOffset);
+    vOffset += p.count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  merged.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  merged.setIndex(idx);
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+/** Geometri 2 bidang bersilang berbentuk X untuk rumpun rumput hias & bunga tepi. */
+function createCrossCardGeometry(w: number, h: number): THREE.BufferGeometry {
+  const a = new THREE.PlaneGeometry(w, h);
+  const b = new THREE.PlaneGeometry(w, h);
+  b.rotateY(Math.PI / 2);
+  const pos: number[] = [];
+  const norm: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  let off = 0;
+  for (const g of [a, b]) {
+    g.translate(0, h / 2, 0);
+    const p = g.attributes.position;
+    const n = g.attributes.normal;
+    const u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      norm.push(n.getX(i), n.getY(i), n.getZ(i));
+      uv.push(u.getX(i), u.getY(i));
+    }
+    const gi = g.index!;
+    for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + off);
+    off += p.count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  merged.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  merged.setIndex(idx);
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+/**
+ * Membangun lanskap taman depan & samping Rumah Gadang PDIKM Padang Panjang:
+ * - Hamparan rumput hijau, pelataran kolong, Alun-Alun Bintang Delapan, & jalan belah ketupat putih
+ * - Vegetasi tropis realistis (rumpun daun alpha-cutout, rumput berbunga, roset agave/palem,
+ *   pucuk merah berlapis, pohon hias bercabang, & cemara berdaun jarum)
+ * - Pencahayaan malam: 2 lampu depan utama berdaya terang + 4 lampu taman samping + deretan bollard jalan
+ */
+export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBuild {
+  const garden = new THREE.Group();
+  garden.name = 'pdikm-garden';
+  siteRoot.add(garden);
+
+  const rng = mulberry32(90210);
+  const platTop = topOf(SITE.platform.center[1], SITE.platform.size[1]); // 0.07
+
+  // --- Material Dasar Taman ---
+  const grassBaseTex = createGrassTexture();
+  grassBaseTex.repeat.set(42, 42);
+  const groundMaterial = new THREE.MeshStandardMaterial({ map: grassBaseTex, roughness: 0.98 });
+
+  const lawnTex = createGrassTexture();
+  lawnTex.repeat.set(14, 14);
+  const lawnMat = new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.96 });
+
+  const kolongStoneMat = new THREE.MeshStandardMaterial({ color: '#c6c2b4', roughness: 0.94 });
+  const curbMat = new THREE.MeshStandardMaterial({ color: '#e5e3db', roughness: 0.9 });
+  const plazaMat = new THREE.MeshStandardMaterial({ map: createStarPlazaTexture(), roughness: 0.88 });
+
+  // 1. Hamparan rumput utama di sekitar kompleks (world-scale)
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(350, 350), groundMaterial);
+  ground.name = 'garden-ground';
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  ground.position.y = SITE.groundY * siteRoot.scale.y;
+  scene.add(ground);
+
+  // 2. Teras taman hijau
+  const parkLawn = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 35), lawnMat);
+  parkLawn.name = 'garden-park-lawn';
+  parkLawn.position.set(0, platTop - 0.08, 8.0);
+  parkLawn.receiveShadow = true;
+  garden.add(parkLawn);
+
+  // 3. Pelataran batu kolong + sambungan tangga masuk
+  const kolongPad = new THREE.Mesh(new THREE.BoxGeometry(24.2, 0.02, 7.0), kolongStoneMat);
+  kolongPad.name = 'kolong-stone-terrace';
+  kolongPad.position.set(0, platTop + 0.008, 0.2);
+  kolongPad.receiveShadow = true;
+  garden.add(kolongPad);
+
+  const stairApron = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.02, 6.2), kolongStoneMat);
+  stairApron.name = 'stair-apron';
+  stairApron.position.set(0, platTop + 0.009, 6.5);
+  stairApron.receiveShadow = true;
+  garden.add(stairApron);
+
+  // 4. Alun-Alun Tengah Bintang Delapan
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.032, 6.4), plazaMat);
+  plaza.name = 'star-plaza';
+  plaza.position.set(0, platTop + 0.018, 12.5);
+  plaza.receiveShadow = true;
+  garden.add(plaza);
+
+  // 5. Jalan Setapak Motif Belah Ketupat Putih
+  const frontPath = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 0.03, 9.6),
+    new THREE.MeshStandardMaterial({ map: createDiamondPathTexture(1, 3.6), roughness: 0.9 })
+  );
+  frontPath.name = 'front-diamond-walkway';
+  frontPath.position.set(0, platTop + 0.017, 20.5);
+  frontPath.receiveShadow = true;
+  garden.add(frontPath);
+
+  const crossPathTex = createDiamondPathTexture(1, 4.4);
+  crossPathTex.center.set(0.5, 0.5);
+  crossPathTex.rotation = Math.PI / 2;
+  const crossPathMat = new THREE.MeshStandardMaterial({ map: crossPathTex, roughness: 0.9 });
+  for (const side of [-1, 1]) {
+    const crossPath = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.028, 1.4), crossPathMat);
+    crossPath.name = `cross-diamond-walkway-${side}`;
+    crossPath.position.set(side * 10.9, platTop + 0.016, 10.0);
+    crossPath.receiveShadow = true;
+    garden.add(crossPath);
+  }
+
+  const sidePathMat = new THREE.MeshStandardMaterial({
+    map: createDiamondPathTexture(1, 6.5),
+    roughness: 0.92,
+  });
+  for (const side of [-1, 1]) {
+    const sidePath = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.024, 24.0), sidePathMat);
+    sidePath.name = `side-walkway-${side}`;
+    sidePath.position.set(side * 16.0, platTop + 0.014, 4.5);
+    sidePath.receiveShadow = true;
+    garden.add(sidePath);
+  }
+
+  const backPathTex = createDiamondPathTexture(1, 10);
+  backPathTex.center.set(0.5, 0.5);
+  backPathTex.rotation = Math.PI / 2;
+  const backPath = new THREE.Mesh(
+    new THREE.BoxGeometry(33.2, 0.024, 1.2),
+    new THREE.MeshStandardMaterial({ map: backPathTex, roughness: 0.92 })
+  );
+  backPath.name = 'back-walkway';
+  backPath.position.set(0, platTop + 0.014, -7.8);
+  backPath.receiveShadow = true;
+  garden.add(backPath);
+
+  for (const side of [-1, 1]) {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.04, 0.14), curbMat);
+    curb.position.set(side * 7.6, platTop + 0.02, 3.7);
+    curb.receiveShadow = true;
+    garden.add(curb);
+  }
+
+  // --- Material Vegetasi Realistis (Alpha-Cutout Leaf Clusters) ---
+  const leafGreenMat = new THREE.MeshStandardMaterial({
+    map: createLeafClusterTexture(['#2b5422', '#3a6b2b', '#4d8236', '#5e9541', '#23451b'], 101, 52),
+    alphaTest: 0.45,
+    side: THREE.DoubleSide,
+    roughness: 0.85,
+  });
+  const leafBrightMat = new THREE.MeshStandardMaterial({
+    map: createLeafClusterTexture(['#4a7c2d', '#629839', '#7db042', '#95bd49', '#3b6623'], 202, 48),
+    alphaTest: 0.45,
+    side: THREE.DoubleSide,
+    roughness: 0.85,
+  });
+  const leafRedMat = new THREE.MeshStandardMaterial({
+    map: createLeafClusterTexture(['#a8321e', '#c44426', '#d65c32', '#8f2618', '#52782c'], 303, 52),
+    alphaTest: 0.45,
+    side: THREE.DoubleSide,
+    roughness: 0.84,
+  });
+  const leafMaroonMat = new THREE.MeshStandardMaterial({
+    map: createLeafClusterTexture(['#591f2e', '#73293a', '#441623', '#8c3645', '#3c4f24'], 404, 46),
+    alphaTest: 0.45,
+    side: THREE.DoubleSide,
+    roughness: 0.88,
+  });
+  const grassFlowerMat = new THREE.MeshStandardMaterial({
+    map: createOrnamentalGrassTexture(true, 505),
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+    roughness: 0.9,
+  });
+  const grassPlainMat = new THREE.MeshStandardMaterial({
+    map: createOrnamentalGrassTexture(false, 606),
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+    roughness: 0.9,
+  });
+  const pineFrondMat = new THREE.MeshStandardMaterial({
+    map: createPineFrondTexture(),
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+    roughness: 0.88,
+  });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4d3a2c', roughness: 0.94 });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: '#4c7a30', side: THREE.DoubleSide, roughness: 0.8 });
+  const bladeVariegatedMat = new THREE.MeshStandardMaterial({ color: '#7ea23b', side: THREE.DoubleSide, roughness: 0.8 });
+
+  const foliageCardGeo = createFoliageCardGeometry(1);
+  const grassCardGeo = createCrossCardGeometry(0.65, 0.44);
+  const dummy = new THREE.Object3D();
+
+  // Helper: tambah instanced leaf clusters untuk performa tinggi (1 draw call per material)
+  const greenClusters: [number, number, number, number][] = [];
+  const brightClusters: [number, number, number, number][] = [];
+  const redClusters: [number, number, number, number][] = [];
+  const maroonClusters: [number, number, number, number][] = [];
+
+  const pushClusterCloud = (
+    target: [number, number, number, number][],
+    cx: number,
+    cy: number,
+    cz: number,
+    radiusX: number,
+    radiusY: number,
+    count: number,
+    cardScale: number
+  ) => {
+    for (let i = 0; i < count; i++) {
+      const a = rng() * Math.PI * 2;
+      const r = Math.pow(rng(), 0.6) * radiusX;
+      const yOff = (rng() - 0.45) * radiusY * 2;
+      target.push([
+        cx + Math.cos(a) * r,
+        cy + yOff,
+        cz + Math.sin(a) * r,
+        cardScale * (0.78 + rng() * 0.44),
+      ]);
+    }
+  };
+
+  // 6. Barisan Rumput Hias & Bunga Biru-Ungu di tepi jalan setapak & depan kolong (seperti foto referensi!)
+  const flowerBorderSpots: [number, number, number][] = [];
+  const plainGrassSpots: [number, number, number][] = [];
+  for (const side of [-1, 1]) {
+    // Mengapit jalan masuk depan (belah ketupat)
+    for (let z = 16.0; z <= 24.4; z += 0.55) {
+      flowerBorderSpots.push([side * 1.66, platTop, z]);
+      plainGrassSpots.push([side * 1.98, platTop, z + 0.2]);
+    }
+    // Tepi depan petak rumput dalam sepanjang jalan melintang
+    for (let x = 2.3; x <= 12.6; x += 0.72) {
+      flowerBorderSpots.push([side * x, platTop, 9.05]);
+    }
+    // Tepi belakang petak rumput di dekat kolong rumah
+    for (let x = 2.4; x <= 11.8; x += 0.85) {
+      plainGrassSpots.push([side * x, platTop, 4.05]);
+    }
+  }
+  const addGrassInstances = (spots: [number, number, number][], mat: THREE.Material, name: string) => {
+    const inst = new THREE.InstancedMesh(grassCardGeo, mat, spots.length);
+    inst.name = name;
+    spots.forEach(([x, y, z], i) => {
+      dummy.position.set(x + (rng() - 0.5) * 0.14, y, z + (rng() - 0.5) * 0.14);
+      const s = 0.82 + rng() * 0.42;
+      dummy.scale.set(s, s * (0.85 + rng() * 0.35), s);
+      dummy.rotation.set(0, rng() * Math.PI, 0);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.castShadow = false;
+    inst.receiveShadow = true;
+    garden.add(inst);
+  };
+  addGrassInstances(flowerBorderSpots, grassFlowerMat, 'garden-flower-borders');
+  addGrassInstances(plainGrassSpots, grassPlainMat, 'garden-ornamental-grass');
+
+  // 7. Baris Semak Samping Berdaun (`SITE.shrubs`, selaras dengan collider Walk Mode)
+  const sideHedge = SITE.shrubs;
+  for (let i = 0; i < sideHedge.perSide * 2; i++) {
+    const side = i < sideHedge.perSide ? -1 : 1;
+    const j = i % sideHedge.perSide;
+    const sx = side * (sideHedge.x + 0.16 * Math.sin(j));
+    const sz = sideHedge.zStart + j * sideHedge.zStep;
+    pushClusterCloud(greenClusters, sx, 0.38, sz, 0.36, 0.24, 5, 0.68);
+  }
+
+  // 8. Semak Pucuk Merah Realistis (batang kayu + lapisan daun hijau bawah + pucuk merah atas + ring marun)
+  const pucukSpots: [number, number, number][] = [
+    [-5.0, 18.6, 1.05],
+    [5.0, 18.6, 1.05],
+    [-11.2, 18.2, 0.95],
+    [11.2, 18.2, 0.95],
+  ];
+  for (const [i, [px, pz, sc]] of pucukSpots.entries()) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * sc, 0.08 * sc, 0.42 * sc, 6), trunkMat);
+    stem.name = `pucuk-stem-${i}`;
+    stem.position.set(px, platTop + 0.21 * sc, pz);
+    stem.castShadow = true;
+    garden.add(stem);
+    // Ring tanaman marun rendah di dasar
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      maroonClusters.push([px + Math.cos(a) * 0.58 * sc, platTop + 0.14, pz + Math.sin(a) * 0.58 * sc, 0.42 * sc]);
+    }
+    pushClusterCloud(greenClusters, px, platTop + 0.44 * sc, pz, 0.42 * sc, 0.22 * sc, 7, 0.65 * sc);
+    pushClusterCloud(redClusters, px, platTop + 0.84 * sc, pz, 0.36 * sc, 0.24 * sc, 9, 0.62 * sc);
+  }
+
+  // 9. Pohon Hias Bercabang (mirip pohon rindang di kanan depan kolong pada foto referensi!)
+  const ornamentalTrees: [number, number, number, boolean][] = [
+    [6.6, 6.0, 1.05, false],
+    [-6.6, 6.0, 1.0, false],
+    [10.2, 5.6, 0.85, true],
+    [-10.2, 5.6, 0.85, true],
+    [3.8, 5.4, 0.68, false],
+    [-3.8, 5.4, 0.68, false],
+  ];
+  for (const [i, [tx, tz, sc, reddish]] of ornamentalTrees.entries()) {
+    const tree = new THREE.Group();
+    tree.name = `ornamental-tree-${i}`;
+    tree.position.set(tx, platTop, tz);
+    // Batang utama sedikit melengkung + 3 cabang
+    const mainTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * sc, 0.11 * sc, 1.05 * sc, 7), trunkMat);
+    mainTrunk.position.y = 0.52 * sc;
+    mainTrunk.castShadow = true;
+    tree.add(mainTrunk);
+
+    const branches: [number, number, number][] = [
+      [0.34, 1.25, 0.16],
+      [-0.32, 1.32, 0.22],
+      [0.08, 1.42, -0.32],
+    ];
+    for (const [bx, by, bz] of branches) {
+      const p0 = new THREE.Vector3(0, 0.78 * sc, 0);
+      const p1 = new THREE.Vector3(bx * sc, by * sc, bz * sc);
+      const dir = p1.clone().sub(p0);
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * sc, 0.055 * sc, dir.length(), 6), trunkMat);
+      br.position.copy(p0).add(p1).multiplyScalar(0.5);
+      br.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      br.castShadow = true;
+      tree.add(br);
+      pushClusterCloud(
+        reddish ? redClusters : greenClusters,
+        tx + bx * sc,
+        platTop + by * sc + 0.12 * sc,
+        tz + bz * sc,
+        0.48 * sc,
+        0.3 * sc,
+        6,
+        0.78 * sc
+      );
+      pushClusterCloud(
+        brightClusters,
+        tx + bx * sc,
+        platTop + by * sc + 0.25 * sc,
+        tz + bz * sc,
+        0.36 * sc,
+        0.2 * sc,
+        3,
+        0.64 * sc
+      );
+    }
+    garden.add(tree);
+  }
+
+  // 10. Roset Agave / Palem Hias Berdaun Melengkung (di-batch dengan InstancedMesh agar ringan)
+  const rosetteBladeGeo = new THREE.PlaneGeometry(0.11, 0.56, 1, 4);
+  {
+    const p = rosetteBladeGeo.attributes.position;
+    for (let v = 0; v < p.count; v++) {
+      const py = p.getY(v) + 0.28;
+      const t = py / 0.56;
+      p.setX(v, p.getX(v) * (1 - t * 0.82));
+      p.setY(v, py * (1 - t * 0.22));
+      p.setZ(v, t * t * 0.34);
+    }
+    rosetteBladeGeo.computeVertexNormals();
+  }
+  const rosetteSpots: [number, number, number, boolean][] = [
+    [-3.6, 16.4, 0.95, true],
+    [3.6, 16.4, 0.95, true],
+    [-5.8, 15.8, 1.15, false],
+    [5.8, 15.8, 1.15, false],
+    [-8.4, 6.8, 1.0, false],
+    [8.4, 6.8, 1.0, false],
+    [-4.2, 7.6, 0.85, true],
+    [4.2, 7.6, 0.85, true],
+  ];
+  const rosetteMatrices: { regular: THREE.Matrix4[]; variegated: THREE.Matrix4[] } = {
+    regular: [],
+    variegated: [],
+  };
+  const bladeDummy = new THREE.Object3D();
+  bladeDummy.rotation.order = 'YXZ';
+  for (const [rx, rz, sc, variegated] of rosetteSpots) {
+    const target = variegated ? rosetteMatrices.variegated : rosetteMatrices.regular;
+    for (let i = 0; i < 12; i++) {
+      bladeDummy.position.set(rx, platTop + 0.02, rz);
+      bladeDummy.rotation.set(0.28 + (i % 2) * 0.22, (i / 12) * Math.PI * 2 + rng() * 0.2, 0);
+      bladeDummy.scale.setScalar(sc);
+      bladeDummy.updateMatrix();
+      target.push(bladeDummy.matrix.clone());
+    }
+  }
+  for (const [key, mat] of [
+    ['regular', bladeMat],
+    ['variegated', bladeVariegatedMat],
+  ] as const) {
+    const list = rosetteMatrices[key];
+    const inst = new THREE.InstancedMesh(rosetteBladeGeo, mat, list.length);
+    inst.name = `garden-rosettes-${key}`;
+    list.forEach((m, i) => inst.setMatrixAt(i, m));
+    inst.receiveShadow = true;
+    garden.add(inst);
+  }
+
+  // Rumpun tanaman marun & semak hias rendah di sekitar taman dalam
+  for (const [mx, mz] of [
+    [-5.2, 7.2],
+    [5.2, 7.2],
+    [-11.5, 7.4],
+    [11.5, 7.4],
+  ]) {
+    pushClusterCloud(maroonClusters, mx, platTop + 0.26, mz, 0.42, 0.18, 6, 0.58);
+  }
+
+  // 11. Pohon Pinus / Cemara Realistis (daun jarum rimbun bertingkat, pucuk lancip, 1 InstancedMesh)
+  const frondGeo = new THREE.PlaneGeometry(1, 1);
+  frondGeo.translate(0, 0.5, 0);
+  const cemaraSpots: [number, number, number][] = [
+    [-17.6, -2.5, 1.15],
+    [17.6, -2.0, 1.08],
+    [-17.6, 4.8, 0.96],
+    [17.6, 5.2, 0.98],
+  ];
+  const pineFrondMatrices: THREE.Matrix4[] = [];
+  const frondDummy = new THREE.Object3D();
+  frondDummy.rotation.order = 'YXZ';
+  for (const [i, [tx, tz, sc]] of cemaraSpots.entries()) {
+    const totalH = 7.9 * sc;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * sc, 0.22 * sc, totalH, 7), trunkMat);
+    trunk.name = `cemara-trunk-${i}`;
+    trunk.position.set(tx, platTop + totalH / 2, tz);
+    trunk.castShadow = true;
+    garden.add(trunk);
+
+    const tiers = 15;
+    for (let tier = 0; tier < tiers; tier++) {
+      const t = tier / (tiers - 1);
+      const y = platTop + (1.15 + t * 6.35) * sc;
+      const frondLen = 2.35 * Math.pow(1 - t * 0.84, 0.95) * sc;
+      const count = Math.max(5, Math.round(11 - t * 5));
+      for (let k = 0; k < count; k++) {
+        const a = (k / count) * Math.PI * 2 + tier * 0.55;
+        frondDummy.position.set(tx, y, tz);
+        frondDummy.rotation.set(1.16 - t * 0.62, a, 0);
+        frondDummy.scale.set(frondLen * 0.82, frondLen, 1);
+        frondDummy.updateMatrix();
+        pineFrondMatrices.push(frondDummy.matrix.clone());
+      }
+    }
+    // Pucuk lancip di puncak pohon pinus (4 bidang jarum tegak bersilang meruncing ke ujung)
+    for (let k = 0; k < 4; k++) {
+      frondDummy.position.set(tx, platTop + 7.2 * sc, tz);
+      frondDummy.rotation.set(0, (k / 4) * Math.PI, 0);
+      frondDummy.scale.set(0.68 * sc, 1.55 * sc, 1);
+      frondDummy.updateMatrix();
+      pineFrondMatrices.push(frondDummy.matrix.clone());
+    }
+  }
+  const pineFrondsInst = new THREE.InstancedMesh(frondGeo, pineFrondMat, pineFrondMatrices.length);
+  pineFrondsInst.name = 'garden-pine-fronds';
+  pineFrondMatrices.forEach((m, i) => pineFrondsInst.setMatrixAt(i, m));
+  pineFrondsInst.receiveShadow = true;
+  garden.add(pineFrondsInst);
+
+  // 12. Pepohonan Rindang Latar Belakang (batang bercabang + awan daun alpha-cutout)
+  const backTreeSpots: [number, number, number][] = [
+    [-13.5, -11.5, 1.2],
+    [-7.5, -13.0, 1.35],
+    [7.5, -13.2, 1.3],
+    [13.8, -11.5, 1.15],
+  ];
+  for (const [i, [tx, tz, sc]] of backTreeSpots.entries()) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.3 * sc, 2.8 * sc, 7), trunkMat);
+    trunk.name = `back-tree-trunk-${i}`;
+    trunk.position.set(tx, SITE.groundY + 1.4 * sc, tz);
+    trunk.castShadow = true;
+    garden.add(trunk);
+    pushClusterCloud(greenClusters, tx, SITE.groundY + 3.6 * sc, tz, 1.8 * sc, 1.15 * sc, 14, 1.9 * sc);
+    pushClusterCloud(brightClusters, tx, SITE.groundY + 4.3 * sc, tz, 1.3 * sc, 0.75 * sc, 7, 1.55 * sc);
+  }
+
+  // Bangun 4 InstancedMesh daun (efisien: seluruh dedaunan taman hanya 4 draw call!)
+  const emitLeafInstances = (
+    list: [number, number, number, number][],
+    mat: THREE.Material,
+    name: string
+  ) => {
+    if (list.length === 0) return;
+    const inst = new THREE.InstancedMesh(foliageCardGeo, mat, list.length);
+    inst.name = name;
+    list.forEach(([x, y, z, s], i) => {
+      dummy.position.set(x, y, z);
+      dummy.scale.setScalar(s);
+      dummy.rotation.set((rng() - 0.5) * 0.35, rng() * Math.PI * 2, (rng() - 0.5) * 0.35);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.castShadow = false;
+    inst.receiveShadow = true;
+    garden.add(inst);
+  };
+  emitLeafInstances(greenClusters, leafGreenMat, 'garden-leaves-green');
+  emitLeafInstances(brightClusters, leafBrightMat, 'garden-leaves-bright');
+  emitLeafInstances(redClusters, leafRedMat, 'garden-leaves-red');
+  emitLeafInstances(maroonClusters, leafMaroonMat, 'garden-leaves-maroon');
+
+  // --- 13. Pencahayaan Malam Taman: 2 Lampu Depan Utama + 4 Lampu Samping + Deretan Bollard ---
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#7e868c', roughness: 0.42, metalness: 0.6 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: '#2b3036', roughness: 0.5, metalness: 0.55 });
+  const lampHeadMat = new THREE.MeshStandardMaterial({
+    color: '#fff8e3',
+    emissive: '#ffca72',
+    emissiveIntensity: 0.2,
+    roughness: 0.2,
+  });
+  const glowTex = createGlowTexture();
+
+  const nightLights: { light: THREE.PointLight; baseIntensity: number }[] = [];
+  const glowSprites: { sprite: THREE.Sprite; baseOpacity: number }[] = [];
+
+  /** Tambah tiang lampu taman melengkung dengan PointLight nyata dan halo cahaya hangat (tanpa kerucut). */
+  function addLampPost(
+    name: string,
+    x: number,
+    z: number,
+    height: number,
+    armDirX: number,
+    armDirZ: number,
+    intensity: number,
+    distance: number
+  ) {
+    const group = new THREE.Group();
+    group.name = name;
+    group.position.set(x, platTop, z);
+
+    // Dudukan dasar tiang
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.22, 8), darkMetalMat);
+    base.position.y = 0.11;
+    base.castShadow = true;
+    group.add(base);
+
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.18, 0),
+      new THREE.Vector3(0, height * 0.72, 0),
+      new THREE.Vector3(0, height * 0.92, 0),
+      new THREE.Vector3(armDirX * 0.34, height * 1.03, armDirZ * 0.34),
+      new THREE.Vector3(armDirX * 0.72, height, armDirZ * 0.72),
+    ]);
+    const pole = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.042, 6, false), poleMat);
+    pole.castShadow = true;
+    group.add(pole);
+
+    const hx = armDirX * 0.76;
+    const hy = height - 0.03;
+    const hz = armDirZ * 0.76;
+
+    // Tudung lampu atas + kaca pemancar bawah
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.18), darkMetalMat);
+    cap.position.set(hx, hy + 0.04, hz);
+    group.add(cap);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.15), lampHeadMat);
+    head.position.set(hx, hy - 0.01, hz);
+    group.add(head);
+
+    // PointLight nyata (opsional saat intensity > 0 agar shader tetap ringan di WebGL software)
+    if (intensity > 0) {
+      const light = new THREE.PointLight('#ffcf86', 0, distance * MODEL_SCALE_XZ, 1.65);
+      light.position.set(hx, hy - 0.18, hz);
+      group.add(light);
+      nightLights.push({ light, baseIntensity: intensity * MODEL_SCALE_XZ * MODEL_SCALE_XZ });
+    }
+
+    // Halo cahaya hangat pada bola lampu
+    const spriteMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: '#ffda99',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.position.set(hx, hy - 0.06, hz);
+    sprite.scale.set(1.45, 1.45, 1);
+    group.add(sprite);
+    glowSprites.push({ sprite, baseOpacity: 0.92 });
+
+    garden.add(group);
+  }
+
+  // 2 Lampu Depan Utama (di sudut Alun-Alun Bintang — terang & memancarkan sinar ke plaza + tangga)
+  addLampPost('front-lamp-left', -5.45, 15.1, 3.65, 1, -0.25, 22, 18);
+  addLampPost('front-lamp-right', 5.45, 15.1, 3.65, -1, -0.25, 22, 18);
+
+  // 4 Lampu Taman Samping (2 PointLight jangkauan luas + 4 tiang bersinar agar tetap ringan)
+  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 20, 20);
+  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 20, 20);
+  addLampPost('side-lamp-mid-left', -13.8, 1.4, 3.3, 0.9, 0.15, 0, 0);
+  addLampPost('side-lamp-mid-right', 13.8, 1.4, 3.3, -0.9, 0.15, 0, 0);
+
+  // Deretan Lampu Bollard Pendek di tepi jalan setapak belah ketupat (persis seperti foto referensi!)
+  const bollardSpots: [number, number][] = [];
+  for (const side of [-1, 1]) {
+    // Sepanjang jalan masuk depan
+    for (const z of [16.6, 19.0, 21.4, 23.8]) bollardSpots.push([side * 1.44, z]);
+    // Sepanjang jalan melintang depan
+    for (const x of [5.8, 8.8, 11.8]) bollardSpots.push([side * x, 9.22]);
+    // Sepanjang jalur samping kiri & kanan
+    for (const z of [-4.2, 0.2, 4.8]) bollardSpots.push([side * 15.1, z]);
+  }
+  const bollardBodyGeo = new THREE.BoxGeometry(0.11, 0.28, 0.11);
+  const bollardGlassGeo = new THREE.BoxGeometry(0.1, 0.12, 0.1);
+  const bollardCapGeo = new THREE.BoxGeometry(0.14, 0.035, 0.14);
+
+  for (const [i, [bx, bz]] of bollardSpots.entries()) {
+    const b = new THREE.Group();
+    b.name = `garden-bollard-${i}`;
+    b.position.set(bx, platTop, bz);
+
+    const body = new THREE.Mesh(bollardBodyGeo, darkMetalMat);
+    body.position.y = 0.14;
+    body.castShadow = true;
+    b.add(body);
+
+    const glass = new THREE.Mesh(bollardGlassGeo, lampHeadMat);
+    glass.position.y = 0.34;
+    b.add(glass);
+
+    const cap = new THREE.Mesh(bollardCapGeo, darkMetalMat);
+    cap.position.y = 0.415;
+    b.add(cap);
+
+    const glowMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: '#ffcf7d',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.position.y = 0.34;
+    glow.scale.set(0.68, 0.68, 1);
+    b.add(glow);
+    glowSprites.push({ sprite: glow, baseOpacity: 0.78 });
+
+    garden.add(b);
+  }
+
+  function updateNight(nightMix: number, enabled: boolean) {
+    // Mulai menyala halus saat senja (nightMix > 0.15) dan terang penuh saat malam
+    const glowFactor = enabled ? THREE.MathUtils.smoothstep(nightMix, 0.12, 0.72) : 0;
+    lampHeadMat.emissiveIntensity = glowFactor > 0.01 ? 0.3 + glowFactor * 3.2 : 0;
+    for (const { light, baseIntensity } of nightLights) {
+      light.visible = glowFactor > 0.01;
+      light.intensity = baseIntensity * glowFactor;
+    }
+    for (const { sprite, baseOpacity } of glowSprites) {
+      sprite.visible = glowFactor > 0.01;
+      sprite.material.opacity = baseOpacity * glowFactor;
+    }
+  }
+
+  return { lampMaterials: [], groundMaterial, updateNight };
+}
