@@ -217,21 +217,40 @@ function renderReferenceGallery() {
 }
 
 function renderPartButtons() {
-  const container = el('parts-list');
-  container.innerHTML = '';
-  for (const [id, entry] of Object.entries(partInfo)) {
-    const tr = entry[lang];
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'part-button';
-    b.dataset.part = id;
-    const isSelected = selected === id;
-    b.classList.toggle('active', isSelected);
-    b.setAttribute('aria-pressed', String(isSelected));
-    b.innerHTML = `<span class="part-meta"><span class="part-tag">${entry.tag}</span><span class="part-name">${tr.title}</span></span><svg class="part-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 10l6-6M5 4h5v5"/></svg>`;
-    b.addEventListener('click', () => selectPart(selected === id ? null : (id as PartId)));
-    container.appendChild(b);
-  }
+	const container = el('parts-list');
+	container.innerHTML = '';
+
+	let museumHeadingAdded = false;
+
+	for (const [rawId, entry] of Object.entries(partInfo)) {
+		const id = rawId as PartId;
+
+		// Add a separate heading before the first museum exhibit.
+		if (id.startsWith('museum') && !museumHeadingAdded) {
+			const heading = document.createElement('h3');
+			heading.className = 'part-section-heading';
+			heading.textContent = uiText[lang].museumCollectionHeading;
+			container.appendChild(heading);
+			museumHeadingAdded = true;
+		}
+
+		const tr = entry[lang];
+		const b = document.createElement('button');
+
+		b.type = 'button';
+		b.className = 'part-button';
+		b.dataset.part = id;
+
+		const isSelected = selected === id;
+		b.classList.toggle('active', isSelected);
+		b.setAttribute('aria-pressed', String(isSelected));
+
+		b.innerHTML = `<span class="part-meta"><span class="part-tag">${entry.tag}</span><span class="part-name">${tr.title}</span></span><svg class="part-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 10l6-6M5 4h5v5"/></svg>`;
+
+		b.addEventListener('click', () => selectPart(selected === id ? null : id));
+
+		container.appendChild(b);
+	}
 }
 
 function updateDetailCard() {

@@ -104,6 +104,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   while (interiorBuild.group.children.length > 0) {
     parts.interior.add(interiorBuild.group.children[0]);
   }
+  Object.assign(parts, interiorBuild.museumItems);
   const ceilingGroup = interiorBuild.ceilingGroup;
   for (const {x,z,rise} of supports) {
     // Ground-anchored, extended by the lift so the column still reaches the raised roof.
