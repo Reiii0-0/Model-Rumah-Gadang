@@ -186,6 +186,22 @@ export const SITE = {
   shrubs: { x: 14.2, zStart: -7.4, zStep: 1.08, perSide: 14, radius: 0.45 },
 } as const;
 
+/**
+ * Four Rangkiang (lumbung padi) standing symmetrically in front of the Rumah Gadang,
+ * two on each side of the central entrance stair and walkway. Ground-anchored (not lifted
+ * by FLOOR_LIFT); kolong stays open underneath between the four corner pillars.
+ */
+export const RANGKIANG = {
+  positionsX: [-10.4, -7.4, 7.4, 10.4] as readonly number[],
+  z: 12.2,
+  pad: { width: 1.55, depth: 1.7, thickness: 0.08, topY: 0.095 },
+  pillar: { offsetX: 0.46, offsetZ: 0.52, size: 0.13 },
+  kolongClear: 1.05,
+  beamDepth: 0.14,
+  body: { bottomW: 1.04, bottomD: 1.16, topW: 1.24, topD: 1.38, height: 1.15 },
+  roof: { halfX: 1.24, halfZ: 1.28, eaveY: 2.38, ridgeY: 3.55, tipY: 4.75, finialHeight: 0.55 },
+} as const;
+
 /** Elevation study requested for the model. Four bays lead to three rising outer
  * bays on each wing; the third outer front window is a reconstruction assumption. */
 export interface FrontBay { x: number; width: number; rise: number; wallZ: number }

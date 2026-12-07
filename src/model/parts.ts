@@ -183,6 +183,27 @@ export const partInfo = {
         'Marujuak foto Inside the PDIKM.JPG (CC BY-SA 3.0). Susunan parabot di lua jangkauan foto disusun sacaro simetris.',
     },
   },
+  rangkiang: {
+    tag: 'LUMBUNG',
+    id: {
+      title: 'Rangkiang (Lumbung)',
+      subtitle: 'Empat Lumbung Padi Halaman Depan',
+      category: 'BANGUNAN PENDUKUNG · LUMBUNG ADAT',
+      description:
+        'Empat bangunan rangkiang berdiri simetris di kiri dan kanan jalan masuk halaman depan. Masing-masing bertumpu pada empat tiang kayu di atas umpak batu dengan kolong terbuka, badan miring keluar berpanel vertikal hitam-putih, singkok berukir, serta atap gonjong berpuncak ganda.',
+      evidence:
+        'Bentuk atap gonjong ganda, badan belang vertikal hitam-putih, dan posisi berjajar di halaman depan mengacu pada foto dokumentasi rangkiang PDIKM Padang Panjang. Ukuran metrik dan jarak antarunit merupakan pendekatan proporsional.',
+    },
+    min: {
+      title: 'Rangkiang (Lumbuang)',
+      subtitle: 'Ampek Lumbuang Padi Halaman Muko',
+      category: 'BANGUNAN PANDUKUANG · LUMBUANG ADAIK',
+      description:
+        'Ampek bangunan rangkiang tagak sajaja di kida jo suok jalan masuak halaman muko. Tiok rangkiang batumpu di ateh ampek tonggak kayu jo kolong tabukak, badan miriang kalua bapanel itam-putiah, singkok baukia, sarato atok gonjong bapuncak duo.',
+      evidence:
+        'Bantuak atok gonjong duo, badan balang itam-putiah, jo lataknyo di halaman muko marujuak foto dokumentasi rangkiang PDIKM Padang Panjang. Ukuran jo jaraknyo adolah pandakatan proporsional.',
+    },
+  },
 } as const satisfies Record<string, PartEntry>;
 
 export type PartId = keyof typeof partInfo;
@@ -198,7 +219,7 @@ export const uiText = {
     introCopy:
       'Amati konstruksi atap gonjong, ragam ukiran kayu, serta tata ruang dalam Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau.',
     partsHeading: 'Komponen Arsitektur',
-    partsCount: '8 Elemen',
+    partsCount: '9 Elemen',
     defaultCategory: 'KAJIAN STRUKTUR & RUANG',
     defaultTitle: 'Pilih komponen pada model atau daftar di atas.',
     defaultDescription:
@@ -297,7 +318,7 @@ export const uiText = {
     introCopy:
       'Caliak bantuak atok gonjong, ragam ukiran kayu, sarato susunan ruang dalam Pusek Dokumentasi jo Informasi Kabudayaan Minangkabau.',
     partsHeading: 'Bagian Bangunan Adat',
-    partsCount: '8 Bagian',
+    partsCount: '9 Bagian',
     defaultCategory: 'KAJIAN BANTUAK & RUANG ADAT',
     defaultTitle: 'Piliahlah bagian rumah pado model atau daftar di ateh.',
     defaultDescription:
