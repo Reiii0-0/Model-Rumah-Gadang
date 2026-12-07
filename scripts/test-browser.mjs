@@ -83,9 +83,9 @@ try {
   await page.goto('http://127.0.0.1:4173');
   await ready(page);
 
-  await check('WebGL context, eight semantic parts, antialias and shadow map', async () => {
+  await check('WebGL context, nine semantic parts, antialias and shadow map', async () => {
     const s = await snapshot();
-    assert.equal(s.parts.length, 8);
+    assert.equal(s.parts.length, 9);
     assert.equal(s.antialias, true);
     assert.equal(s.shadowEnabled, true);
     assert.deepEqual(s.shadowMap, [2048, 2048]);
@@ -94,8 +94,8 @@ try {
 
   await capturePng('evidence/final/desktop.png');
 
-  await check('All eight part buttons select, highlight and describe their component', async () => {
-    for (const id of ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior']) {
+  await check('All nine part buttons select, highlight and describe their component', async () => {
+    for (const id of ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior', 'rangkiang']) {
       await page.locator(`[data-part="${id}"]`).click();
       assert.equal((await snapshot()).selected, id);
       assert.ok((await page.locator('#detail-description').textContent()).length > 40);
