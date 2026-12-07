@@ -9,15 +9,12 @@ export interface FurnitureBounds {
 }
 
 export interface InteriorBuild {
-  group: THREE.Group;
-  ceilingGroup: THREE.Group;
-  /**
-   * Measured here, before mergeStaticPart() fuses the meshes and the per-object
-   * extents are lost. Rotated assemblies get a conservative (larger) box.
-   */
-  furniture: FurnitureBounds[];
-  lampLights: THREE.Light[];
-  lampMaterials: THREE.MeshStandardMaterial[];
+	group: THREE.Group;
+	ceilingGroup: THREE.Group;
+	furniture: FurnitureBounds[];
+	lampLights: THREE.Light[];
+	lampMaterials: THREE.MeshStandardMaterial[];
+	museumItems: Record<string, THREE.Group>;
 }
 
 export function buildInterior(
@@ -31,6 +28,7 @@ export function buildInterior(
 ): InteriorBuild {
   const lampLights: THREE.Light[] = [];
   const group = new THREE.Group();
+  const museumItems: Record<string, THREE.Group> = {};
   group.name = 'interior';
   group.userData.partId = 'interior';
 
@@ -287,38 +285,796 @@ export function buildInterior(
         box(deskGroup, `reception-chair-leg-${cx}-${lx}-${lz}`, [0.05, 0.45, 0.05], [cx + lx, 0.225, -0.62 + lz], timber);
   }
 
-  // 8. Glass-and-Timber Museum Display Vitrines (etalase kaca koleksi naskah & adat)
+
+  // 8. Glass-and-Timber Museum Display Vitrines with Minangkabau artifacts
   const vitrines: THREE.Group[] = [];
+
+  const artifactRed = mat('#782e2b', 0.82);
+  const artifactGold = mat('#c8a951', 0.32, 0.68);
+  const artifactPaper = mat('#e8d9b8', 0.94);
+  const artifactInk = mat('#493426', 0.9);
+  const artifactClay = mat('#a65335', 0.78);
+  const artifactGreen = mat('#536d3e', 0.88);
+  const artifactBlack = mat('#29251f', 0.7);
+  const artifactBamboo = mat('#c7a66c', 0.84);
+
+  function exhibitMesh(
+    parent: THREE.Object3D,
+    name: string,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    pos: [number, number, number],
+    rot: [number, number, number] = [0, 0, 0]
+  ) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    mesh.position.set(...pos);
+    mesh.rotation.set(...rot);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function exhibitCylinder(
+    parent: THREE.Object3D,
+    name: string,
+    radiusTop: number,
+    radiusBottom: number,
+    height: number,
+    pos: [number, number, number],
+    material: THREE.Material,
+    rot: [number, number, number] = [0, 0, 0],
+    segments = 12
+  ) {
+    return exhibitMesh(
+      parent,
+      name,
+      new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments),
+      material,
+      pos,
+      rot
+    );
+  }
+
+  function exhibitLathe(
+    parent: THREE.Object3D,
+    name: string,
+    profile: [number, number][],
+    pos: [number, number, number],
+    material: THREE.Material,
+    segments = 16
+  ) {
+    const points = profile.map(([radius, height]) => new THREE.Vector2(radius, height));
+
+    return exhibitMesh(
+      parent,
+      name,
+      new THREE.LatheGeometry(points, segments),
+      material,
+      pos
+    );
+  }
+
+  function exhibitTorus(
+    parent: THREE.Object3D,
+    name: string,
+    radius: number,
+    tube: number,
+    pos: [number, number, number],
+    material: THREE.Material,
+    rot: [number, number, number] = [0, 0, 0]
+  ) {
+    return exhibitMesh(
+      parent,
+      name,
+      new THREE.TorusGeometry(radius, tube, 8, 24),
+      material,
+      pos,
+      rot
+    );
+  }
+
+  function exhibitBlade(
+    parent: THREE.Object3D,
+    name: string,
+    points: [number, number][],
+    pos: [number, number, number],
+    material: THREE.Material
+  ) {
+    const shape = new THREE.Shape();
+    shape.moveTo(points[0][0], points[0][1]);
+
+    for (let i = 1; i < points.length; i++) {
+      shape.lineTo(points[i][0], points[i][1]);
+    }
+
+    shape.closePath();
+
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.025,
+      bevelEnabled: true,
+      bevelSegments: 1,
+      steps: 1,
+      bevelSize: 0.004,
+      bevelThickness: 0.003,
+    });
+
+    return exhibitMesh(parent, name, geometry, material, pos);
+  }
+
   function addVitrine(id: string, x: number, z: number, w: number, d: number, h = 1.62) {
     const v = new THREE.Group();
     v.name = `vitrine-${id}`;
     v.position.set(x, 2.05, z);
     group.add(v);
     vitrines.push(v);
-    // Base cabinet, mid shelf, top cap
+
+    // Base cabinet, shelves, and top frame
     box(v, `${id}-base`, [w, 0.38, d], [0, 0.19, 0], mahogany);
     box(v, `${id}-shelf-1`, [w - 0.08, 0.035, d - 0.08], [0, 0.82, 0], creamShelf);
     box(v, `${id}-shelf-2`, [w - 0.08, 0.035, d - 0.08], [0, 1.22, 0], creamShelf);
     box(v, `${id}-top-frame`, [w + 0.04, 0.06, d + 0.04], [0, h, 0], timber);
+
     // Corner posts
-    for (const sx of [-1, 1])
+    for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        box(v, `${id}-post-${sx}-${sz}`, [0.06, h, 0.06], [sx * (w / 2 - 0.03), h / 2, sz * (d / 2 - 0.03)], timber);
+        box(
+          v,
+          `${id}-post-${sx}-${sz}`,
+          [0.06, h, 0.06],
+          [sx * (w / 2 - 0.03), h / 2, sz * (d / 2 - 0.03)],
+          timber
+        );
       }
-    // Exhibited archival manuscripts & artifacts on the shelves
-    for (const sx of [-0.28 * w, 0, 0.28 * w]) {
-      box(v, `${id}-manuscript-top-${sx}`, [0.26, 0.04, 0.2], [sx, 1.26, 0], creamShelf, 0.08);
-      box(v, `${id}-artifact-mid-${sx}`, [0.22, 0.12, 0.18], [sx, 0.9, 0], sx < 0 ? redStand : brass);
     }
+
     // Transparent glass enclosure
-    box(v, `${id}-glass`, [w - 0.04, h - 0.42, d - 0.04], [0, 0.38 + (h - 0.42) / 2, 0], vitrineGlass);
+    const glassGroup = new THREE.Group();
+    glassGroup.name = `${id}-glass-layer`;
+    glassGroup.userData.keepSeparateGroup = true;
+    v.add(glassGroup);
+
+    const glass = box(
+      glassGroup,
+      `${id}-glass`,
+      [w - 0.04, h - 0.42, d - 0.04],
+      [0, 0.38 + (h - 0.42) / 2, 0],
+      vitrineGlass
+    );
+
+    // Allow clicks to pass through the glass to the displayed artifacts
+    glass.raycast = () => {};
+
+    return v;
   }
-  addVitrine('center-right-1', 2.65, -1.5, 2.1, 0.7, 1.65);
-  addVitrine('center-right-2', 5.25, -1.5, 2.1, 0.7, 1.65);
-  addVitrine('rear-left-1', -5.8, -3.15, 1.85, 0.68, 1.72);
-  addVitrine('rear-left-2', -3.2, -3.15, 1.85, 0.68, 1.72);
-  addVitrine('rear-right-1', 3.2, -3.15, 1.85, 0.68, 1.72);
-  addVitrine('rear-right-2', 5.8, -3.15, 1.85, 0.68, 1.72);
+
+  // Vitrine 1: Traditional clothing, songket, and jewelry
+  const clothingVitrine = addVitrine('rear-left-1', -5.8, -3.15, 1.85, 0.68, 1.72);
+
+  // Folded songket fabric
+  box(clothingVitrine, 'songket-display-base', [0.7, 0.025, 0.34], [-0.4, 0.86, 0], darkBronze);
+  box(clothingVitrine, 'folded-songket-bottom', [0.62, 0.07, 0.3], [-0.4, 0.91, 0], artifactRed);
+  box(clothingVitrine, 'folded-songket-top', [0.56, 0.025, 0.3], [-0.4, 0.957, 0], mahogany);
+
+  for (let i = 0; i < 7; i++) {
+    box(
+      clothingVitrine,
+      `songket-gold-thread-${i}`,
+      [0.012, 0.006, 0.28],
+      [-0.65 + i * 0.085, 0.974, 0],
+      artifactGold
+    );
+  }
+
+  for (let i = 0; i < 3; i++) {
+    box(
+      clothingVitrine,
+      `songket-cross-pattern-${i}`,
+      [0.54, 0.006, 0.012],
+      [-0.4, 0.974, -0.08 + i * 0.08],
+      artifactGold
+    );
+  }
+
+  // Suntiang golden bridal headdress
+  box(clothingVitrine, 'suntiang-display-stand', [0.48, 0.025, 0.2], [0.42, 1.255, 0], darkBronze);
+
+  exhibitMesh(
+    clothingVitrine,
+    'suntiang-main-arch',
+    new THREE.TorusGeometry(0.16, 0.012, 6, 24, Math.PI),
+    artifactGold,
+    [0.42, 1.31, 0]
+  );
+
+  for (let i = 0; i <= 8; i++) {
+    const angle = (Math.PI * i) / 8;
+    const x = 0.42 + Math.cos(angle) * 0.16;
+    const y = 1.31 + Math.sin(angle) * 0.16;
+
+    const ornament = exhibitMesh(
+      clothingVitrine,
+      `suntiang-golden-ornament-${i}`,
+      new THREE.SphereGeometry(1, 8, 6),
+      artifactGold,
+      [x, y, 0]
+    );
+
+    ornament.scale.set(0.035, 0.065, 0.025);
+    ornament.rotation.z = angle - Math.PI / 2;
+  }
+
+  const suntiangCenter = exhibitMesh(
+    clothingVitrine,
+    'suntiang-center-ornament',
+    new THREE.SphereGeometry(0.045, 12, 8),
+    artifactRed,
+    [0.42, 1.31, 0.025]
+  );
+  suntiangCenter.scale.set(1, 1.15, 0.55);
+
+  // Traditional bracelets
+  exhibitTorus(
+    clothingVitrine,
+    'traditional-bracelet-1',
+    0.075,
+    0.012,
+    [0.42, 0.9, 0],
+    artifactGold,
+    [Math.PI / 2, 0, 0]
+  );
+
+  exhibitTorus(
+    clothingVitrine,
+    'traditional-bracelet-2',
+    0.055,
+    0.01,
+    [0.42, 0.9, 0],
+    brass,
+    [Math.PI / 2, 0, 0]
+  );
+
+  // Traditional necklace
+  exhibitTorus(
+    clothingVitrine,
+    'traditional-necklace',
+    0.11,
+    0.012,
+    [0.42, 0.94, 0.025],
+    artifactGold
+  );
+
+  // Vitrine 2: Traditional weapons
+  const weaponVitrine = addVitrine('rear-left-2', -3.2, -3.15, 1.85, 0.68, 1.72);
+
+  // Keris
+  box(weaponVitrine, 'keris-display-base', [0.95, 0.025, 0.2], [0, 1.255, 0], darkBronze);
+
+  exhibitBlade(
+    weaponVitrine,
+    'keris-wavy-blade',
+    [
+      [-0.28, -0.02],
+      [-0.18, -0.035],
+      [-0.1, 0.025],
+      [-0.02, 0.035],
+      [0.07, -0.03],
+      [0.17, -0.025],
+      [0.3, 0],
+      [0.17, 0.025],
+      [0.07, 0.03],
+      [-0.02, 0.075],
+      [-0.1, 0.065],
+      [-0.18, 0.015],
+      [-0.28, 0.02],
+    ],
+    [0.08, 1.34, -0.012],
+    artifactBlack
+  );
+
+  box(weaponVitrine, 'keris-handle', [0.18, 0.045, 0.055], [-0.39, 1.34, 0], mahogany, -0.12);
+
+  exhibitMesh(
+    weaponVitrine,
+    'keris-handle-end',
+    new THREE.SphereGeometry(0.04, 10, 8),
+    artifactGold,
+    [-0.48, 1.34, 0]
+  );
+
+  box(weaponVitrine, 'keris-guard', [0.1, 0.025, 0.06], [-0.25, 1.34, 0], artifactGold);
+
+  // Klewang
+  box(weaponVitrine, 'klewang-display-base', [0.95, 0.025, 0.2], [0, 0.86, 0], darkBronze);
+
+  exhibitBlade(
+    weaponVitrine,
+    'klewang-blade',
+    [
+      [-0.3, -0.025],
+      [0.2, -0.025],
+      [0.34, 0],
+      [0.2, 0.035],
+      [-0.3, 0.035],
+    ],
+    [0.1, 0.98, -0.012],
+    artifactBlack
+  );
+
+  box(weaponVitrine, 'klewang-handle', [0.17, 0.05, 0.055], [-0.38, 0.98, 0], mahogany);
+  box(weaponVitrine, 'klewang-guard', [0.035, 0.1, 0.06], [-0.27, 0.98, 0], artifactGold);
+
+  exhibitMesh(
+    weaponVitrine,
+    'klewang-pommel',
+    new THREE.SphereGeometry(0.035, 10, 8),
+    artifactGold,
+    [-0.47, 0.98, 0]
+  );
+
+  // Vitrine 3: Traditional musical instruments
+  const musicVitrine = addVitrine('center-right-1', 2.65, -1.5, 2.1, 0.7, 1.65);
+
+  // Talempong kettle gongs
+  for (let i = 0; i < 3; i++) {
+    const x = -0.45 + i * 0.45;
+
+    box(musicVitrine, `talempong-stand-${i}`, [0.28, 0.025, 0.22], [x, 1.255, 0], timber);
+
+    exhibitLathe(
+      musicVitrine,
+      `talempong-body-${i}`,
+      [
+        [0, 0],
+        [0.045, 0],
+        [0.075, 0.025],
+        [0.085, 0.07],
+        [0.07, 0.105],
+        [0.035, 0.12],
+        [0, 0.12],
+      ],
+      [x, 1.27, 0],
+      artifactGold
+    );
+
+    exhibitMesh(
+      musicVitrine,
+      `talempong-boss-${i}`,
+      new THREE.SphereGeometry(0.026, 10, 8),
+      brass,
+      [x, 1.41, 0]
+    );
+  }
+
+  // Gandang drum
+  exhibitCylinder(
+    musicVitrine,
+    'gandang-drum-body',
+    0.095,
+    0.11,
+    0.25,
+    [-0.52, 0.97, 0],
+    mahogany,
+    [0, 0, 0],
+    16
+  );
+
+  exhibitCylinder(
+    musicVitrine,
+    'gandang-drum-head',
+    0.095,
+    0.095,
+    0.012,
+    [-0.52, 1.1, 0],
+    artifactPaper,
+    [0, 0, 0],
+    16
+  );
+
+  exhibitTorus(
+    musicVitrine,
+    'gandang-rope-band-top',
+    0.1,
+    0.009,
+    [-0.52, 1.02, 0],
+    artifactPaper,
+    [Math.PI / 2, 0, 0]
+  );
+
+  exhibitTorus(
+    musicVitrine,
+    'gandang-rope-band-bottom',
+    0.1,
+    0.009,
+    [-0.52, 0.91, 0],
+    artifactPaper,
+    [Math.PI / 2, 0, 0]
+  );
+
+  // Saluang bamboo flute
+  exhibitCylinder(
+    musicVitrine,
+    'saluang-bamboo-flute',
+    0.024,
+    0.024,
+    0.62,
+    [0.22, 0.93, 0],
+    artifactBamboo,
+    [0, 0, Math.PI / 2],
+    12
+  );
+
+  for (let i = 0; i < 5; i++) {
+    exhibitMesh(
+      musicVitrine,
+      `saluang-finger-hole-${i}`,
+      new THREE.SphereGeometry(0.009, 8, 6),
+      artifactBlack,
+      [0.01 + i * 0.09, 0.95, 0.025]
+    );
+  }
+
+  // Vitrine 4: Ceremonial objects and betel presentation
+  const ceremonyVitrine = addVitrine('center-right-2', 5.25, -1.5, 2.1, 0.7, 1.65);
+
+  // Carano ceremonial betel container
+  exhibitCylinder(
+    ceremonyVitrine,
+    'carano-pedestal',
+    0.11,
+    0.13,
+    0.045,
+    [0, 1.27, 0],
+    artifactGold
+  );
+
+  exhibitLathe(
+    ceremonyVitrine,
+    'carano-bowl',
+    [
+      [0, 0],
+      [0.07, 0],
+      [0.13, 0.035],
+      [0.17, 0.11],
+      [0.155, 0.14],
+      [0.12, 0.15],
+      [0, 0.15],
+    ],
+    [0, 1.29, 0],
+    brass,
+    20
+  );
+
+  exhibitTorus(
+    ceremonyVitrine,
+    'carano-rim',
+    0.145,
+    0.012,
+    [0, 1.44, 0],
+    artifactGold,
+    [Math.PI / 2, 0, 0]
+  );
+
+  // Betel leaves
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI * 2) / 3;
+
+    const leaf = exhibitMesh(
+      ceremonyVitrine,
+      `carano-betel-leaf-${i}`,
+      new THREE.SphereGeometry(1, 10, 8),
+      artifactGreen,
+      [Math.cos(angle) * 0.07, 1.46, Math.sin(angle) * 0.07]
+    );
+
+    leaf.scale.set(0.085, 0.012, 0.035);
+    leaf.rotation.y = angle;
+    leaf.rotation.z = -0.18;
+  }
+
+  // Small containers for betel ingredients
+  for (let i = 0; i < 2; i++) {
+    const x = -0.35 + i * 0.7;
+
+    exhibitCylinder(
+      ceremonyVitrine,
+      `sirih-container-${i}`,
+      0.075,
+      0.065,
+      0.14,
+      [x, 0.93, 0],
+      i === 0 ? artifactRed : artifactGold
+    );
+
+    exhibitCylinder(
+      ceremonyVitrine,
+      `sirih-container-lid-${i}`,
+      0.08,
+      0.08,
+      0.025,
+      [x, 1.01, 0],
+      artifactGold
+    );
+  }
+
+  // Vitrine 5: History, manuscripts, and architecture
+  const historyVitrine = addVitrine('rear-right-1', 3.2, -3.15, 1.85, 0.68, 1.72);
+
+  // Miniature Rumah Gadang
+  box(historyVitrine, 'mini-rumah-gadang-body', [0.48, 0.12, 0.22], [0, 1.31, 0], artifactRed);
+  box(historyVitrine, 'mini-rumah-gadang-front-door', [0.07, 0.085, 0.012], [0, 1.31, 0.119], darkBronze);
+
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-0.32, 0);
+  roofShape.quadraticCurveTo(-0.35, 0.1, -0.25, 0.22);
+  roofShape.quadraticCurveTo(-0.2, 0.15, -0.13, 0.14);
+  roofShape.quadraticCurveTo(0, 0.23, 0.13, 0.14);
+  roofShape.quadraticCurveTo(0.2, 0.15, 0.25, 0.22);
+  roofShape.quadraticCurveTo(0.35, 0.1, 0.32, 0);
+  roofShape.closePath();
+
+  exhibitMesh(
+    historyVitrine,
+    'mini-rumah-gadang-roof',
+    new THREE.ExtrudeGeometry(roofShape, {
+      depth: 0.25,
+      bevelEnabled: false,
+      steps: 1,
+    }),
+    artifactBlack,
+    [0, 1.37, -0.125]
+  );
+
+  for (const x of [-0.15, 0.15]) {
+    box(
+      historyVitrine,
+      `mini-rumah-gadang-window-${x}`,
+      [0.055, 0.045, 0.014],
+      [x, 1.32, 0.12],
+      artifactGold
+    );
+  }
+
+  // Tambo manuscript
+  box(historyVitrine, 'tambo-book-cover-left', [0.28, 0.025, 0.22], [-0.18, 0.87, 0], artifactRed);
+  box(historyVitrine, 'tambo-book-cover-right', [0.28, 0.025, 0.22], [0.1, 0.87, 0], mahogany);
+  box(historyVitrine, 'tambo-book-pages-left', [0.26, 0.018, 0.2], [-0.18, 0.892, 0], artifactPaper);
+  box(historyVitrine, 'tambo-book-pages-right', [0.26, 0.018, 0.2], [0.1, 0.892, 0], artifactPaper);
+
+  for (let i = 0; i < 4; i++) {
+    box(
+      historyVitrine,
+      `tambo-manuscript-line-left-${i}`,
+      [0.17, 0.003, 0.005],
+      [-0.18, 0.904, -0.06 + i * 0.035],
+      artifactInk
+    );
+
+    box(
+      historyVitrine,
+      `tambo-manuscript-line-right-${i}`,
+      [0.17, 0.003, 0.005],
+      [0.1, 0.904, -0.06 + i * 0.035],
+      artifactInk
+    );
+  }
+
+  // Rolled manuscript
+  exhibitCylinder(
+    historyVitrine,
+    'rolled-manuscript',
+    0.035,
+    0.035,
+    0.34,
+    [0.58, 0.91, 0],
+    artifactPaper,
+    [0, 0, Math.PI / 2]
+  );
+
+  // Manuscript tie
+  exhibitCylinder(
+    historyVitrine,
+    'rolled-manuscript-tie',
+    0.008,
+    0.008,
+    0.035,
+    [0.58, 0.91, 0],
+    artifactRed,
+    [0, 0, Math.PI / 2]
+  );
+
+  // Vitrine 6: Traditional household life, cooking, and weaving
+  const dailyLifeVitrine = addVitrine('rear-right-2', 5.8, -3.15, 1.85, 0.68, 1.72);
+
+  // Traditional clay cooking pot
+  exhibitLathe(
+    dailyLifeVitrine,
+    'traditional-clay-pot',
+    [
+      [0, 0],
+      [0.07, 0],
+      [0.12, 0.035],
+      [0.15, 0.12],
+      [0.14, 0.19],
+      [0.095, 0.23],
+      [0.075, 0.23],
+      [0.07, 0.19],
+      [0, 0.19],
+    ],
+    [-0.35, 1.25, 0],
+    artifactClay
+  );
+
+  exhibitTorus(
+    dailyLifeVitrine,
+    'traditional-pot-rim',
+    0.09,
+    0.012,
+    [-0.35, 1.48, 0],
+    artifactClay,
+    [Math.PI / 2, 0, 0]
+  );
+
+  exhibitMesh(
+    dailyLifeVitrine,
+    'traditional-pot-lid',
+    new THREE.SphereGeometry(0.075, 12, 8),
+    mahogany,
+    [-0.35, 1.48, 0]
+  ).scale.set(1, 0.28, 1);
+
+  // Wooden cooking paddle
+  box(
+    dailyLifeVitrine,
+    'traditional-cooking-paddle-handle',
+    [0.035, 0.22, 0.035],
+    [0.12, 1.36, 0],
+    timber,
+    -0.2
+  );
+
+  exhibitMesh(
+    dailyLifeVitrine,
+    'traditional-cooking-paddle-head',
+    new THREE.SphereGeometry(0.065, 10, 8),
+    mahogany,
+    [0.08, 1.47, 0]
+  ).scale.set(1.2, 0.45, 0.2);
+
+  // Miniature wooden weaving frame
+  box(dailyLifeVitrine, 'mini-loom-top-bar', [0.56, 0.035, 0.045], [0.12, 1.1, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-bottom-bar', [0.56, 0.035, 0.045], [0.12, 0.87, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-left-post', [0.035, 0.27, 0.045], [-0.16, 0.985, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-right-post', [0.035, 0.27, 0.045], [0.4, 0.985, 0], timber);
+
+  for (let i = 0; i < 9; i++) {
+    const x = -0.1 + i * 0.055;
+
+    box(
+      dailyLifeVitrine,
+      `mini-loom-warp-thread-${i}`,
+      [0.009, 0.2, 0.012],
+      [x, 0.985, 0.025],
+      i % 2 === 0 ? artifactPaper : artifactRed
+    );
+  }
+
+  // Small bowls representing traditional cooking ingredients
+  for (let i = 0; i < 2; i++) {
+    exhibitLathe(
+      dailyLifeVitrine,
+      `traditional-spice-bowl-${i}`,
+      [
+        [0, 0],
+        [0.04, 0],
+        [0.075, 0.035],
+        [0.07, 0.07],
+        [0, 0.07],
+      ],
+      [-0.42 + i * 0.78, 0.86, 0],
+      i === 0 ? artifactClay : artifactGold
+    );
+  }
+
+function registerMuseumItem(
+	vitrine: THREE.Group,
+	id: string,
+	prefixes: string[]
+) {
+	const meshes = vitrine.children.filter(
+		(child): child is THREE.Mesh =>
+			child instanceof THREE.Mesh &&
+			prefixes.some(prefix => child.name.startsWith(prefix))
+	);
+
+	const item = new THREE.Group();
+	item.name = `museum-item-${id}`;
+	item.userData.partId = id;
+	item.userData.keepSeparateGroup = true;
+
+	vitrine.add(item);
+
+	for (const mesh of meshes) {
+		item.add(mesh);
+	}
+
+	museumItems[id] = item;
+}
+
+// Vitrine 1: Clothing and jewelry
+registerMuseumItem(clothingVitrine, 'museumSongket', [
+	'songket-',
+	'folded-songket-',
+]);
+
+registerMuseumItem(clothingVitrine, 'museumSuntiang', [
+	'suntiang-',
+]);
+
+registerMuseumItem(clothingVitrine, 'museumJewelry', [
+	'traditional-bracelet-',
+	'traditional-necklace',
+]);
+
+// Vitrine 2: Traditional weapons
+registerMuseumItem(weaponVitrine, 'museumKeris', [
+	'keris-',
+]);
+
+registerMuseumItem(weaponVitrine, 'museumKlewang', [
+	'klewang-',
+]);
+
+// Vitrine 3: Traditional musical instruments
+registerMuseumItem(musicVitrine, 'museumTalempong', [
+	'talempong-',
+]);
+
+registerMuseumItem(musicVitrine, 'museumGandang', [
+	'gandang-',
+]);
+
+registerMuseumItem(musicVitrine, 'museumSaluang', [
+	'saluang-',
+]);
+
+// Vitrine 4: Ceremonial objects
+registerMuseumItem(ceremonyVitrine, 'museumCarano', [
+	'carano-',
+]);
+
+registerMuseumItem(ceremonyVitrine, 'museumSirihPinang', [
+	'sirih-',
+]);
+
+// Vitrine 5: History and architecture
+registerMuseumItem(historyVitrine, 'museumRumahGadang', [
+	'mini-rumah-gadang-',
+]);
+
+registerMuseumItem(historyVitrine, 'museumTambo', [
+	'tambo-',
+	'rolled-manuscript',
+]);
+
+// Vitrine 6: Traditional daily life
+registerMuseumItem(dailyLifeVitrine, 'museumCookingPot', [
+	'traditional-clay-pot',
+	'traditional-pot-',
+]);
+
+registerMuseumItem(dailyLifeVitrine, 'museumCookingPaddle', [
+	'traditional-cooking-paddle-',
+]);
+
+registerMuseumItem(dailyLifeVitrine, 'museumWeavingLoom', [
+	'mini-loom-',
+]);
+
+registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
+	'traditional-spice-bowl-',
+]);
 
   // 9. Library Reading Table & 8 Wooden Chairs on the left side of the hall (meja baca perpustakaan)
   const tableGroup = new THREE.Group();
@@ -378,5 +1134,12 @@ export function buildInterior(
     box: new THREE.Box3().setFromObject(g),
   }));
 
-  return { group, ceilingGroup, furniture, lampLights, lampMaterials: [lampGlass] };
+  return {
+    group,
+    ceilingGroup,
+    furniture,
+    lampLights,
+    lampMaterials: [lampGlass],
+    museumItems,
+  };
 }

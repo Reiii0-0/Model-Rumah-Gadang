@@ -14,6 +14,29 @@ export interface PartEntry {
   min: PartTranslation;
 }
 
+const museumEvidence = {
+	id: 'Model 3D ini merupakan representasi edukatif, bukan reproduksi terukur dari koleksi PDIKM yang telah diverifikasi. Detail bentuk, bahan, dan asal objek fisik dapat berbeda.',
+	min: 'Model 3D iko adolah gambaran edukatif, bukan salinan nan alah diverifikasi dari koleksi PDIKM. Rupo, bahan, jo asal bendonyo bisa babedo.',
+} as const;
+
+function museumEntry(
+	tag: string,
+	id: Omit<PartTranslation, 'evidence'>,
+	min: Omit<PartTranslation, 'evidence'>
+): PartEntry {
+	return {
+		tag,
+		id: {
+			...id,
+			evidence: museumEvidence.id,
+		},
+		min: {
+			...min,
+			evidence: museumEvidence.min,
+		},
+	};
+}
+
 export const partInfo = {
   roof: {
     tag: 'ATOK',
@@ -183,6 +206,261 @@ export const partInfo = {
         'Marujuak foto Inside the PDIKM.JPG (CC BY-SA 3.0). Susunan parabot di lua jangkauan foto disusun sacaro simetris.',
     },
   },
+museumSongket: museumEntry(
+	'TENUN',
+	{
+		title: 'Songket Minangkabau',
+		subtitle: 'Kain Tenun Tradisional',
+		category: 'TEKSTIL ADAT',
+		description: 'Kain tenun tradisional dengan motif hias yang dapat menggunakan benang emas. Songket menjadi bagian dari busana adat dan dikenakan dalam berbagai kesempatan penting, termasuk upacara dan perayaan.',
+	},
+	{
+		title: 'Songket Minangkabau',
+		subtitle: 'Kain Tenun Adaik',
+		category: 'KAIN TRADISIONAL',
+		description: 'Kain tenun adaik nan mamakai ragam motif hias, kadang-kadang jo benang ameh. Songket dipakai dalam pakaian adaik, terutama pado upacara jo perayaan penting.',
+	}
+),
+
+museumSuntiang: museumEntry(
+	'SUNTIANG',
+	{
+		title: 'Suntiang Pengantin',
+		subtitle: 'Hiasan Kepala Pengantin',
+		category: 'BUSANA PERNIKAHAN ADAT',
+		description: 'Hiasan kepala berornamen yang dikenakan pengantin perempuan dalam sejumlah tradisi pernikahan Minangkabau. Bentuk dan susunan suntiang dapat berbeda menurut daerah serta adat setempat.',
+	},
+	{
+		title: 'Suntiang Pangantin',
+		subtitle: 'Hiasan Kapalo Pangantin',
+		category: 'PAKAIAN KAWIN ADAIK',
+		description: 'Hiasan kapalo nan dipakai pangantin padusi dalam tradisi perkawinan Minangkabau. Bantuak jo susunan suntiang bisa babedo manuruik daerah jo adaik nagari.',
+	}
+),
+
+museumJewelry: museumEntry(
+	'PERHIASAN',
+	{
+		title: 'Perhiasan Adat',
+		subtitle: 'Gelang dan Kalung',
+		category: 'AKSESORI BUSANA ADAT',
+		description: 'Gelang dan kalung merupakan bagian dari perlengkapan busana adat. Perhiasan dapat menunjukkan keindahan, keterampilan kerajinan logam, serta kekayaan ragam pakaian tradisional.',
+	},
+	{
+		title: 'Parhiasan Adaik',
+		subtitle: 'Gelang jo Kaluang',
+		category: 'AKSESORI PAKAIAN ADAIK',
+		description: 'Gelang jo kaluang manjadi bagian dari pakaian adaik. Parhiasan iko manunjuakkan kaindahan jo kapandaian karajinan logam dalam tradisi pakaian Minangkabau.',
+	}
+),
+
+museumKeris: museumEntry(
+	'KERIS',
+	{
+		title: 'Keris',
+		subtitle: 'Senjata Tradisional',
+		category: 'SENJATA DAN WARISAN SEJARAH',
+		description: 'Senjata tikam tradisional yang memiliki bentuk bilah dan hulu khas. Keris dapat berkaitan dengan sejarah, identitas, dan perlengkapan adat di berbagai wilayah Nusantara.',
+	},
+	{
+		title: 'Karih',
+		subtitle: 'Sanjato Tradisional',
+		category: 'SENJATO JO WARISAN SEJARAH',
+		description: 'Sanjato tikam tradisional nan punyo bilah jo hulu nan khas. Karih bisa dikaitkan jo sejarah, identitas, sarato perlengkapan adaik di wilayah Nusantara.',
+	}
+),
+
+museumKlewang: museumEntry(
+	'KLEWANG',
+	{
+		title: 'Klewang',
+		subtitle: 'Pedang Tradisional',
+		category: 'SENJATA TRADISIONAL',
+		description: 'Senjata berbentuk pedang yang ditampilkan sebagai bagian dari pengenalan sejarah persenjataan tradisional. Bentuk model ini merupakan penyederhanaan untuk kebutuhan pameran digital.',
+	},
+	{
+		title: 'Klewang',
+		subtitle: 'Pedang Tradisional',
+		category: 'SENJATO TRADISIONAL',
+		description: 'Sanjato bantuak pedang nan ditampilkan untuak mangenalkan sejarah sanjato tradisional. Bantuak model iko disederhanakan untuak pameran digital.',
+	}
+),
+
+museumTalempong: museumEntry(
+	'TALEMPONG',
+	{
+		title: 'Talempong',
+		subtitle: 'Alat Musik Perkusi',
+		category: 'KESENIAN MUSIK TRADISIONAL',
+		description: 'Alat musik perkusi berbentuk gong kecil berpencu yang dimainkan dalam kelompok. Talempong hadir dalam berbagai kesenian dan pertunjukan tradisional Minangkabau.',
+	},
+	{
+		title: 'Talempong',
+		subtitle: 'Alat Musik Pukul',
+		category: 'KESENIAN MUSIK TRADISIONAL',
+		description: 'Alat musik pukua nan bantuak gong ketek bapencu. Talempong dimainkan basamo-samo dalam berbagai kesenian jo pertunjukan tradisional Minangkabau.',
+	}
+),
+
+museumGandang: museumEntry(
+	'GANDANG',
+	{
+		title: 'Gandang',
+		subtitle: 'Gendang Tradisional',
+		category: 'KESENIAN MUSIK TRADISIONAL',
+		description: 'Alat musik tabuh yang menghasilkan irama dalam pertunjukan tradisional. Gandang digunakan dalam berbagai kelompok musik dan kesenian daerah.',
+	},
+	{
+		title: 'Gandang',
+		subtitle: 'Gandang Tradisional',
+		category: 'KESENIAN MUSIK TRADISIONAL',
+		description: 'Alat musik tabuh nan mangaluakan irama dalam pertunjukan tradisional. Gandang dipakai dalam berbagai kelompok musik jo kesenian daerah.',
+	}
+),
+
+museumSaluang: museumEntry(
+	'SALUANG',
+	{
+		title: 'Saluang',
+		subtitle: 'Suling Bambu',
+		category: 'KESENIAN MUSIK TRADISIONAL',
+		description: 'Alat musik tiup tradisional yang dibuat dari bambu. Saluang dikenal sebagai salah satu instrumen dalam kesenian musik Minangkabau, termasuk tradisi dendang.',
+	},
+	{
+		title: 'Saluang',
+		subtitle: 'Suling Bambu',
+		category: 'KESENIAN MUSIK TRADISIONAL',
+		description: 'Alat musik tiup tradisional nan dibuek dari bambu. Saluang dikenal sebagai salah satu alat musik dalam kesenian Minangkabau, tamasuak tradisi dendang.',
+	}
+),
+
+museumCarano: museumEntry(
+	'CARANO',
+	{
+		title: 'Carano',
+		subtitle: 'Wadah Sirih Pinang',
+		category: 'ADAT DAN UPACARA',
+		description: 'Wadah penyajian sirih pinang yang digunakan dalam konteks adat dan penyambutan. Carano berkaitan dengan tata penghormatan serta tata cara dalam pertemuan adat.',
+	},
+	{
+		title: 'Carano',
+		subtitle: 'Wadah Siriah Pinang',
+		category: 'ADAik JO UPACARA',
+		description: 'Wadah untuak manyajikan siriah pinang dalam acara adaik jo panyambutan. Carano bakaitan jo caro mamuliakan tamu dalam partamuan adaik.',
+	}
+),
+
+museumSirihPinang: museumEntry(
+	'SIRIH',
+	{
+		title: 'Sirih Pinang',
+		subtitle: 'Perlengkapan Penyambutan',
+		category: 'TRADISI DAN KERAMAHTAMAHAN',
+		description: 'Daun sirih dan bahan pelengkapnya merupakan bagian dari tradisi penyambutan dan sejumlah prosesi adat. Penyajiannya mencerminkan penghormatan kepada tamu.',
+	},
+	{
+		title: 'Siriah Pinang',
+		subtitle: 'Pakalengkapan Panyambutan',
+		category: 'TRADISI JO KARAMAHAN',
+		description: 'Daun siriah jo bahan palengkapnyo manjadi bagian dari tradisi manyambuik tamu jo babarapo prosesi adaik. Sajian iko manunjuakkan sikap mamuliakan tamu.',
+	}
+),
+
+museumRumahGadang: museumEntry(
+	'RUMAH',
+	{
+		title: 'Miniatur Rumah Gadang',
+		subtitle: 'Arsitektur Rumah Adat',
+		category: 'ARSITEKTUR MINANGKABAU',
+		description: 'Miniatur yang memperlihatkan bentuk umum Rumah Gadang, termasuk atap bergonjong dan badan rumah yang ditinggikan. Rumah Gadang merupakan pusat kehidupan keluarga dan adat dalam masyarakat Minangkabau.',
+	},
+	{
+		title: 'Miniatur Rumah Gadang',
+		subtitle: 'Bantuak Rumah Adaik',
+		category: 'ARSITEKTUR MINANGKABAU',
+		description: 'Miniatur nan manunjuakkan bantuak umum Rumah Gadang, tamasuak atok bagonjong jo badan rumah nan ditinggikan. Rumah Gadang manjadi pusat kahidupan kaluarga jo adaik Minangkabau.',
+	}
+),
+
+museumTambo: museumEntry(
+	'TAMBO',
+	{
+		title: 'Tambo Minangkabau',
+		subtitle: 'Naskah Sejarah dan Tradisi',
+		category: 'SASTRA DAN PENGETAHUAN ADAT',
+		description: 'Tambo merupakan tradisi narasi sejarah dan asal-usul Minangkabau yang diwariskan melalui tuturan maupun naskah. Isinya berkaitan dengan ingatan kolektif, silsilah, dan adat.',
+	},
+	{
+		title: 'Tambo Minangkabau',
+		subtitle: 'Naskah Sejarah jo Tradisi',
+		category: 'SASTRA JO PANGATAHUAN ADAIK',
+		description: 'Tambo adolah tradisi carito sejarah jo asal-usua Minangkabau nan diwariskan lewat tuturan atau naskah. Isinyo bakaitan jo ingatan basamo, silsilah, jo adaik.',
+	}
+),
+
+museumCookingPot: museumEntry(
+	'PERIUK',
+	{
+		title: 'Periuk Tradisional',
+		subtitle: 'Peralatan Memasak',
+		category: 'KEHIDUPAN SEHARI-HARI',
+		description: 'Wadah memasak yang mewakili peralatan dapur tradisional. Peralatan semacam ini memperlihatkan hubungan antara bahan pangan, teknik memasak, dan kehidupan rumah tangga.',
+	},
+	{
+		title: 'Pariuak Tradisional',
+		subtitle: 'Pakalengkapan Masak',
+		category: 'KAHIDUPAN SAHARI-HARI',
+		description: 'Wadah untuak memasak nan mewakili pakalengkapan dapur tradisional. Benda iko manunjuakkan hubungan antaro bahan pangan, caro memasak, jo kahidupan rumah tanggo.',
+	}
+),
+
+museumCookingPaddle: museumEntry(
+	'PENGADUK',
+	{
+		title: 'Pengaduk Kayu',
+		subtitle: 'Peralatan Dapur',
+		category: 'KERAJINAN DAN KEHIDUPAN HARIAN',
+		description: 'Alat kayu sederhana untuk mengaduk bahan makanan selama proses memasak. Bentuk dan ukurannya dapat berbeda sesuai fungsi dan kebiasaan dapur.',
+	},
+	{
+		title: 'Pangaduk Kayu',
+		subtitle: 'Pakalengkapan Dapur',
+		category: 'KERAJINAN JO KAHIDUPAN SAHARIAN',
+		description: 'Alat kayu sederhana untuak mangaduk bahan makanan salamo memasak. Bantuak jo ukurannyo bisa babedo manuruik guno jo kabiasaan dapur.',
+	}
+),
+
+museumWeavingLoom: museumEntry(
+	'TENUN',
+	{
+		title: 'Alat Tenun',
+		subtitle: 'Perlengkapan Pembuatan Kain',
+		category: 'KERAJINAN TEKSTIL',
+		description: 'Peralatan yang digunakan dalam proses menyusun benang menjadi kain. Alat tenun membantu menjelaskan keterampilan dan proses panjang di balik pembuatan kain tradisional seperti songket.',
+	},
+	{
+		title: 'Alat Tenun',
+		subtitle: 'Pakalengkapan Mambuek Kain',
+		category: 'KERAJINAN KAIN',
+		description: 'Pakalengkapan untuak manyusun banang manjadi kain. Alat tenun manunjuakkan kapandaian jo proses panjang dalam mambuek kain tradisional sarupo songket.',
+	}
+),
+
+museumSpices: museumEntry(
+	'BUMBU',
+	{
+		title: 'Rempah dan Bumbu',
+		subtitle: 'Bahan Masakan Tradisional',
+		category: 'KULINER MINANGKABAU',
+		description: 'Kumpulan bahan masakan yang mewakili kekayaan rempah dalam tradisi kuliner Minangkabau. Beragam bumbu digunakan dalam hidangan seperti rendang dan masakan adat lainnya.',
+	},
+	{
+		title: 'Rampi jo Bumbu',
+		subtitle: 'Bahan Masakan Tradisional',
+		category: 'KULINER MINANGKABAU',
+		description: 'Kumpulan bahan masakan nan mewakili kayaan rampi dalam kuliner Minangkabau. Babarapo bumbu dipakai dalam masakan sarupo randang jo hidangan adaik lainnyo.',
+	}
+),
 } as const satisfies Record<string, PartEntry>;
 
 export type PartId = keyof typeof partInfo;
@@ -199,6 +477,7 @@ export const uiText = {
       'Amati konstruksi atap gonjong, ragam ukiran kayu, serta tata ruang dalam Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau.',
     partsHeading: 'Komponen Arsitektur',
     partsCount: '8 Elemen',
+    museumCollectionHeading: 'Koleksi Museum',
     defaultCategory: 'KAJIAN STRUKTUR & RUANG',
     defaultTitle: 'Pilih komponen pada model atau daftar di atas.',
     defaultDescription:
@@ -298,6 +577,7 @@ export const uiText = {
       'Caliak bantuak atok gonjong, ragam ukiran kayu, sarato susunan ruang dalam Pusek Dokumentasi jo Informasi Kabudayaan Minangkabau.',
     partsHeading: 'Bagian Bangunan Adat',
     partsCount: '8 Bagian',
+    museumCollectionHeading: 'Koleksi Museum',
     defaultCategory: 'KAJIAN BANTUAK & RUANG ADAT',
     defaultTitle: 'Piliahlah bagian rumah pado model atau daftar di ateh.',
     defaultDescription:
