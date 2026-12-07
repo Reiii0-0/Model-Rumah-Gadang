@@ -653,7 +653,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     });
-    inst.castShadow = true;
+    inst.castShadow = false;
     inst.receiveShadow = true;
     garden.add(inst);
   };
@@ -749,33 +749,19 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     garden.add(tree);
   }
 
-  // 10. Roset Agave / Palem Hias Berdaun Melengkung (di sudut Alun-Alun & depan petak rumput)
-  const buildRosette = (x: number, z: number, scale: number, variegated: boolean) => {
-    const g = new THREE.Group();
-    g.position.set(x, platTop + 0.02, z);
-    const bladeCount = 12;
-    const mat = variegated ? bladeVariegatedMat : bladeMat;
-    for (let i = 0; i < bladeCount; i++) {
-      const a = (i / bladeCount) * Math.PI * 2 + rng() * 0.2;
-      const bladeGeo = new THREE.PlaneGeometry(0.11 * scale, 0.56 * scale, 1, 4);
-      const p = bladeGeo.attributes.position;
-      for (let v = 0; v < p.count; v++) {
-        const py = p.getY(v) + 0.28 * scale; // 0..h
-        const t = py / (0.56 * scale);
-        // Meruncing ke ujung & melengkung keluar
-        p.setX(v, p.getX(v) * (1 - t * 0.82));
-        p.setY(v, py * (1 - t * 0.22));
-        p.setZ(v, t * t * 0.34 * scale);
-      }
-      bladeGeo.computeVertexNormals();
-      const mesh = new THREE.Mesh(bladeGeo, mat);
-      mesh.rotation.y = a;
-      mesh.rotation.x = 0.28 + (i % 2) * 0.22;
-      mesh.castShadow = mesh.receiveShadow = true;
-      g.add(mesh);
+  // 10. Roset Agave / Palem Hias Berdaun Melengkung (di-batch dengan InstancedMesh agar ringan)
+  const rosetteBladeGeo = new THREE.PlaneGeometry(0.11, 0.56, 1, 4);
+  {
+    const p = rosetteBladeGeo.attributes.position;
+    for (let v = 0; v < p.count; v++) {
+      const py = p.getY(v) + 0.28;
+      const t = py / 0.56;
+      p.setX(v, p.getX(v) * (1 - t * 0.82));
+      p.setY(v, py * (1 - t * 0.22));
+      p.setZ(v, t * t * 0.34);
     }
-    garden.add(g);
-  };
+    rosetteBladeGeo.computeVertexNormals();
+  }
   const rosetteSpots: [number, number, number, boolean][] = [
     [-3.6, 16.4, 0.95, true],
     [3.6, 16.4, 0.95, true],
@@ -786,7 +772,33 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [-4.2, 7.6, 0.85, true],
     [4.2, 7.6, 0.85, true],
   ];
-  for (const [rx, rz, sc, v] of rosetteSpots) buildRosette(rx, rz, sc, v);
+  const rosetteMatrices: { regular: THREE.Matrix4[]; variegated: THREE.Matrix4[] } = {
+    regular: [],
+    variegated: [],
+  };
+  const bladeDummy = new THREE.Object3D();
+  bladeDummy.rotation.order = 'YXZ';
+  for (const [rx, rz, sc, variegated] of rosetteSpots) {
+    const target = variegated ? rosetteMatrices.variegated : rosetteMatrices.regular;
+    for (let i = 0; i < 12; i++) {
+      bladeDummy.position.set(rx, platTop + 0.02, rz);
+      bladeDummy.rotation.set(0.28 + (i % 2) * 0.22, (i / 12) * Math.PI * 2 + rng() * 0.2, 0);
+      bladeDummy.scale.setScalar(sc);
+      bladeDummy.updateMatrix();
+      target.push(bladeDummy.matrix.clone());
+    }
+  }
+  for (const [key, mat] of [
+    ['regular', bladeMat],
+    ['variegated', bladeVariegatedMat],
+  ] as const) {
+    const list = rosetteMatrices[key];
+    const inst = new THREE.InstancedMesh(rosetteBladeGeo, mat, list.length);
+    inst.name = `garden-rosettes-${key}`;
+    list.forEach((m, i) => inst.setMatrixAt(i, m));
+    inst.receiveShadow = true;
+    garden.add(inst);
+  }
 
   // Rumpun tanaman marun & semak hias rendah di sekitar taman dalam
   for (const [mx, mz] of [
@@ -798,7 +810,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     pushClusterCloud(maroonClusters, mx, platTop + 0.26, mz, 0.42, 0.18, 6, 0.58);
   }
 
-  // 11. Pohon Pinus / Cemara Realistis (daun jarum rimbun bertingkat, pucuk lancip, di luar jalur jalan)
+  // 11. Pohon Pinus / Cemara Realistis (daun jarum rimbun bertingkat, pucuk lancip, 1 InstancedMesh)
   const frondGeo = new THREE.PlaneGeometry(1, 1);
   frondGeo.translate(0, 0.5, 0);
   const cemaraSpots: [number, number, number][] = [
@@ -807,46 +819,46 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [-17.6, 4.8, 0.96],
     [17.6, 5.2, 0.98],
   ];
+  const pineFrondMatrices: THREE.Matrix4[] = [];
+  const frondDummy = new THREE.Object3D();
+  frondDummy.rotation.order = 'YXZ';
   for (const [i, [tx, tz, sc]] of cemaraSpots.entries()) {
-    const tree = new THREE.Group();
-    tree.name = `cemara-tree-${i}`;
-    tree.position.set(tx, platTop, tz);
     const totalH = 7.9 * sc;
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * sc, 0.22 * sc, totalH, 7), trunkMat);
-    trunk.position.y = totalH / 2;
+    trunk.name = `cemara-trunk-${i}`;
+    trunk.position.set(tx, platTop + totalH / 2, tz);
     trunk.castShadow = true;
-    tree.add(trunk);
+    garden.add(trunk);
 
     const tiers = 15;
     for (let tier = 0; tier < tiers; tier++) {
       const t = tier / (tiers - 1);
-      const y = (1.15 + t * 6.35) * sc;
-      const frondLen = (2.35 * Math.pow(1 - t * 0.84, 0.95)) * sc;
+      const y = platTop + (1.15 + t * 6.35) * sc;
+      const frondLen = 2.35 * Math.pow(1 - t * 0.84, 0.95) * sc;
       const count = Math.max(5, Math.round(11 - t * 5));
       for (let k = 0; k < count; k++) {
         const a = (k / count) * Math.PI * 2 + tier * 0.55;
-        const frond = new THREE.Mesh(frondGeo, pineFrondMat);
-        frond.position.set(0, y, 0);
-        frond.rotation.order = 'YXZ';
-        frond.rotation.y = a;
-        // Makin ke atas dahan makin mengarah ke atas membentuk kerucut lancip
-        frond.rotation.x = 1.16 - t * 0.62;
-        frond.scale.set(frondLen * 0.82, frondLen, 1);
-        frond.castShadow = true;
-        tree.add(frond);
+        frondDummy.position.set(tx, y, tz);
+        frondDummy.rotation.set(1.16 - t * 0.62, a, 0);
+        frondDummy.scale.set(frondLen * 0.82, frondLen, 1);
+        frondDummy.updateMatrix();
+        pineFrondMatrices.push(frondDummy.matrix.clone());
       }
     }
     // Pucuk lancip di puncak pohon pinus (4 bidang jarum tegak bersilang meruncing ke ujung)
     for (let k = 0; k < 4; k++) {
-      const spire = new THREE.Mesh(frondGeo, pineFrondMat);
-      spire.position.set(0, 7.2 * sc, 0);
-      spire.rotation.y = (k / 4) * Math.PI;
-      spire.scale.set(0.68 * sc, 1.55 * sc, 1);
-      spire.castShadow = true;
-      tree.add(spire);
+      frondDummy.position.set(tx, platTop + 7.2 * sc, tz);
+      frondDummy.rotation.set(0, (k / 4) * Math.PI, 0);
+      frondDummy.scale.set(0.68 * sc, 1.55 * sc, 1);
+      frondDummy.updateMatrix();
+      pineFrondMatrices.push(frondDummy.matrix.clone());
     }
-    garden.add(tree);
   }
+  const pineFrondsInst = new THREE.InstancedMesh(frondGeo, pineFrondMat, pineFrondMatrices.length);
+  pineFrondsInst.name = 'garden-pine-fronds';
+  pineFrondMatrices.forEach((m, i) => pineFrondsInst.setMatrixAt(i, m));
+  pineFrondsInst.receiveShadow = true;
+  garden.add(pineFrondsInst);
 
   // 12. Pepohonan Rindang Latar Belakang (batang bercabang + awan daun alpha-cutout)
   const backTreeSpots: [number, number, number][] = [
@@ -881,7 +893,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     });
-    inst.castShadow = true;
+    inst.castShadow = false;
     inst.receiveShadow = true;
     garden.add(inst);
   };
@@ -949,11 +961,13 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     head.position.set(hx, hy - 0.01, hz);
     group.add(head);
 
-    // PointLight nyata yang menerangi permukaan taman, rangkiang, & dinding rumah saat malam
-    const light = new THREE.PointLight('#ffcf86', 0, distance * MODEL_SCALE_XZ, 1.65);
-    light.position.set(hx, hy - 0.18, hz);
-    group.add(light);
-    nightLights.push({ light, baseIntensity: intensity * MODEL_SCALE_XZ * MODEL_SCALE_XZ });
+    // PointLight nyata (opsional saat intensity > 0 agar shader tetap ringan di WebGL software)
+    if (intensity > 0) {
+      const light = new THREE.PointLight('#ffcf86', 0, distance * MODEL_SCALE_XZ, 1.65);
+      light.position.set(hx, hy - 0.18, hz);
+      group.add(light);
+      nightLights.push({ light, baseIntensity: intensity * MODEL_SCALE_XZ * MODEL_SCALE_XZ });
+    }
 
     // Halo cahaya hangat pada bola lampu
     const spriteMat = new THREE.SpriteMaterial({
@@ -977,11 +991,11 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   addLampPost('front-lamp-left', -5.45, 15.1, 3.65, 1, -0.25, 22, 18);
   addLampPost('front-lamp-right', 5.45, 15.1, 3.65, -1, -0.25, 22, 18);
 
-  // 4 Lampu Taman Samping (menerangi jalur melintang, rangkiang, & sisi kiri-kanan rumah saat malam)
-  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 16, 15);
-  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 16, 15);
-  addLampPost('side-lamp-mid-left', -13.8, 1.4, 3.3, 0.9, 0.15, 16, 16);
-  addLampPost('side-lamp-mid-right', 13.8, 1.4, 3.3, -0.9, 0.15, 16, 16);
+  // 4 Lampu Taman Samping (2 PointLight jangkauan luas + 4 tiang bersinar agar tetap ringan)
+  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 20, 20);
+  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 20, 20);
+  addLampPost('side-lamp-mid-left', -13.8, 1.4, 3.3, 0.9, 0.15, 0, 0);
+  addLampPost('side-lamp-mid-right', 13.8, 1.4, 3.3, -0.9, 0.15, 0, 0);
 
   // Deretan Lampu Bollard Pendek di tepi jalan setapak belah ketupat (persis seperti foto referensi!)
   const bollardSpots: [number, number][] = [];
