@@ -1198,10 +1198,6 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
     for (const lz of [-0.42, 0.42]) {
       box(tableGroup, `reading-table-leg-${lx}-${lz}`, [0.08, 0.74, 0.08], [lx, 0.37, lz], timber);
     }
-  // Open archival books on the reading table
-  for (const bx of [-1.1, 0, 1.1]) {
-    box(tableGroup, `reading-book-${bx}`, [0.34, 0.03, 0.24], [bx, 0.81, 0.18], creamShelf, 0.05);
-  }
   // 8 wooden chairs around the reading table
   for (const cx of [-1.25, -0.42, 0.42, 1.25]) {
     for (const side of [-1, 1]) {
@@ -1227,10 +1223,10 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
     }
   }
 
-  // Museum contents (other team member's area) are still authored in the previous layout
-  // units, inside a hall of ±7.2 × ±2.54. Until they are re-placed in metres, this temporary
-  // wrapper maps each item's anchor proportionally into the ±HALL_HALF × ±HALF_DEPTH hall and
-  // sets it on the floor. Items keep their real-world size; nothing inside them is changed.
+  // Museum contents (other team member's area). The plaque is still authored in the previous
+  // layout units, inside a hall of ±7.2 × ±2.54; fromLegacy maps its anchor proportionally into
+  // the ±HALL_HALF × ±HALF_DEPTH hall. The desk, table and vitrines are placed in metres on the
+  // 3 m bays. Items keep their real-world size; nothing inside them is changed.
   const museumContents = new THREE.Group();
   museumContents.name = 'museum-contents-legacy-layout';
   group.add(museumContents);
@@ -1239,11 +1235,24 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
     museumContents.add(item);
     item.position.set(x * HALL_HALF / LEGACY_HALL.halfX, FLOOR_TOP, z * HALF_DEPTH / LEGACY_HALL.halfZ);
   };
-  for (const item of [plaqueGroup, deskGroup, tableGroup, ...vitrines]) item.scale.z *= .76;
+  // Items placed directly in metres, on the floor.
+  const placeAt = (item: THREE.Object3D, x: number, z: number) => {
+    museumContents.add(item);
+    item.position.set(x, FLOOR_TOP, z);
+  };
+  for (const item of [plaqueGroup, ...vitrines]) item.scale.z *= .76;
   fromLegacy(plaqueGroup, -1.6, 1.48);
-  fromLegacy(deskGroup, deskGroup.position.x, 1.96); deskGroup.scale.z = .57;
-  fromLegacy(tableGroup, tableGroup.position.x, 0); tableGroup.scale.z = .52;
-  vitrines.forEach((v) => fromLegacy(v, v.position.x, v.name.includes('rear') ? -1.62 : 0));
+  // Reception L-desk in the bay beside the door (x 1.5..4.5), front counter facing the front wall.
+  placeAt(deskGroup, 3.25, 3.25);
+  // Reading table in bays 3-4 left of the centre bay (x -10.5..-4.5), in the middle lanjar.
+  placeAt(tableGroup, -7.5, 0);
+  // Vitrines in bays 3 and 4 on each side (x = ±6, ±9), flanking the tube lamps at x = ±7.5.
+  const vitrineX: Record<string, number> = {
+    'vitrine-rear-left-1': -9, 'vitrine-rear-left-2': -6,
+    'vitrine-rear-right-1': 6, 'vitrine-rear-right-2': 9,
+    'vitrine-center-right-1': 6, 'vitrine-center-right-2': 9,
+  };
+  vitrines.forEach((v) => placeAt(v, vitrineX[v.name], v.name.includes('rear') ? LAMPS.tubeZ[0] : 0));
   // Collision footprints for walk mode, in world coordinates (the interior group is not
   // offset). Column plinths sit inside the column colliders and the lamps hang above head
   // height, so neither needs a box here.
