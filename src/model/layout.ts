@@ -398,12 +398,17 @@ export function roofY(spec: RoofSpec, x: number, z: number) {
   const eave = spec.eave + EAVE_CURL * a ** 3;
   return ridge - (ridge - eave) * Math.min(1, Math.abs(z) / spec.depth) ** 0.56;
 }
-/** Highest roof surface over (x, z), or −∞ when no roof covers the point. */
+/** Does the built part of roof r cover (x, z)? */
+export const roofCovers = (r: RoofSpec, x: number, z: number) =>
+  Math.abs(x) <= r.half && Math.abs(x) >= r.start && Math.abs(z) <= r.depth;
+/** Highest built roof surface over (x, z), or −∞ when no roof covers the point. */
 export function roofTopAt(x: number, z: number, except?: RoofSpec) {
   let best = -Infinity;
-  for (const r of ROOFS) if (r !== except && Math.abs(x) <= r.half && Math.abs(z) <= r.depth) best = Math.max(best, roofY(r, x, z));
+  for (const r of ROOFS) if (r !== except && roofCovers(r, x, z)) best = Math.max(best, roofY(r, x, z));
   return best;
 }
+/** A point of roof `spec` lies under another roof and cannot be seen from outside. */
+export const roofHidden = (spec: RoofSpec, x: number, y: number, z: number) => roofTopAt(x, z, spec) > y + 0.01;
 
 /**
  * Porch roof: a gonjong facing the front. Its ridge runs along z, emerges from the middle

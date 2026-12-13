@@ -10,7 +10,7 @@ import {
   ANJUANG_FLOOR_TOP, ANJUANG_RISE, BEAM_BOTTOM, BEAM_DEPTH, COLUMN, COLUMN_FOOT, COLUMN_X, COLUMN_Z,
   DOOR, DOOR_HEAD, END_WINDOWS, FINIAL, FLOOR_BOTTOM, FLOOR_TOP, FRONT_OPENING, GROUND_Y, HALF_DEPTH, HALL_HALF,
   PORCH, ROOFS, SHOULDER, SITE_SCALE, SKIRT, STAIRS, THRESHOLD, WALL, WALL_TOP, WINDOW, WING_COLUMN_X,
-  WING_END, WING_HALF_DEPTH, EAVE_CURL, endBoards, frontBays, frontBoards, roofTopAt, roofY,
+  WING_END, WING_HALF_DEPTH, PORCH_EMERGE_Z, PORCH_ROOF, endBoards, frontBays, frontBoards, porchRoofY, roofCovers, roofHidden, roofTopAt, roofY,
   shoulderBoards, skirtBays, stepCenterZ, stepTop, supports, wallTopAt, windowBoards, wingSkirtBays,
   type RoofSpec,
 } from './layout';
@@ -237,42 +237,92 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     mesh.castShadow = mesh.receiveShadow = true; mesh.name = `end-gable-${sign}`; parts.body.add(mesh);
   }
 
+  /**
+   * Split a polyline into the runs that are not hidden, each extended by one point so the
+   * tube still reaches into the roof that covers the rest.
+   */
+  function visibleRuns(points: THREE.Vector3[], hidden: (p: THREE.Vector3) => boolean) {
+    const runs: THREE.Vector3[][] = [];
+    let run: THREE.Vector3[] = [];
+    points.forEach((p, i) => {
+      if (!hidden(p)) { if (!run.length && i > 0) run.push(points[i-1]); run.push(p); }
+      else if (run.length) { run.push(p); runs.push(run); run = []; }
+    });
+    if (run.length) runs.push(run);
+    return runs.filter(r => r.length >= 2);
+  }
+  /** Indexed surface from a grid of points; quads whose four corners are all hidden are left out. */
+  function gridSurface(name: string, grid: THREE.Vector3[][], uv: (i: number, j: number) => [number, number], hidden: (p: THREE.Vector3) => boolean, flip: boolean) {
+    const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
+    const nx = grid.length - 1, nz = grid[0].length - 1;
+    grid.forEach((col, i) => col.forEach((p, j) => { positions.push(p.x,p.y,p.z); uvs.push(...uv(i,j)); }));
+    const hid = grid.map(col => col.map(hidden));
+    for (let i=0; i<nx; i++) for (let j=0; j<nz; j++) {
+      if (hid[i][j] && hid[i+1][j] && hid[i][j+1] && hid[i+1][j+1]) continue;
+      const a = i*(nz+1)+j, b = a+nz+1;
+      if (flip) indices.push(a,b,a+1,b,b+1,a+1); else indices.push(a,a+1,b,b,a+1,b+1);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geometry,roofMat); mesh.name = name;
+    mesh.castShadow = mesh.receiveShadow = true; parts.roof.add(mesh);
+    return mesh;
+  }
   function buildRoofs() {
-    // Three stacked saddle roofs with continuously curved surfaces.
+    // Three stacked saddle roofs with continuously curved surfaces. Wherever one roof runs
+    // under another it is not built, so stacked shells never overlap or z-fight; the outer
+    // roof, for instance, exists only beyond the middle roof's span.
     for (const spec of ROOFS) {
-      const nx = 120, nz = 24; const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
-      function point(u: number, v: number, side: number) {
-        const a = Math.abs(u);
-        const ridge = spec.ridge + (spec.tip-spec.ridge)*Math.pow(a,3.4);
-        const eave = spec.eave + EAVE_CURL*Math.pow(a,3);
-        return new THREE.Vector3(u*spec.half, ridge-(ridge-eave)*Math.pow(v,.56), side*v*spec.depth);
-      }
+      const nx = 120, nz = 24;
+      const point = (u: number, v: number, side: number) => new THREE.Vector3(u*spec.half, roofY(spec,u*spec.half,v*spec.depth), side*v*spec.depth);
+      const hidden = (p: THREE.Vector3) => roofHidden(spec,p.x,p.y,p.z);
       for (const side of [-1,1]) {
-        const offset = positions.length/3;
-        for (let i=0; i<=nx; i++) for (let j=0; j<=nz; j++) {
-          const u = i/nx*2-1, v = j/nz, p = point(u,v,side); positions.push(p.x,p.y,p.z);
-          uvs.push(i/nx*spec.half*.072, v*spec.depth*.2);
+        const grid = Array.from({length:nx+1},(_,i)=>Array.from({length:nz+1},(_,j)=>point(i/nx*2-1,j/nz,side)));
+        gridSurface(`gonjong-${spec.id}-shell-${side}`,grid,(i,j)=>[i/nx*spec.half*.072,j/nz*spec.depth*.2],hidden,side<0);
+        const eave = Array.from({length:97},(_,i)=>point(i/48-1,1,side));
+        visibleRuns(eave,hidden).forEach((run,k)=>tube(parts.roof,`${spec.id}-eave-${side}-${k}`,run,.05,silver));
+        for (const end of [-1,1]) {
+          const verge = Array.from({length:33},(_,i)=>point(end,i/32,side));
+          visibleRuns(verge,hidden).forEach((run,k)=>tube(parts.roof,`${spec.id}-verge-${side}-${end}-${k}`,run,spec.id==='outer'?.09:.06,spec.id==='outer'?red:silver));
         }
-        for (let i=0; i<nx; i++) for (let j=0; j<nz; j++) {
-          if (Math.abs(((i+.5)/nx*2-1)*spec.half) < spec.start) continue;
-          const a = offset+i*(nz+1)+j, b = a+nz+1;
-          if (side===1) indices.push(a,a+1,b,b,a+1,b+1); else indices.push(a,b,a+1,b,b+1,a+1);
-        }
-        const ranges = spec.start===0 ? [[-1,1]] : [[-1,-spec.start/spec.half],[spec.start/spec.half,1]];
-        ranges.forEach(([lo,hi],k) => tube(parts.roof,`${spec.id}-eave-${side}-${k}`,Array.from({length:33},(_,i)=>point(lo+(hi-lo)*i/32,1,side)),.05,silver));
-        for (const end of [-1,1]) tube(parts.roof,`${spec.id}-verge-${side}-${end}`,Array.from({length:33},(_,i)=>point(end,i/32,side)),spec.id==='outer'?.09:.06,spec.id==='outer'?red:silver);
       }
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-      geometry.setIndex(indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geometry,roofMat); mesh.name = `gonjong-${spec.id}-shell`;
-      mesh.castShadow = mesh.receiveShadow = true; parts.roof.add(mesh);
       for (const sign of [-1,1]) {
         if (spec.id !== 'outer') gableFascia(spec, sign);
         finial(sign*spec.half, spec.tip, 0);
       }
     }
+    buildPorchRoof();
+  }
+  /**
+   * Porch gonjong facing the front: the ridge runs along z from the middle roof slope to the
+   * tip over the porch front. The part behind the line where it meets the middle roof is
+   * hidden under that roof and is not built.
+   */
+  function buildPorchRoof() {
+    const middle = ROOFS[1], half = PORCH_ROOF.halfWidth;
+    const z0 = PORCH_EMERGE_Z - .3, z1 = PORCH.zMax, nx = 32, nz = 40;
+    const hidden = (p: THREE.Vector3) => roofCovers(middle,p.x,p.z) && roofY(middle,p.x,p.z) > p.y + .01;
+    const point = (u: number, t: number) => { const x = u*half, z = z0+(z1-z0)*t; return new THREE.Vector3(x,porchRoofY(x,z),z); };
+    const grid = Array.from({length:nx+1},(_,i)=>Array.from({length:nz+1},(_,j)=>point(i/nx*2-1,j/nz)));
+    gridSurface('porch-roof',grid,(i,j)=>[i/nx*half*.144,j/nz*(z1-z0)*.2],hidden,false);
+    for (const s of [-1,1]) {
+      const eave = Array.from({length:41},(_,j)=>point(s,j/40));
+      visibleRuns(eave,hidden).forEach((run,k)=>tube(parts.roof,`porch-eave-${s}-${k}`,run,.05,silver));
+      // Red verge along the front edge, from the eave up to the tip.
+      tube(parts.roof,`porch-verge-${s}`,Array.from({length:25},(_,i)=>point(s*(1-i/24),1)),.08,red);
+    }
+    finial(0,PORCH_ROOF.tipY,PORCH.zMax);
+    // Carved gable (singkok) under the front edge, from the lintel up to the roof underside.
+    const base = PORCH_ROOF.eaveY - .05, edge = PORCH.halfWidth, gable = new THREE.Shape();
+    gable.moveTo(-edge,base);
+    for (let i=0; i<=40; i++) { const x = -edge+2*edge*i/40; gable.lineTo(x,porchRoofY(x,PORCH.zMax)-.04); }
+    gable.lineTo(edge,base); gable.closePath();
+    const geo = new THREE.ExtrudeGeometry(gable,{depth:.1,bevelEnabled:false}); panelCapUV(geo);
+    const mesh = new THREE.Mesh(geo,[surfaces?.carvedGable||timber,timber]);
+    mesh.position.z = PORCH.zMax - .2; mesh.name = 'porch-gable'; mesh.castShadow = mesh.receiveShadow = true;
+    parts.doors.add(mesh);
   }
   /** Fascia closing a stacked roof's gable end down to the roof below it. */
   function gableFascia(spec: RoofSpec, sign: number) {
@@ -281,7 +331,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     for (let j=0; j<=48; j++) {
       const z = spec.depth*(2*j/48-1), high = roofY(spec,x,z);
       if (j===0) profile.moveTo(z,high); else profile.lineTo(z,high);
-      const below = ROOFS.filter(r => r.half > spec.half && Math.abs(z) <= r.depth && Math.abs(x) >= r.start).map(r => roofY(r,x,z));
+      const below = ROOFS.filter(r => r.half > spec.half && roofCovers(r,x,z)).map(r => roofY(r,x,z));
       lower.push(Math.min(high-.025, Math.max(spec.eave, ...below)-.035));
     }
     for (let j=48; j>=0; j--) profile.lineTo(spec.depth*(2*j/48-1),lower[j]);
