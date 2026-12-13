@@ -8,7 +8,7 @@ import { createDaylight } from './scene/daylight';
 import { buildGarden } from './scene/garden';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,HOUSE_LENGTH,PORCH,PORCH_ROOF,SITE_SCALE,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
+import { BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,HOUSE_LENGTH,PORCH,PORCH_ROOF,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -47,7 +47,9 @@ viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e8e2d5');
-scene.fog = new THREE.Fog('#e8e2d5', 65*SITE_SCALE.xz, 160*SITE_SCALE.xz);
+// Fog starts behind the farthest orbit preset (about 160 m out), so the house and the
+// 66 × 66 m site stay clear; it hides the edge of the open ground plane.
+scene.fog = new THREE.Fog('#e8e2d5', 162, 400);
 /** Orbit framing grows with the house: the presets were tuned for a 22.4-unit-long blockout. */
 const VIEW = HOUSE_LENGTH / 22.4;
 /** Orbit target height for the whole-house views: a little above the wall heads. */

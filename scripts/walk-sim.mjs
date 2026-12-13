@@ -293,9 +293,9 @@ try {
     {
       name: 'Batas dunia',
       run() {
-        const { player, run } = setup(0, 50);
+        const { player, run } = setup(0, 40);
         run(-1, 0, 22);
-        return [near('x (tertahan batas kiri)', player.x, -25 * L.SITE_SCALE.xz + R)];
+        return [near('x (tertahan batas kiri site 66 x 66 m)', player.x, -L.SITE.bounds.halfX + R)];
       },
     },
     {

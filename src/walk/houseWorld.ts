@@ -21,7 +21,6 @@ import {
   SITE,
   LAWN_TOP,
   SITE_PAVING,
-  SITE_SCALE,
   SKIRT,
   STAIRS,
   THRESHOLD,
@@ -54,20 +53,18 @@ import type { Collidable, WalkWorld } from './types';
  * dasar balok KOLONG_CLEAR di atas tanah. Lantai di atasnya tidak bisa dicapai dari bawah
  * karena getGroundHeight hanya memilih permukaan dalam STEP_HEIGHT.
  *
- * Rumah memakai ukuran layout.ts apa adanya. Halaman, semak, dan rangkiang memakai satuan
- * site, jadi dikalikan SITE_SCALE di sini.
+ * Rumah, halaman, semak, dan rangkiang memakai ukuran layout.ts dalam meter apa adanya.
  *
  * Murni data (Box3 + fungsi), tanpa mesh dan WebGL, supaya bisa diuji headless.
  */
 
-/** Batas dunia (satuan site): dinding tak terlihat. */
-const WORLD_HALF = 25 * SITE_SCALE.xz;
+/** Batas dunia: tepi site 66 × 66 m (SITE.bounds), dinding tak terlihat. */
+const BOUNDS = SITE.bounds;
 /** Cincin ukir pada tiang di dalam rumah, lebih lebar dari tiangnya. */
 const COLUMN_BAND = 0.36;
 /** Puncak pegangan tangga tertinggi, sama dengan house.ts. */
 const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.height + 0.05;
 
-const site = (v: number) => v * SITE_SCALE.xz;
 
 // --- Tangga --------------------------------------------------------------------------
 const stairFootEdge = stepCenterZ(0) + STAIRS.depth / 2;
@@ -101,11 +98,11 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   };
 
   // --- Batas dunia -------------------------------------------------------------------
-  const w = WORLD_HALF;
-  add('batas belakang', [-w, -1, -w - 1], [w, 10, -w]);
-  add('batas depan', [-w, -1, w], [w, 10, w + 1]);
-  add('batas kiri', [-w - 1, -1, -w], [-w, 10, w]);
-  add('batas kanan', [w, -1, -w], [w + 1, 10, w]);
+  const { halfX: w, zMin, zMax } = BOUNDS;
+  add('batas belakang', [-w, -1, zMin - 1], [w, 10, zMin]);
+  add('batas depan', [-w, -1, zMax], [w, 10, zMax + 1]);
+  add('batas kiri', [-w - 1, -1, zMin], [-w, 10, zMax]);
+  add('batas kanan', [w, -1, zMin], [w + 1, 10, zMax]);
 
   // --- Halaman (satuan site) -----------------------------------------------------------
   const hedge = SITE.shrubs;
@@ -267,7 +264,7 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
     interactables: [],
     getGroundHeight,
     isIndoors,
-    spawn: { x: 0, z: site(14), yaw: 0, feet: 0 },
+    spawn: { x: 0, z: SITE.spawnZ, yaw: 0, feet: 0 },
   };
 }
 

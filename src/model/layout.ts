@@ -16,9 +16,6 @@ export const topOf = (centerY: number, height: number) => centerY + height / 2;
 
 // --- Site (garden, paths, rangkiang) ---------------------------------------------------
 
-/** Old site scale, still read by the fog, sky and walk bounds until they move to metres. */
-export const SITE_SCALE = { xz: 2.5, y: 56 / (1.9 * 12.85) } as const;
-
 /**
  * Top of the stone terrace under the kolong, where the house columns stand, in metres.
  * Every house height starts here.
