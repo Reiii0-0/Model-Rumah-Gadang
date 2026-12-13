@@ -534,6 +534,12 @@ export const SITE = {
  */
 export const PLANT_SIZE = { ornamentalTree: 3.0, cemara: 1.15, backTree: 2.2, pucukMerah: 1.3, rosette: 1.5 } as const;
 
+/**
+ * Garden lamp posts. Only the two front lamps carry a PointLight; their intensity and range
+ * keep about the same light on the plaza as the taller posts of the old site scale.
+ */
+export const GARDEN_LAMP = { height: 4, frontIntensity: 70, frontDistance: 30, decay: 1.65 } as const;
+
 export interface SitePaving { name: string; x: [number, number]; z: [number, number]; top: number }
 /**
  * Hard surfaces on the lawn: one list for the garden meshes and the walk-mode floor. The

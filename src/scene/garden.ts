@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  CROSS_PATH, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, SITE_SCALE, STAIR_APRON, pavingNamed, type SitePaving,
+  CROSS_PATH, GARDEN_LAMP, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, STAIR_APRON, pavingNamed, type SitePaving,
 } from '../model/layout';
 
 export interface GardenBuild {
@@ -903,7 +903,10 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   const nightLights: { light: THREE.PointLight; baseIntensity: number }[] = [];
   const glowSprites: { sprite: THREE.Sprite; baseOpacity: number }[] = [];
 
-  /** Tambah tiang lampu taman melengkung dengan PointLight nyata dan halo cahaya hangat (tanpa kerucut). */
+  /**
+   * Tambah tiang lampu taman melengkung dengan PointLight nyata dan halo cahaya hangat (tanpa kerucut).
+   * (armDirX, armDirZ) adalah arah lengan; kepala lampu menggantung di atas jalan terdekat.
+   */
   function addLampPost(
     name: string,
     x: number,
@@ -939,21 +942,24 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     const hy = height - 0.03;
     const hz = armDirZ * 0.76;
 
-    // Tudung lampu atas + kaca pemancar bawah
+    // Tudung lampu atas + kaca pemancar bawah, memanjang searah lengan
+    const headYaw = -Math.atan2(armDirZ, armDirX);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.18), darkMetalMat);
     cap.position.set(hx, hy + 0.04, hz);
+    cap.rotation.y = headYaw;
     group.add(cap);
 
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.15), lampHeadMat);
     head.position.set(hx, hy - 0.01, hz);
+    head.rotation.y = headYaw;
     group.add(head);
 
     // PointLight nyata (opsional saat intensity > 0 agar shader tetap ringan di WebGL software)
     if (intensity > 0) {
-      const light = new THREE.PointLight('#ffcf86', 0, distance * SITE_SCALE.xz, 1.65);
+      const light = new THREE.PointLight('#ffcf86', 0, distance, GARDEN_LAMP.decay);
       light.position.set(hx, hy - 0.18, hz);
       group.add(light);
-      nightLights.push({ light, baseIntensity: intensity * SITE_SCALE.xz * SITE_SCALE.xz });
+      nightLights.push({ light, baseIntensity: intensity });
     }
 
     // Halo cahaya hangat pada bola lampu
@@ -974,15 +980,20 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     garden.add(group);
   }
 
-  // 2 Lampu Depan Utama (2 PointLight terang jangkauan luas + halo cahaya)
-  addLampPost('front-lamp-left', -5.45, 15.1, 3.65, 1, -0.25, 28, 26);
-  addLampPost('front-lamp-right', 5.45, 15.1, 3.65, -1, -0.25, 28, 26);
+  const { height: lampH, frontIntensity, frontDistance } = GARDEN_LAMP;
+  // 2 Lampu Depan Utama di sudut depan plaza, lengan ke arah plaza (2 PointLight + halo cahaya)
+  addLampPost('front-lamp-left', -10.15, 22.82, lampH, 1, 0, frontIntensity, frontDistance);
+  addLampPost('front-lamp-right', 10.15, 22.82, lampH, -1, 0, frontIntensity, frontDistance);
 
   // 4 Lampu Taman Samping (tiang lampu + kepala emisif + halo cahaya terang tanpa menambah PointLight berat)
-  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 0, 0);
-  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 0, 0);
-  addLampPost('side-lamp-mid-left', -13.8, 1.4, 3.3, 0.9, 0.15, 0, 0);
-  addLampPost('side-lamp-mid-right', 13.8, 1.4, 3.3, -0.9, 0.15, 0, 0);
+  // Depan: di belakang jalan melintang, lengan ke arah jalan melintang.
+  const crossLampZ = CROSS_PATH.z - CROSS_PATH.halfWidth - 0.45;
+  addLampPost('side-lamp-front-left', -22.21, crossLampZ, lampH, 0, 1, 0, 0);
+  addLampPost('side-lamp-front-right', 22.21, crossLampZ, lampH, 0, 1, 0, 0);
+  // Tengah: antara baris semak dan jalan samping, lengan ke arah jalan samping.
+  const sideLampX = SIDE_PATH.x - SIDE_PATH.halfWidth - 0.45;
+  addLampPost('side-lamp-mid-left', -sideLampX, 2.48, lampH, -1, 0, 0, 0);
+  addLampPost('side-lamp-mid-right', sideLampX, 2.48, lampH, 1, 0, 0, 0);
 
   // Deretan Lampu Bollard Pendek di tepi jalan setapak belah ketupat (persis seperti foto referensi!)
   const bollardSpots: [number, number][] = [];
