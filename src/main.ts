@@ -887,7 +887,7 @@ const diagnostics = {
     scaleVisible:humanScale.visible,
     windows: house.shutters.states.map(s=>({open:s.open, angle:s.angle})),
     doorOpen: door.open,
-    doorAngle: door.angle,
+    doorAngle: Math.abs(door.angle), // swing magnitude; the leaves open inwards (negative angle)
     cutaway,
     roofVisible: house.parts.roof.visible,
     ceilingVisible: house.ceilingGroup.visible,
