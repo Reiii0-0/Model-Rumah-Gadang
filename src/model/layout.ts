@@ -1,12 +1,12 @@
 /**
- * Shared dimensions of the PDIKM reconstruction. Coordinates are blockout units;
- * the model is converted to world metres with separate horizontal and vertical factors.
- * The target dimensions are estimates from the group's plan/elevation sketch, not a survey.
+ * Shared dimensions of the PDIKM reconstruction, in world metres. The house is built
+ * directly in these units: no scale factor sits between this file and the scene.
  *
  * The renderer (house.ts, interior.ts, main.ts) and the walk-mode collision world
  * read the same numbers, so collider boxes cannot drift away from the visible geometry.
- * Only dimensions that affect where a visitor can stand or walk live here; purely
- * decorative offsets stay as literals next to the geometry they describe.
+ * Positions derive from the structural grid (GRID along x, LANJAR along z) rather than
+ * from literals. The dimensions that follow the human body (doors, windows, rails,
+ * stairs) are ergonomic assumptions, not a survey of the PDIKM building.
  */
 
 type Vec3 = readonly [number, number, number];
@@ -14,170 +14,15 @@ type Vec3 = readonly [number, number, number];
 /** Top face of a box given its center height and full height. */
 export const topOf = (centerY: number, height: number) => centerY + height / 2;
 
-// --- Structure -----------------------------------------------------------------------
-
-// The supplied plan has nine main bays and two 2½-bay wings.
-// The facade length follows the reconstruction; depth uses the supplied 12.7 m plan.
-export const GRID = 22.4 / 14;
-export const WING_EDGE = 4.5*GRID;
-/** Plan dimensions calibrate the footprint; the photo's outer span/peak ratio calibrates height. */
-export const MODEL_SCALE_XZ = 2.5;
-export const PHOTO_SPAN_TO_PEAK_RATIO = 1.9;
-export const MODEL_SCALE_Y = 56/(PHOTO_SPAN_TO_PEAK_RATIO*12.85);
-
-/** Convert a model-space point/box corner to the physical scene coordinates. */
-export function scaleToWorldInPlace<T extends {x:number;y:number;z:number}>(v:T):T {
-  v.x*=MODEL_SCALE_XZ;v.y*=MODEL_SCALE_Y;v.z*=MODEL_SCALE_XZ;
-  return v;
-}
-/** Convert a physical scene point back to model-space coordinates. */
-export function scaleToModelInPlace<T extends {x:number;y:number;z:number}>(v:T):T {
-  v.x/=MODEL_SCALE_XZ;v.y/=MODEL_SCALE_Y;v.z/=MODEL_SCALE_XZ;
-  return v;
-}
-const HALF_DEPTH = 22.4 * (12.7/56) / 2;
-export const COLUMN_X = Array.from({length:10},(_,i)=>(i-4.5)*GRID);
-export const COLUMN_Z = [-HALF_DEPTH+.13,-HALF_DEPTH/3,HALF_DEPTH/3,HALF_DEPTH-.13];
-export const ENTRY_SHIFT = HALF_DEPTH-4;
-/** Ground-anchored column, before FLOOR_LIFT; house.ts extends it upward by the lift. */
-export const COLUMN = { size: 0.28, height: 5.25, centerY: 2.7 } as const;
-
-/** Raised timber floor slab that carries the whole house. */
-export const FLOOR = { length: 22.4, depth: 2*HALF_DEPTH, thickness: 0.28, centerY: 1.9 } as const;
-export const FLOOR_TOP = topOf(FLOOR.centerY, FLOOR.thickness);
+// --- Site (other team members' area: keeps its own scale) -----------------------------
 
 /**
- * Raised kolong. The house above the floor is built in floor-relative coordinates and
- * lifted as a whole by FLOOR_LIFT; columns and stairs stay on the ground. Every Y value
- * in this file is floor-relative except the ground-anchored ones (COLUMN, STAIRS, SITE).
- *
- * Design assumptions, not a survey: underside of the floor beams KOLONG_CLEAR above the
- * ground, beams BEAM_DEPTH deep below the slab. The lift moves the slab underside from its
- * floor-relative height up to KOLONG_CLEAR + BEAM_DEPTH (about 0.39 m).
+ * The site, garden and rangkiang are authored in their own units and scaled to metres by
+ * SITE_SCALE. Only the house is in plain metres; the site keeps its previous size.
  */
-export const KOLONG_CLEAR = 2.0;
-export const BEAM_DEPTH = 0.15;
-export const FLOOR_LIFT = KOLONG_CLEAR + BEAM_DEPTH - (FLOOR.centerY - FLOOR.thickness / 2);
+export const SITE_SCALE = { xz: 2.5, y: 56 / (1.9 * 12.85) } as const;
 
-/**
- * Carved skirt hanging from the front and back floor edge, in front of the column rows at
- * z = ±rowZ. One arch spans each pair of neighbouring columns: the pointed tips meet at the
- * columns, tipY above the ground (absolute), and the crown at mid-span meets the slab
- * underside. The bays on either side of the entrance stay open.
- *
- * Only the part of each arch within lowHalfWidth of a column hangs below 1.75 m (0.146 m
- * for the curve in house.ts, plus the trim tube), so walk mode blocks just that strip and
- * the kolong stays open between the columns.
- */
-export const SKIRT = { rowZ: HALF_DEPTH-.01, tipY: 1.5, lowHalfWidth: 0.17 } as const;
-
-/** Skirt bays as [xLeft, xRight] column pairs; `front` skips the bays beside the entrance. */
-export function skirtBays(front:boolean): [number,number][] {
-  const spans:[number,number][]=[];
-  const chain=(xs:number[])=>{
-    xs.sort((a,b)=>a-b);
-    for(let i=1;i<xs.length;i++) spans.push([xs[i-1],xs[i]]);
-  };
-  if (front) { chain(COLUMN_X.filter(x=>x<0)); chain(COLUMN_X.filter(x=>x>0)); }
-  else chain([...COLUMN_X]);
-  for(const s of [-1,1]) chain([WING_EDGE,WING_EDGE+GRID,WING_EDGE+2*GRID,WING_EDGE+2.5*GRID].map(x=>s*x));
-  return spans;
-}
-
-/** Long facade walls sit at z = ±WALL.z; gable end walls at x = ±WALL.endX. */
-export const WALL = { z: HALF_DEPTH, endX: 11.2, thickness: 0.22 } as const;
-
-/** Entrance bay occupies the central gap in the structural grid. */
-export const FRONT_OPENING = { xMin: -GRID/2, xMax: GRID/2 } as const;
-
-/**
- * Red sill band along the facade. It also runs across the entrance, forming the
- * traditional raised threshold that visitors step over.
- */
-export const SILL = { centerY: 2.25, height: 0.48 } as const;
-export const SILL_TOP = topOf(SILL.centerY, SILL.height);
-
-// --- Interior ------------------------------------------------------------------------
-
-/** Woven bamboo lining just inside the facade (z) and end walls (x). */
-export const INNER_LINING = { z: HALF_DEPTH-.16, endX: WALL.endX-.16 } as const;
-
-/** Rattan mat covering the main hall floor. */
-export const HALL_FLOOR = { length: 2*WING_EDGE, depth: 2*(HALF_DEPTH-.16), thickness: 0.03, centerY: 2.055 } as const;
-export const HALL_FLOOR_TOP = topOf(HALL_FLOOR.centerY, HALL_FLOOR.thickness);
-
-/** Raised anjuang platforms at both ends of the hall (mirrored at ±x). */
-export const ANJUANG = {
-  wallZ: HALF_DEPTH/3+.36,
-  floor: { x: (WING_EDGE+WALL.endX)/2, width: WALL.endX-WING_EDGE, thickness: 0.03, centerY: 2.565 },
-  riser: { x: WING_EDGE-.03, width: 0.28, height: 0.52, centerY: 2.3 },
-  /** Five low steps fill the balustrade opening up to the raised anjuang. */
-  step: { x: WING_EDGE-.6, size: [1.2, 0.51, .94] as Vec3, centerY: 2.325 },
-  rail: {
-    x: WING_EDGE,
-    /** Z spans of the balustrade; the gap between them is the way up. */
-    spans: [
-      [-HALF_DEPTH/3, -.47],
-      [.47, HALF_DEPTH/3],
-    ] as ReadonlyArray<readonly [number, number]>,
-    topY: 3.25,
-    topHeight: 0.07,
-  },
-} as const;
-export const ANJUANG_FLOOR_TOP = topOf(ANJUANG.floor.centerY, ANJUANG.floor.thickness);
-export const ANJUANG_STEP_TOP = HALL_FLOOR_TOP+(ANJUANG_FLOOR_TOP-HALL_FLOOR_TOP)/5;
-
-// --- Entrance ------------------------------------------------------------------------
-
-/** Porch (surambi) in front of the entrance, under the seventh gonjong. */
-export const PORCH = {
-  landing: { size: [2.75, 0.23, 1.8] as Vec3, center: [0, 1.93, 4.8+ENTRY_SHIFT] as Vec3 },
-  pillar: { x: 1.33, z: 5.58+ENTRY_SHIFT, size: [0.25, 3.55, 0.3] as Vec3, centerY: 3.64 },
-  sideWall: { innerX: 1.24, outerX: 1.44, topY: 5.025, zMin: 4.05+ENTRY_SHIFT, zMax: 5.7+ENTRY_SHIFT },
-  sidePanel: { x: 1.08, z: 5.58+ENTRY_SHIFT, size: [0.45, 3.1, 0.22] as Vec3, centerY: 3.57 },
-} as const;
-export const PORCH_TOP = topOf(PORCH.landing.center[1], PORCH.landing.size[1]);
-
-/** Twin hinged door leaves at the porch front; they swing outward (+z). */
-export const DOOR = {
-  hingeX: 0.82,
-  hingeY: 2.04,
-  hingeZ: 5.26+ENTRY_SHIFT,
-  // 2 mm meeting overlap avoids a Float32 raycast slit at the centre seam.
-  leaf: [0.822, 2.68, 0.12] as Vec3,
-  openAngle: Math.PI * 0.48,
-} as const;
-
-/**
- * Stone entry stair rising from the path (+z) to the porch (-z). Ground-anchored.
- * The top step stays at topZ next to the porch; the step count follows the lifted porch
- * height, so the stair grows towards the path as FLOOR_LIFT increases.
- */
-const STAIR_RISE = 0.08;
-const STAIR_PITCH = 0.144;
-const STAIR_TOP_Z = 5.86+ENTRY_SHIFT;
-const STAIR_STEPS = Math.floor((PORCH_TOP + FLOOR_LIFT) / STAIR_RISE);
-export const STAIRS = {
-  steps: STAIR_STEPS,
-  rise: STAIR_RISE,
-  /** Center-to-center distance between steps along z. */
-  pitch: STAIR_PITCH,
-  /** Depth of each step block along z. */
-  depth: 0.37,
-  width: 2.45,
-  /** Center z of the highest step, next to the porch. */
-  topZ: STAIR_TOP_Z,
-  /** Center z of the lowest step. */
-  firstZ: STAIR_TOP_Z + (STAIR_STEPS - 1) * STAIR_PITCH,
-  cheek: { x: 1.29, width: 0.14, extra: 0.12 },
-  /** Handrail ends: height above the first/last step top, and the porch-side z. */
-  rail: { footRise: 0.75, footZOffset: 0.1, topRise: 0.85, topZ: 5.7+ENTRY_SHIFT, postHeight: 0.85, postDrop: 0.45 },
-} as const;
-export const stepCenterZ = (i: number) => STAIRS.firstZ - i * STAIRS.pitch;
-export const stepTop = (i: number) => (i + 1) * STAIRS.rise;
-
-// --- Site ----------------------------------------------------------------------------
-
+/** Site dimensions in site units (multiply by SITE_SCALE for metres). */
 export const SITE = {
   groundY: -0.03,
   platform: { size: [31, 0.18, 19] as Vec3, center: [0, -0.02, 0.7] as Vec3 },
@@ -187,9 +32,8 @@ export const SITE = {
 } as const;
 
 /**
- * Four Rangkiang (lumbung padi) standing symmetrically in front of the Rumah Gadang,
- * two on each side of the central entrance stair and walkway. Ground-anchored (not lifted
- * by FLOOR_LIFT); kolong stays open underneath between the four corner pillars.
+ * Four Rangkiang (lumbung padi) in front of the house, in site units. Ground-anchored;
+ * the kolong stays open underneath between the four corner pillars.
  */
 export const RANGKIANG = {
   positionsX: [-10.4, -7.4, 7.4, 10.4] as readonly number[],
@@ -202,95 +46,382 @@ export const RANGKIANG = {
   roof: { halfX: 1.24, halfZ: 1.28, eaveY: 2.38, ridgeY: 3.55, tipY: 4.75, finialHeight: 0.55 },
 } as const;
 
-/** Elevation study requested for the model. Four bays lead to three rising outer
- * bays on each wing; the third outer front window is a reconstruction assumption. */
-export interface FrontBay { x: number; width: number; rise: number; wallZ: number }
+/** Convert a site-unit point to world metres. */
+export function siteToWorldInPlace<T extends { x: number; y: number; z: number }>(v: T): T {
+  v.x *= SITE_SCALE.xz; v.y *= SITE_SCALE.y; v.z *= SITE_SCALE.xz;
+  return v;
+}
+
+/** Top of the stone platform the house stands on, in metres. Every house height starts here. */
+export const GROUND_Y = topOf(SITE.platform.center[1], SITE.platform.size[1]) * SITE_SCALE.y;
+/** Top of the garden path in metres, where the entry stair ends. */
+export const PATH_TOP = topOf(SITE.path.center[1], SITE.path.size[1]) * SITE_SCALE.y;
+
+// --- Grid ------------------------------------------------------------------------------
+
+/** Structural bay (ruang) along x, and lanjar along z. */
+export const GRID = 3;
+export const LANJAR = 3;
+/** Nine bays of hall: x = ±HALL_HALF. */
+export const HALL_BAYS = 9;
+export const HALL_HALF = HALL_BAYS * GRID / 2;
+/** Each wing (anjuang) is two full bays and a half bay; the half bay floats without columns. */
+export const WING_BAYS = 2.5;
+export const WING_END = HALL_HALF + WING_BAYS * GRID;
+/** Total length of the house body. */
+export const HOUSE_LENGTH = 2 * WING_END;
+/** Three lanjar deep: z = ±HALF_DEPTH. The wings fill only the middle lanjar. */
+export const HALF_DEPTH = 1.5 * LANJAR;
+export const WING_HALF_DEPTH = LANJAR / 2;
+
+/** Column lines across the hall (x) and column rows (z). */
+export const COLUMN_X = Array.from({ length: HALL_BAYS + 1 }, (_, i) => (i - HALL_BAYS / 2) * GRID);
+export const WING_COLUMN_X = [HALL_HALF + GRID, HALL_HALF + 2 * GRID] as const;
+export const COLUMN_Z = [-HALF_DEPTH, -WING_HALF_DEPTH, WING_HALF_DEPTH, HALF_DEPTH] as const;
+
+/** True for |x| inside a wing (beyond the hall). */
+export const inWing = (x: number) => Math.abs(x) > HALL_HALF + 1e-6;
+
+// --- Heights ---------------------------------------------------------------------------
+
+/** Clear height of the kolong, from the platform to the underside of the floor beams. */
+export const KOLONG_CLEAR = 2.0;
+export const BEAM_DEPTH = 0.15;
+export const SLAB_THICKNESS = 0.15;
+/** Underside of the floor beams. */
+export const BEAM_BOTTOM = GROUND_Y + KOLONG_CLEAR;
+export const FLOOR_BOTTOM = BEAM_BOTTOM + BEAM_DEPTH;
+/** Top of the hall floor: 2.3 m above the platform. */
+export const FLOOR_TOP = FLOOR_BOTTOM + SLAB_THICKNESS;
+/** The anjuang floors sit this much higher than the hall floor. */
+export const ANJUANG_RISE = 0.5;
+export const ANJUANG_FLOOR_TOP = FLOOR_TOP + ANJUANG_RISE;
+/** Floor-to-wall-top height; the wing walls follow their raised floor. */
+export const WALL_HEIGHT = 3.3;
+export const WALL_TOP = FLOOR_TOP + WALL_HEIGHT;
+/** Floor level of the zone containing x. */
+export const floorTopAt = (x: number) => (inWing(x) ? ANJUANG_FLOOR_TOP : FLOOR_TOP);
+/** Wall top of the zone containing x. */
+export const wallTopAt = (x: number) => floorTopAt(x) + WALL_HEIGHT;
+
+export const COLUMN = { size: 0.3 } as const;
+/** Stone foot (umpak) under every column. */
+export const COLUMN_FOOT = { size: 0.5, height: 0.22 } as const;
+
+// --- Walls and openings ----------------------------------------------------------------
+
+/**
+ * Long walls on the column rows z = ±WALL.z, wing walls on z = ±WALL.wingZ, end walls at
+ * x = ±WALL.endX. Walls are centred on their column line.
+ */
+export const WALL = { z: HALF_DEPTH, wingZ: WING_HALF_DEPTH, endX: WING_END, thickness: 0.15 } as const;
+/** Inner face of a wall centred on `line`, on the side facing the origin. */
+export const innerFace = (line: number) => Math.sign(line) * (Math.abs(line) - WALL.thickness / 2);
+
+/** Woven bamboo lining, just inside the walls. */
+export const LINING = { thickness: 0.03, gap: 0.005 } as const;
+const liningOffset = WALL.thickness / 2 + LINING.gap + LINING.thickness / 2;
+export const INNER_LINING = {
+  z: HALF_DEPTH - liningOffset,
+  wingZ: WING_HALF_DEPTH - liningOffset,
+  endX: WING_END - liningOffset,
+  /** Inner face of the lining (the room boundary) on each wall. */
+  faceZ: HALF_DEPTH - liningOffset - LINING.thickness / 2,
+  faceWingZ: WING_HALF_DEPTH - liningOffset - LINING.thickness / 2,
+  faceEndX: WING_END - liningOffset - LINING.thickness / 2,
+} as const;
+
+/** Window: width × height, sill above its own floor. */
+export const WINDOW = { width: 0.8, height: 1.4, sill: 0.8 } as const;
+
+/** Entrance: the central bay of the front wall (between the columns at x = ±GRID/2). */
+export const FRONT_OPENING = { xMin: -GRID / 2, xMax: GRID / 2 } as const;
+/**
+ * Raised timber threshold (ambang) across the doorway. Visitors step up onto it (it is lower
+ * than a walking step) and down again; it spans from the inner lining to the porch floor.
+ */
+export const THRESHOLD = { height: 0.25, zMin: HALF_DEPTH - WALL.thickness / 2 - 0.05, zMax: HALF_DEPTH + WALL.thickness / 2 + 0.02 } as const;
+export const THRESHOLD_TOP = FLOOR_TOP + THRESHOLD.height;
+
+/**
+ * Twin door leaves in the front wall line. They swing inward (−z), into the hall:
+ * a negative openAngle turns the left hinge (rotation.y = −angle) towards −z.
+ */
+const DOOR_LEAF = { width: 0.8, height: 2.1, thickness: 0.06 } as const;
+export const DOOR = {
+  hingeX: DOOR_LEAF.width,
+  /** Bottom of the leaves: on the threshold. */
+  hingeY: THRESHOLD_TOP,
+  /** Hinges on the inner face of the front wall, so the leaves open into the hall. */
+  hingeZ: innerFace(HALF_DEPTH) + DOOR_LEAF.thickness / 2,
+  // 2 mm meeting overlap avoids a Float32 raycast slit at the centre seam.
+  leaf: [DOOR_LEAF.width + 0.002, DOOR_LEAF.height, DOOR_LEAF.thickness] as Vec3,
+  openAngle: -Math.PI * 0.48,
+} as const;
+export const DOOR_HEAD = DOOR.hingeY + DOOR_LEAF.height;
+
+// --- Kolong ----------------------------------------------------------------------------
+
+/**
+ * Carved skirt hanging from the front and back floor edge. One arch spans each pair of
+ * neighbouring columns: the pointed tips meet at the columns, tipY above the platform, and
+ * the crown at mid-span meets the slab underside. The bays beside the entrance stay open.
+ *
+ * Only the part of each arch within lowHalfWidth of a column hangs below head height, so
+ * walk mode blocks just that strip and the kolong stays open between the columns.
+ */
+export const SKIRT = { offset: 0.12, tipY: GROUND_Y + 1.85, lowHalfWidth: 0.2 } as const;
+
+/** Skirt bays as [xLeft, xRight] column pairs along one facade; `front` skips the entrance. */
+export function skirtBays(front: boolean): [number, number][] {
+  const spans: [number, number][] = [];
+  const chain = (xs: number[]) => {
+    xs.sort((a, b) => a - b);
+    for (let i = 1; i < xs.length; i++) spans.push([xs[i - 1], xs[i]]);
+  };
+  if (front) { chain(COLUMN_X.filter((x) => x < 0)); chain(COLUMN_X.filter((x) => x > 0)); }
+  else chain([...COLUMN_X]);
+  return spans;
+}
+/** Wing skirt bays (on the wing walls z = ±WALL.wingZ), including the floating half bay. */
+export function wingSkirtBays(sign: number): [number, number][] {
+  const xs = [HALL_HALF, ...WING_COLUMN_X, WING_END].map((x) => sign * x).sort((a, b) => a - b);
+  return xs.slice(1).map((x, i) => [xs[i], x]);
+}
+
+// --- Bays and wall boards --------------------------------------------------------------
+
+/** One window bay of a long wall: centre, width, its floor level and wall line. */
+export interface FrontBay { x: number; width: number; floor: number; wallZ: number }
+
+/**
+ * Window bays along one facade side (mirrored front/back by the caller): four hall bays on
+ * each side of the entrance, then the wing bays on the wing wall (two full, one half).
+ */
 export const frontBays: FrontBay[] = [];
 for (const sign of [-1, 1]) {
-  const inner = FRONT_OPENING.xMax;
-  const transition = ANJUANG.floor.x - ANJUANG.floor.width / 2;
-  const outer = WALL.endX;
-  const edges = [inner, ...Array.from({length: 4}, (_, i) => inner + (transition-inner)*(i+1)/4),
-    transition+GRID,transition+2*GRID,outer];
-  for (let i = 0; i < edges.length-1; i++) {
-    frontBays.push({x: sign*(edges[i]+edges[i+1])/2, width: edges[i+1]-edges[i],
-      wallZ: i < 4 ? WALL.z : ANJUANG.wallZ, rise: [.08,.08,.08,.08,.40,.66,.92][i]});
+  for (let i = 0; i < 4; i++) {
+    const x0 = GRID / 2 + i * GRID;
+    frontBays.push({ x: sign * (x0 + GRID / 2), width: GRID, floor: FLOOR_TOP, wallZ: WALL.z });
   }
+  const wing = [HALL_HALF, ...WING_COLUMN_X, WING_END];
+  for (let i = 0; i < wing.length - 1; i++)
+    frontBays.push({ x: sign * (wing[i] + wing[i + 1]) / 2, width: wing[i + 1] - wing[i], floor: ANJUANG_FLOOR_TOP, wallZ: WALL.wingZ });
 }
+export const isWingBay = (b: FrontBay) => b.wallZ === WALL.wingZ;
 
-/** Outer floor edge and carved apron rise together; the occupied platform stays level. */
-export const apronLift=(x:number)=>{
-  const distance=Math.abs(x);
-  const wing=frontBays.find(b=> b.x>0 && b.wallZ===ANJUANG.wallZ &&
-    distance>=b.x-b.width/2-1e-8 && distance<=b.x+b.width/2+1e-8);
-  return wing ? (wing.rise-.08)*.70 : 0;
-};
-export const WINDOW = {width:.54,height:1.25,sill:2.48} as const;
-export const supports=COLUMN_X.flatMap(x=>COLUMN_Z.map(z=>({
-  x,z, rise: Math.abs(Math.abs(x)-WING_EDGE)<.001 && Math.abs(z)<HALF_DEPTH/2 ? .40 : 0
-})));
-for(const sign of [-1,1]) for(const [index,rise] of [.66,.92].entries())
-  for(const side of [-1,1])
-    supports.push({x:sign*(WING_EDGE+(index+1)*GRID),z:side*HALF_DEPTH/3,rise});
-
-/** Outer roof span follows the plan; peak coordinates retain the blockout silhouette ratio. */
-export const ROOF_SPAN = 56/MODEL_SCALE_XZ;
-export const ROOFS = [
-  // Outer shell must cover both facade edges; the shorter prior depth made roofHeight()
-  // undefined at the corners and introduced non-finite gable vertices.
-  {id:'outer', half:ROOF_SPAN/2, depth:HALF_DEPTH+.55, ridge:7.6,eave:5.9, peak:12.85},
-  {id:'middle',half:ROOF_SPAN*18/56,depth:HALF_DEPTH+1, ridge:7.75,eave:5.1, peak:12.1},
-  {id:'inner', half:ROOF_SPAN*10/56,depth:HALF_DEPTH+1.12,ridge:8,eave:5.7, peak:11.1}
-].map(r=>({...r,tip:r.peak-FLOOR_LIFT-.8,start:0}));
-export const PORCH_PEAK = 10.5-FLOOR_LIFT;
-export function roofY(spec: typeof ROOFS[number], x:number,z:number) {
-  const a=Math.abs(x)/spec.half;
-  const ridge=spec.ridge+(spec.tip-spec.ridge)*a**3.4;
-  const eave=spec.eave+.42*a**3;
-  return ridge-(ridge-eave)*(Math.abs(z)/spec.depth)**.56;
-}
 export type BoardField = 'ambang' | 'lis' | 'papan' | 'kepala';
-export type WallPanel = {x:number; y:number; width:number; height:number; field:BoardField};
+/** A wall board in the plane of its wall: x runs along the wall, y is absolute. */
+export type WallPanel = { x: number; y: number; width: number; height: number; field: BoardField };
 
-function sillBoards(x:number, width:number, base:number, sill:number): WallPanel[] {
-  const rail = .085;
+const RAIL = 0.085;
+function sillBoards(x: number, width: number, base: number, sill: number): WallPanel[] {
   return [
-    {x, y:(base+sill-rail)/2, width, height:sill-base-rail, field:'ambang'},
-    {x, y:sill-rail/2, width, height:rail, field:'lis'},
+    { x, y: (base + sill - RAIL) / 2, width, height: sill - base - RAIL, field: 'ambang' },
+    { x, y: sill - RAIL / 2, width, height: RAIL, field: 'lis' },
   ];
 }
 
-export function frontBoards(bay: FrontBay): WallPanel[] {
-  const { x, width, rise } = bay;
-  const openingWidth = WINDOW.width;
-  const jambWidth = (width-openingWidth)/2;
-  const sill = WINDOW.sill+rise, head = sill+WINDOW.height, base = 1.95+rise, top = 5.31+rise;
+/**
+ * Boards around one window: carved sill band below, header above, plain jambs beside.
+ * `top` is the wall top of the bay.
+ */
+export function windowBoards(x: number, width: number, floor: number, top: number): WallPanel[] {
+  const opening = WINDOW.width;
+  const jamb = (width - opening) / 2;
+  const sill = floor + WINDOW.sill, head = sill + WINDOW.height;
   return [
-    ...sillBoards(x,width,base,sill),
-    {x,y:(head+top)/2,width:openingWidth,height:top-head,field:'kepala'},
-    ...[-1,1].map(sign => ({x:x+sign*(openingWidth+jambWidth)/2,y:(sill+top)/2,
-      width:jambWidth,height:top-sill,field:'papan' as const})),
+    ...sillBoards(x, width, floor, sill),
+    { x, y: (head + top) / 2, width: opening, height: top - head, field: 'kepala' },
+    ...[-1, 1].map((s) => ({ x: x + s * (opening + jamb) / 2, y: (sill + top) / 2, width: jamb, height: top - sill, field: 'papan' as const })),
   ];
 }
+export const frontBoards = (bay: FrontBay) => windowBoards(bay.x, bay.width, bay.floor, bay.floor + WALL_HEIGHT);
 
-/** Coordinates use the Z axis on the gable ends. Positions on the opposite
- * end are mirrored because only one end is sufficiently visible in the photos. */
-export const END_WINDOWS = {centers:[-.47,.47], width:WINDOW.width, sill:WINDOW.sill+.92, head:WINDOW.sill+.92+WINDOW.height} as const;
+/** End-wall windows at x = ±WALL.endX; centres are z positions along the end wall. */
+export const END_WINDOWS = { centers: [-WING_HALF_DEPTH / 2, WING_HALF_DEPTH / 2] as const, width: WINDOW.width } as const;
+/** End wall boards (z along the wall): one window per half of the end wall. */
 export function endBoards(): WallPanel[] {
-  const {centers,width,sill,head} = END_WINDOWS;
-  const base=2.40, top=6.23;
-  const edges=[-ANJUANG.wallZ, centers[0]-width/2,centers[0]+width/2,centers[1]-width/2,centers[1]+width/2,ANJUANG.wallZ];
-  const boards: WallPanel[]=[];
-  for(let i=0;i<edges.length-1;i++) {
-    const left=edges[i], span=edges[i+1]-left;
-    if(i%2===1) {
-      boards.push(...sillBoards(left+span/2,span,base,sill));
-      boards.push({x:left+span/2,y:(head+top)/2,width:span,height:top-head,field:'kepala'});
-    } else {
-      const count=Math.ceil(span/.55);
-      for(let j=0;j<count;j++) boards.push({x:left+(j+.5)*span/count,y:(top+base)/2,
-        width:span/count,height:top-base,field:'papan'});
-    }
-  }
-  return boards;
+  return END_WINDOWS.centers.flatMap((z) => windowBoards(z, WING_HALF_DEPTH, ANJUANG_FLOOR_TOP, ANJUANG_FLOOR_TOP + WALL_HEIGHT));
+}
+/** Shoulder walls at x = ±HALL_HALF close the hall between the wing wall and the facade. */
+export const SHOULDER = { zMin: WING_HALF_DEPTH, zMax: HALF_DEPTH } as const;
+export const shoulderBoards = () => windowBoards((SHOULDER.zMin + SHOULDER.zMax) / 2, SHOULDER.zMax - SHOULDER.zMin, FLOOR_TOP, WALL_TOP);
+
+/** Every column: the hall grid plus the two wing column lines on the middle lanjar. */
+export const supports: { x: number; z: number }[] = [
+  ...COLUMN_X.flatMap((x) => COLUMN_Z.map((z) => ({ x, z }))),
+  ...[-1, 1].flatMap((s) => WING_COLUMN_X.flatMap((x) => [-1, 1].map((side) => ({ x: s * x, z: side * WING_HALF_DEPTH })))),
+];
+
+// --- Interior --------------------------------------------------------------------------
+
+/** Raised anjuang platforms at both ends of the hall (mirrored at ±x). */
+export const ANJUANG = {
+  /** Low steps rise from the hall to the anjuang through the balustrade opening. */
+  steps: { count: 3, depth: 0.3, halfWidth: 0.6 },
+  rail: {
+    /** Balustrade on the anjuang edge, just behind the riser face. */
+    x: HALL_HALF + 0.06,
+    /** Height of the top rail above the anjuang floor. */
+    height: 1.0,
+    /** Half-width of the opening at the top of the steps. */
+    openingHalf: 0.6,
+  },
+} as const;
+/** z spans of the anjuang balustrade, leaving the opening above the steps. */
+export const anjuangRailSpans = (): [number, number][] => {
+  const inner = INNER_LINING.faceWingZ, open = ANJUANG.rail.openingHalf;
+  return [[-inner, -open], [open, inner]];
+};
+/** x of the riser face (hall side of the anjuang platform). */
+export const ANJUANG_EDGE_X = HALL_HALF;
+export const anjuangStepTop = (i: number) => FLOOR_TOP + (ANJUANG_RISE * (i + 1)) / (ANJUANG.steps.count + 1);
+/** Steps run from the riser into the hall: step i spans x ∈ [edge − (count−i)·depth, edge − (count−i−1)·depth]. */
+export const anjuangStepX = (i: number): [number, number] => {
+  const { count, depth } = ANJUANG.steps;
+  return [ANJUANG_EDGE_X - (count - i) * depth, ANJUANG_EDGE_X - (count - i - 1) * depth];
+};
+
+/**
+ * Pitched woven ceiling: 5.6 m at the long walls rising to 6.8 m on the axis (z = 0).
+ * The wing ceiling has the same shape, raised with the anjuang floor.
+ */
+export const CEILING_RISE = 1.2;
+export function ceilingY(x: number, z: number) {
+  const t = Math.min(1, Math.abs(z) / HALF_DEPTH);
+  return wallTopAt(x) + CEILING_RISE * (1 - t);
+}
+/** Tie beams under the ceiling: underside and depth. */
+export const TIE_BEAM = { top: WALL_TOP - 0.1, depth: 0.22, width: 0.2 } as const;
+export const tieBeamTopAt = (x: number) => TIE_BEAM.top + (inWing(x) ? ANJUANG_RISE : 0);
+export const tieBeamBottomAt = (x: number) => tieBeamTopAt(x) - TIE_BEAM.depth;
+
+// --- Lamps -----------------------------------------------------------------------------
+
+/** Lowest point of any lamp above the floor it hangs over. */
+export const LAMP_MIN_CLEARANCE = 2.1;
+/** Lamp positions, derived from the column lines (COLUMN_X indices). */
+export const LAMPS = {
+  /** Hall chandeliers below the tie beams at x = ±4.5, ±10.5. */
+  chandelierX: [1, 3, 6, 8].map((i) => COLUMN_X[i]),
+  chandelierDistance: 3.8,
+  /** Tube fixtures under the tie beams at x = ±7.5, centred in the front and back lanjar. */
+  tubeX: [2, 7].map((i) => COLUMN_X[i]),
+  tubeZ: [-(HALF_DEPTH + WING_HALF_DEPTH) / 2, (HALF_DEPTH + WING_HALF_DEPTH) / 2],
+  /** Wing pendants from the wing ceiling ridge (assumed position). */
+  wingX: 17.25,
+  wingDistance: 2.9,
+} as const;
+
+// --- Entrance --------------------------------------------------------------------------
+
+/** Porch (surambi): one 3 × 3 m bay in front of the entrance, open at the sides. */
+export const PORCH = {
+  halfWidth: GRID / 2,
+  zMin: HALF_DEPTH,
+  zMax: HALF_DEPTH + GRID,
+  /** Same level as the hall floor. */
+  top: FLOOR_TOP,
+  /** Two posts on the front corners carry the porch roof. */
+  post: { x: GRID / 2 - COLUMN.size / 2, z: HALF_DEPTH + GRID - COLUMN.size / 2, size: COLUMN.size },
+} as const;
+export const PORCH_TOP = PORCH.top;
+
+/**
+ * Stone entry stair rising from the platform (+z) to the porch (−z). The riser count
+ * follows the floor height; each riser is about STAIR_TARGET_RISE. The highest block is
+ * flush with the porch floor.
+ */
+const STAIR_TARGET_RISE = 0.177;
+const STAIR_HEIGHT = PORCH_TOP - GROUND_Y;
+const STAIR_STEPS = Math.round(STAIR_HEIGHT / STAIR_TARGET_RISE);
+const STAIR_TREAD = 0.3;
+const STAIR_CHEEK = 0.14;
+export const STAIRS = {
+  steps: STAIR_STEPS,
+  rise: STAIR_HEIGHT / STAIR_STEPS,
+  /** Center-to-center distance between steps along z (the tread). */
+  pitch: STAIR_TREAD,
+  depth: STAIR_TREAD,
+  /** Overall width to the outside of the cheeks equals the porch width. */
+  width: 2 * PORCH.halfWidth - 2 * STAIR_CHEEK,
+  /** Center z of the highest step, against the porch edge. */
+  topZ: PORCH.zMax + STAIR_TREAD / 2,
+  /** Center z of the lowest step. */
+  firstZ: PORCH.zMax + STAIR_TREAD / 2 + (STAIR_STEPS - 1) * STAIR_TREAD,
+  cheek: { x: PORCH.halfWidth - STAIR_CHEEK / 2, width: STAIR_CHEEK, extra: 0.1 },
+  /** Handrails on the cheeks: height above the step nose, and post spacing. */
+  rail: { height: 0.9, post: 0.06 },
+} as const;
+export const stepCenterZ = (i: number) => STAIRS.firstZ - i * STAIRS.pitch;
+/** Absolute top of step i (0 = lowest). */
+export const stepTop = (i: number) => GROUND_Y + (i + 1) * STAIRS.rise;
+
+// --- Roofs -----------------------------------------------------------------------------
+
+/** The outer roof's gonjong peaks (finial tops) stand HOUSE_LENGTH / ROOF_RATIO above the platform. */
+export const ROOF_RATIO = 3;
+export const ROOF_PEAK = GROUND_Y + HOUSE_LENGTH / ROOF_RATIO;
+/** Finial (puncak) length above the end of each gonjong surface. */
+export const FINIAL = 0.9;
+/** Rise of the eave line towards the gonjong ends. */
+export const EAVE_CURL = 0.55;
+/** Minimum gap between a roof underside and the ceiling or wall head below it. */
+export const ROOF_CLEARANCE = 0.25;
+
+export interface RoofSpec {
+  id: 'outer' | 'middle' | 'inner';
+  /** Half span along x and half depth along z (to the eave). */
+  half: number; depth: number;
+  ridge: number; eave: number; tip: number; peak: number;
+  /** Faces with |x| below start are hidden under a higher roof and are not built. */
+  start: number;
+}
+/**
+ * Three stacked saddle roofs. The outer one spans the house and covers the middle lanjar;
+ * the middle one covers the whole hall; the inner one the central bays. Heights are taken
+ * relative to the wall top; see the table in the plan.
+ */
+const roof = (id: RoofSpec['id'], half: number, depth: number, eave: number, ridge: number, peak: number, start = 0): RoofSpec =>
+  ({ id, half, depth, eave, ridge, peak, tip: peak - FINIAL, start });
+export const ROOFS: RoofSpec[] = [
+  // The part of the outer roof inside the middle roof's span is hidden under it and is cut.
+  roof('outer', WING_END, WING_HALF_DEPTH + 1.0, WALL_TOP + 0.8, WALL_TOP + 3.0, ROOF_PEAK, HALL_HALF - 0.75),
+  roof('middle', HALL_HALF, HALF_DEPTH + 1.8, WALL_TOP - 0.3, WALL_TOP + 3.2, GROUND_Y + 13.0),
+  roof('inner', 2.5 * GRID, WING_HALF_DEPTH + 1.0, WALL_TOP + 0.5, WALL_TOP + 3.6, GROUND_Y + 11.7),
+];
+/** Gonjong saddle: the ridge rises to the tip at |x| = half, the eave curls up slightly. */
+export function roofY(spec: RoofSpec, x: number, z: number) {
+  const a = Math.min(1, Math.abs(x) / spec.half);
+  const ridge = spec.ridge + (spec.tip - spec.ridge) * a ** 3.4;
+  const eave = spec.eave + EAVE_CURL * a ** 3;
+  return ridge - (ridge - eave) * Math.min(1, Math.abs(z) / spec.depth) ** 0.56;
+}
+/** Highest roof surface over (x, z), or −∞ when no roof covers the point. */
+export function roofTopAt(x: number, z: number, except?: RoofSpec) {
+  let best = -Infinity;
+  for (const r of ROOFS) if (r !== except && Math.abs(x) <= r.half && Math.abs(z) <= r.depth) best = Math.max(best, roofY(r, x, z));
+  return best;
+}
+
+/**
+ * Porch roof: a gonjong facing the front. Its ridge runs along z, emerges from the middle
+ * roof at emergeY and curves up to the tip over the porch front (z = PORCH.zMax).
+ * emergeY must stay below the middle roof's ridge.
+ */
+export const PORCH_ROOF = { emergeY: GROUND_Y + 7.0, tipY: GROUND_Y + 9.0, eaveY: GROUND_Y + 6.0, halfWidth: PORCH.halfWidth + 0.5 } as const;
+/** z where the porch ridge leaves the middle roof slope (solved on the axis). */
+export const PORCH_EMERGE_Z = (() => {
+  const m = ROOFS[1];
+  // roofY(m, 0, z) = emergeY  →  (z / depth)^0.56 = (ridge − emergeY) / (ridge − eave)
+  return m.depth * ((m.ridge - PORCH_ROOF.emergeY) / (m.ridge - m.eave)) ** (1 / 0.56);
+})();
+export function porchRidgeY(z: number) {
+  const t = Math.max(0, (z - PORCH_EMERGE_Z) / (PORCH.zMax - PORCH_EMERGE_Z));
+  return PORCH_ROOF.emergeY + (PORCH_ROOF.tipY - PORCH_ROOF.emergeY) * Math.min(1, t) ** 2.2;
+}
+export function porchRoofY(x: number, z: number) {
+  const ridge = porchRidgeY(z);
+  return ridge - (ridge - PORCH_ROOF.eaveY) * Math.min(1, Math.abs(x) / PORCH_ROOF.halfWidth) ** 0.56;
 }

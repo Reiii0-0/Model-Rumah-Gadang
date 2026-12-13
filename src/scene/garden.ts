@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MODEL_SCALE_XZ, SITE, topOf } from '../model/layout';
+import { SITE_SCALE, SITE, topOf } from '../model/layout';
 
 export interface GardenBuild {
   lampMaterials: THREE.MeshStandardMaterial[];
@@ -962,10 +962,10 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
 
     // PointLight nyata (opsional saat intensity > 0 agar shader tetap ringan di WebGL software)
     if (intensity > 0) {
-      const light = new THREE.PointLight('#ffcf86', 0, distance * MODEL_SCALE_XZ, 1.65);
+      const light = new THREE.PointLight('#ffcf86', 0, distance * SITE_SCALE.xz, 1.65);
       light.position.set(hx, hy - 0.18, hz);
       group.add(light);
-      nightLights.push({ light, baseIntensity: intensity * MODEL_SCALE_XZ * MODEL_SCALE_XZ });
+      nightLights.push({ light, baseIntensity: intensity * SITE_SCALE.xz * SITE_SCALE.xz });
     }
 
     // Halo cahaya hangat pada bola lampu

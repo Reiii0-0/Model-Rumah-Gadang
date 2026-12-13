@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { DOOR, MODEL_SCALE_XZ } from '../model/layout';
+import { DOOR } from '../model/layout';
 import type { Object3D, PerspectiveCamera, Scene } from 'three';
 import type { DoorState } from '../doors';
 import type { House } from '../model/house';
@@ -218,7 +218,7 @@ export class WalkMode {
 
   private nearDoor(): boolean {
     const p = this.player;
-    return !!p && Math.abs(p.x) < (DOOR.hingeX + 0.15)*MODEL_SCALE_XZ && Math.abs(p.z - DOOR.hingeZ*MODEL_SCALE_XZ) <= DOOR_REACH;
+    return !!p && Math.abs(p.x) < DOOR.hingeX + 0.15 && Math.abs(p.z - DOOR.hingeZ) <= DOOR_REACH;
   }
 
   private interactDoor(): void {

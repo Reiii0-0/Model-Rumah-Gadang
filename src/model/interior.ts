@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { createArchivalPhotoMaterial, createPlaqueMaterial } from './materials';
-import { frontBays, frontBoards, endBoards, supports, WING_EDGE, WALL, ANJUANG, ANJUANG_FLOOR_TOP, HALL_FLOOR_TOP, COLUMN_X, COLUMN_Z, HALL_FLOOR, INNER_LINING, MODEL_SCALE_XZ, MODEL_SCALE_Y } from './layout';
+import {
+  ANJUANG, ANJUANG_EDGE_X, ANJUANG_FLOOR_TOP, ANJUANG_RISE, COLUMN, COLUMN_X, COLUMN_Z, DOOR, DOOR_HEAD, FLOOR_TOP, GRID,
+  HALF_DEPTH, HALL_HALF, INNER_LINING, LAMPS, LINING, WALL_TOP, WINDOW, WING_END, WING_HALF_DEPTH,
+  anjuangRailSpans, anjuangStepTop, anjuangStepX, endBoards, floorTopAt, frontBays, frontBoards, inWing, isWingBay,
+  shoulderBoards, supports, windowBoards,
+} from './layout';
 
 /** Axis-aligned world box around one free-standing furniture assembly. */
 export interface FurnitureBounds {
@@ -94,93 +99,99 @@ export function buildInterior(
   }
 
   // 1. Woven rattan floor mat (tikar rotan) & stepped-up Anjuang platforms
-  box(group, 'main-hall-rattan-floor', [HALL_FLOOR.length, HALL_FLOOR.thickness, HALL_FLOOR.depth], [0, HALL_FLOOR.centerY, 0], rattan);
-  for (const x of COLUMN_X) {
-    box(group, `floor-batten-x-${x}`, [.08,.036,HALL_FLOOR.depth], [x, 2.058, 0], timber);
-  }
-  for (const z of COLUMN_Z) {
-    box(group, `floor-batten-z-${z}`, [HALL_FLOOR.length,.036,.08], [0, 2.058, z], timber);
-  }
+  const MAT = 0.02;
+  const hallZ = INNER_LINING.faceZ;
+  const matY = (floor: number) => floor + MAT / 2;
+  box(group, 'main-hall-rattan-floor', [2 * HALL_HALF, MAT, 2 * hallZ], [0, matY(FLOOR_TOP), 0], rattan);
+  for (const x of COLUMN_X) box(group, `floor-batten-x-${x}`, [.08, .025, 2 * hallZ], [x, FLOOR_TOP + MAT + .0125, 0], timber);
+  for (const z of COLUMN_Z.filter((z) => Math.abs(z) < HALF_DEPTH)) box(group, `floor-batten-z-${z}`, [2 * HALL_HALF, .025, .08], [0, FLOOR_TOP + MAT + .0125, z], timber);
   for (const sign of [-1, 1]) {
-    const { floor, riser, step, rail } = ANJUANG;
-    box(group, `anjuang-rattan-floor-${sign}`, [floor.width, floor.thickness, ANJUANG.wallZ*2-.18], [sign * floor.x, floor.centerY, 0], rattan);
-    box(group, `anjuang-step-riser-${sign}`, [riser.width, riser.height, ANJUANG.wallZ*2], [sign * riser.x, riser.centerY, 0], timber);
-    const stepCount=5, stepWidth=step.size[0]/stepCount;
-    for(let i=0;i<stepCount;i++) {
-      const top=HALL_FLOOR_TOP+(ANJUANG_FLOOR_TOP-HALL_FLOOR_TOP)*(i+1)/stepCount;
-      const centerX=step.x-step.size[0]/2+(i+.5)*stepWidth;
-      box(group,`anjuang-step-${sign}-${i+1}`,[stepWidth,top-HALL_FLOOR_TOP,step.size[2]],[sign*centerX,(top+HALL_FLOOR_TOP)/2,0],mahogany);
+    const { rail } = ANJUANG;
+    const wingLength = INNER_LINING.faceEndX - ANJUANG_EDGE_X;
+    box(group, `anjuang-rattan-floor-${sign}`, [wingLength, MAT, 2 * INNER_LINING.faceWingZ], [sign * (ANJUANG_EDGE_X + wingLength / 2), matY(ANJUANG_FLOOR_TOP), 0], rattan);
+    // Riser face of the raised anjuang, across the middle lanjar.
+    box(group, `anjuang-step-riser-${sign}`, [.06, ANJUANG_RISE, 2 * WING_HALF_DEPTH], [sign * (ANJUANG_EDGE_X + .03), FLOOR_TOP + ANJUANG_RISE / 2, 0], timber);
+    for (let i = 0; i < ANJUANG.steps.count; i++) {
+      const top = anjuangStepTop(i), [x0, x1] = anjuangStepX(i);
+      box(group, `anjuang-step-${sign}-${i + 1}`, [x1 - x0, top - FLOOR_TOP, 2 * ANJUANG.steps.halfWidth], [sign * (x0 + x1) / 2, (top + FLOOR_TOP) / 2, 0], mahogany);
     }
-    // Low wooden balustrade on the anjuang edge with central opening
-    for (const zRange of rail.spans) {
-      const zCenter = (zRange[0] + zRange[1]) / 2;
-      const zLen = zRange[1] - zRange[0];
-      box(group, `anjuang-rail-top-${sign}-${zCenter}`, [0.09, rail.topHeight, zLen], [sign * rail.x, rail.topY, zCenter], mahogany);
-      box(group, `anjuang-rail-bot-${sign}-${zCenter}`, [0.07, 0.06, zLen], [sign * rail.x, 2.68, zCenter], timber);
-      for (let p = 0; p <= 5; p++) {
-        const zp = zRange[0] + (zLen * p) / 5;
-        box(group, `anjuang-baluster-${sign}-${zCenter}-${p}`, [0.05, 0.55, 0.05], [sign * rail.x, 2.96, zp], timber);
-      }
+    // Low wooden balustrade on the anjuang edge with the opening above the steps.
+    const railTop = ANJUANG_FLOOR_TOP + rail.height;
+    for (const [z0, z1] of anjuangRailSpans()) {
+      const zCenter = (z0 + z1) / 2, zLen = z1 - z0;
+      box(group, `anjuang-rail-top-${sign}-${zCenter}`, [.09, .07, zLen], [sign * rail.x, railTop - .035, zCenter], mahogany);
+      box(group, `anjuang-rail-bot-${sign}-${zCenter}`, [.07, .06, zLen], [sign * rail.x, ANJUANG_FLOOR_TOP + .12, zCenter], timber);
+      const posts = Math.max(2, Math.round(zLen / .12));
+      for (let p = 0; p <= posts; p++)
+        box(group, `anjuang-baluster-${sign}-${zCenter}-${p}`, [.04, rail.height - .1, .04], [sign * rail.x, ANJUANG_FLOOR_TOP + (rail.height - .1) / 2 + .03, z0 + .02 + (zLen - .04) * p / posts], timber);
     }
   }
 
   // 2. Column plinth bases (umpak dalam), carved neck bands (cincin ukir tiang), and tie-beams (balok tarik)
-  for (const {x,z,rise} of supports) {
-    const floorY = Math.abs(x)>WING_EDGE ? 2.56 : 2.05;
-    const width = rise>0 ? .20 : .42;
-    box(group, `pillar-plinth-${x}-${z}`, [width,.14,width], [x,floorY+.07,z], darkBronze);
-    box(group, `pillar-carved-band-${x}-${z}`, [width*.8,.14,width*.8], [x,floorY+1.05,z], timber);
-    box(group, `pillar-capital-${x}-${z}`, [width*.9,.12,width*.9], [x,5.06+rise,z], timber);
+  for (const { x, z } of supports) {
+    if (Math.abs(z) > HALF_DEPTH - .01 || (inWing(x) && Math.abs(z) > WING_HALF_DEPTH - .01)) continue; // inside the walls
+    const floor = floorTopAt(x);
+    box(group, `pillar-plinth-${x}-${z}`, [.42, .12, .42], [x, floor + .06, z], darkBronze);
+    box(group, `pillar-carved-band-${x}-${z}`, [.36, .14, .36], [x, floor + 1.1, z], timber);
   }
   for (const x of COLUMN_X) {
-    // Transverse tie beam (balok tarik melintang) connecting front, center, and back columns
-    box(group, `tie-beam-transverse-${x}`, [0.22, 0.22, Math.abs(x)>WING_EDGE ? 2*ANJUANG.wallZ : HALL_FLOOR.depth], [x, 5.22, 0], timber);
-    // King post rising to ceiling ridge
-    box(ceilingGroup, `king-post-${x}`, [0.16, 1.05, 0.16], [x, 5.82, 0], timber);
+    box(group, `tie-beam-transverse-${x}`, [0.2, 0.22, 2 * HALF_DEPTH], [x, WALL_TOP - .21, 0], timber);
+    box(ceilingGroup, `king-post-${x}`, [0.16, 1.05, 0.16], [x, WALL_TOP + .5, 0], timber);
   }
-  for (const z of COLUMN_Z) {
-    box(group, `tie-beam-longitudinal-${z}`, [2*WING_EDGE, 0.2, 0.22], [0, 5.22, z], timber);
+  for (const z of [-WING_HALF_DEPTH, WING_HALF_DEPTH]) {
+    box(group, `tie-beam-longitudinal-${z}`, [2 * HALL_HALF, 0.2, 0.2], [0, WALL_TOP - .21, z], timber);
   }
 
   // 3. Pitched woven-bamboo ceiling (plafon anyaman bilik bambu miring) + rafters (kasau) inside ceilingGroup
-  for(const wing of [-1,0,1]) {
-    const depth=wing===0? WALL.z : ANJUANG.wallZ;
-    const width=wing===0? HALL_FLOOR.length : ANJUANG.floor.width;
-    const center=wing*ANJUANG.floor.x;
-    const ridge=wing===0?6.32:6.58;
-    for(const side of [-1,1]) {
-      const panel=box(ceilingGroup,'woven-ceiling',[width,.04,Math.hypot(depth,.72)],
-        [center,ridge-.36,side*depth/2],bamboo);
-      panel.rotation.x=side*Math.atan2(.72,depth);
-      box(ceilingGroup,'ceiling-purlin',[width,.08,.09],[center,ridge-.40,side*depth/2],timber);
+  for (const wing of [-1, 0, 1]) {
+    const depth = wing === 0 ? HALF_DEPTH : WING_HALF_DEPTH;
+    const width = wing === 0 ? 2 * HALL_HALF : WING_END - HALL_HALF;
+    const center = wing * (HALL_HALF + WING_END) / 2;
+    const ridge = wing === 0 ? WALL_TOP + 1.2 : WALL_TOP + 1.7;
+    for (const side of [-1, 1]) {
+      const panel = box(ceilingGroup, 'woven-ceiling', [width, .04, Math.hypot(depth, .72)], [center, ridge - .36, side * depth / 2], bamboo);
+      panel.rotation.x = side * Math.atan2(.72, depth);
     }
-    box(ceilingGroup,'ceiling-ridge-beam',[width,.14,.18],[center,ridge,0],timber);
+    box(ceilingGroup, 'ceiling-ridge-beam', [width, .14, .18], [center, ridge, 0], timber);
   }
 
   // 4. Interior woven-bamboo wall lining (panel bilik bambu dinding dalam) with window & door cutouts
-  for (const sign of [-1,1]) {
-    for (const [i,bay] of frontBays.entries()) {
-      const z=sign*(bay.wallZ-(WALL.z-INNER_LINING.z));
-      for(const [j,b] of frontBoards(bay).entries())
-        box(group,`wall-lining-${sign}-${i}-${j}`,[b.width,b.height,.03],[b.x,b.y,z],bamboo);
-      // Hang the archival frames on solid timber above the inner rear windows.
-      if(sign<0 && bay.wallZ===WALL.z) {
-        const y=4.64;
-        box(group,`wall-photo-frame-${i}`,[.58,.58,.04],[bay.x,y,z+.036],timber);
-        box(group,`wall-photo-print-${i}`,[.51,.51,.025],[bay.x,y,z+.07],i%2?photoMat0:photoMat1);
+  for (const sign of [-1, 1]) {
+    for (const [i, bay] of frontBays.entries()) {
+      const z = sign * (isWingBay(bay) ? INNER_LINING.wingZ : INNER_LINING.z);
+      for (const [j, b] of frontBoards(bay).entries())
+        box(group, `wall-lining-${sign}-${i}-${j}`, [b.width, b.height, LINING.thickness], [b.x, b.y, z], bamboo);
+      // Hang the archival frames on the solid wall above the inner rear windows.
+      if (sign < 0 && !isWingBay(bay)) {
+        const y = bay.floor + WINDOW.sill + WINDOW.height + .5;
+        box(group, `wall-photo-frame-${i}`, [.58, .58, .04], [bay.x, y, z + .036], timber);
+        box(group, `wall-photo-print-${i}`, [.51, .51, .025], [bay.x, y, z + .07], i % 2 ? photoMat0 : photoMat1);
       }
     }
+    // Shoulder walls (x = ±HALL_HALF, both lanjar sides) and the rear centre bay.
+    for (const side of [-1, 1])
+      for (const [j, b] of shoulderBoards().entries())
+        box(group, `shoulder-lining-${sign}-${side}-${j}`, [LINING.thickness, b.height, b.width], [sign * (HALL_HALF - (HALF_DEPTH - INNER_LINING.z)), b.y, side * b.x], bamboo);
   }
+  for (const [j, b] of windowBoards(0, GRID, FLOOR_TOP, WALL_TOP).entries())
+    box(group, `rear-center-lining-${j}`, [b.width, b.height, LINING.thickness], [b.x, b.y, -INNER_LINING.z], bamboo);
+  // Front centre bay: lining beside and above the doorway.
+  for (const s of [-1, 1]) {
+    const jamb = GRID / 2 - DOOR.hingeX;
+    box(group, `door-side-lining-${s}`, [jamb, WALL_TOP - FLOOR_TOP, LINING.thickness], [s * (DOOR.hingeX + jamb / 2), (FLOOR_TOP + WALL_TOP) / 2, INNER_LINING.z], bamboo);
+  }
+  box(group, 'door-head-lining', [2 * DOOR.hingeX, WALL_TOP - DOOR_HEAD, LINING.thickness], [0, (DOOR_HEAD + WALL_TOP) / 2, INNER_LINING.z], bamboo);
 
   // End walls interior bamboo lining
   for (const sign of [-1, 1]) {
     const x = sign * INNER_LINING.endX;
-    for (const [j,b] of endBoards().entries()) {
-      box(group,`inner-end-bamboo-${sign}-${j}`,[.03,b.height,b.width],[x,b.y,b.x],bamboo);
+    for (const [j, b] of endBoards().entries()) {
+      box(group, `inner-end-bamboo-${sign}-${j}`, [LINING.thickness, b.height, b.width], [x, b.y, b.x], bamboo);
     }
-    // Large historical frame on each end wall
-    box(group, `end-wall-frame-${sign}`, [0.04, 0.96, 0.78], [sign * (WALL.endX-.19), 5.70, 0], timber);
-    box(group, `end-wall-pic-${sign}`, [0.045, 0.84, 0.66], [sign * (WALL.endX-.215), 5.70, 0], photoMat0);
+    // Large historical frame on each end wall, above and between the two windows.
+    const y = ANJUANG_FLOOR_TOP + WINDOW.sill + WINDOW.height + .55;
+    box(group, `end-wall-frame-${sign}`, [0.04, 0.96, 0.78], [sign * (INNER_LINING.faceEndX - .02), y, 0], timber);
+    box(group, `end-wall-pic-${sign}`, [0.045, 0.84, 0.66], [sign * (INNER_LINING.faceEndX - .045), y, 0], photoMat0);
   }
 
   // The national emblem is omitted until a faithful, verified asset is available.
@@ -189,28 +200,24 @@ export function buildInterior(
   // also shows small lantern sconces on these pillars; they are left out because they would
   // glow without lighting anything.
   for (const x of COLUMN_X.filter(x=>Math.abs(x)>1 && Math.abs(x)<5)) {
-    box(group, `pillar-notice-frame-${x}`, [0.34, 0.44, 0.03], [x,3.38,COLUMN_Z[1]+.16], timber);
-    box(group, `pillar-notice-pic-${x}`, [0.28, 0.38, 0.035], [x,3.38,COLUMN_Z[1]+.185], photoMat1);
+    box(group, `pillar-notice-frame-${x}`, [0.34, 0.44, 0.03], [x, FLOOR_TOP + 1.6, -WING_HALF_DEPTH + COLUMN.size / 2 + .015], timber);
+    box(group, `pillar-notice-pic-${x}`, [0.28, 0.38, 0.035], [x, FLOOR_TOP + 1.6, -WING_HALF_DEPTH + COLUMN.size / 2 + .04], photoMat1);
   }
 
-  // 5. Three antique multi-arm chandeliers along the central hall axis (seen in pdikm-interior.jpg)
-  for (const cx of [-5.2, 0, 5.2]) {
+  // 5. Antique multi-arm chandeliers along the central hall axis (seen in pdikm-interior.jpg)
+  for (const cx of LAMPS.chandelierX) {
     const ch = new THREE.Group();
     ch.name = `chandelier-${cx}`;
-    ch.scale.set(1/MODEL_SCALE_XZ,1/MODEL_SCALE_Y,1/MODEL_SCALE_XZ);
-    ch.position.set(cx, 4.78, 0);
+    ch.position.set(cx, FLOOR_TOP + 2.6, 0);
     group.add(ch);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 8), darkBronze);
     rod.position.y = 0.48;
     ch.add(rod);
     const hub = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass);
     ch.add(hub);
-    // Unshadowed point lights shine through the floor. The range (4.6 m) reaches the hall floor
-    // 2.6 m below but stops short of the kolong ground (4.65 m + FLOOR_LIFT below); the
-    // intensity is raised slightly for the shorter falloff window.
-    const light=new THREE.PointLight('#ffe0b1',21,4.6,2);
-    light.position.set(cx,4.65,0); light.name=`chandelier-source-${cx}`;
-    lampLights.push(light);group.add(light);
+    const light = new THREE.PointLight('#ffe0b1', 21, LAMPS.chandelierDistance, 2);
+    light.position.set(cx, FLOOR_TOP + 2.5, 0); light.name = `chandelier-source-${cx}`;
+    lampLights.push(light); group.add(light);
     for (let a = 0; a < 6; a++) {
       const ang = (a * Math.PI) / 3;
       const rx = Math.cos(ang) * 0.42;
@@ -226,15 +233,13 @@ export function buildInterior(
   }
 
   // Tube fixtures seen attached below the cross-beams in Inside_the_PDIKM.JPG.
-  // Four fixed downlights approximate their broad emission. All four cast shadows so the floor
-  // blocks them from the open kolong below. The lamps and the floor never move, so each
-  // shadow map is rendered once (autoUpdate off) instead of every frame.
-  for(const x of [-6,-2,2,6]) {
-    box(group,`tube-housing-${x}`,[.16,.08,1.3],[x,4.96,-1.9],creamShelf);
-    box(group,`tube-diffuser-${x}`,[.09,.035,1.18],[x,4.90,-1.9],lampGlass);
+  for (const x of LAMPS.tubeX) for (const z of LAMPS.tubeZ) {
+    const y = WALL_TOP - .36;
+    box(group,`tube-housing-${x}-${z}`,[.16,.08,1.3],[x,y,z],creamShelf);
+    box(group,`tube-diffuser-${x}-${z}`,[.09,.035,1.18],[x,y-.06,z],lampGlass);
     const light=new THREE.SpotLight('#fff1d8',42,8,Math.PI*.44,.65,2);
-    light.position.set(x,4.84,-1.9);light.target.position.set(x,2.05,-1.9);
-    light.name=`tube-source-${x}`;light.castShadow=true;
+    light.position.set(x,y-.12,z);light.target.position.set(x,FLOOR_TOP,z);
+    light.name=`tube-source-${x}-${z}`;light.castShadow=true;
     light.shadow.mapSize.set(512,512);light.shadow.bias=-.0002;light.shadow.normalBias=.025;
     light.shadow.autoUpdate=false;light.shadow.needsUpdate=true;
     lampLights.push(light);group.add(light,light.target);
@@ -1117,18 +1122,26 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
     }
   }
 
-  // Collision footprints for walk mode. The group is still unparented here, so its
-  // local frame equals the house frame. Column plinths sit inside the column colliders
-  // and the chandeliers hang above head height, so neither needs a box here.
-  for (const item of [plaqueGroup,deskGroup,tableGroup,...vitrines]) {
-    item.position.z*=WALL.z/4;
-    item.scale.z*=.76;
-    item.scale.set(item.scale.x/MODEL_SCALE_XZ,item.scale.y/MODEL_SCALE_Y,item.scale.z/MODEL_SCALE_XZ);
-  }
-  plaqueGroup.position.set(-1.6,2.05,1.48);
-  deskGroup.position.z=1.96; deskGroup.scale.z=.57;
-  tableGroup.position.z=0; tableGroup.scale.z=.52;
-  vitrines.forEach(v=>{v.position.z=v.name.includes('rear') ? -1.62 : 0;});
+  // Museum contents (other team member's area) are still authored in the previous layout
+  // units, inside a hall of ±7.2 × ±2.54. Until they are re-placed in metres, this temporary
+  // wrapper maps each item's anchor proportionally into the ±HALL_HALF × ±HALF_DEPTH hall and
+  // sets it on the floor. Items keep their real-world size; nothing inside them is changed.
+  const museumContents = new THREE.Group();
+  museumContents.name = 'museum-contents-legacy-layout';
+  group.add(museumContents);
+  const LEGACY_HALL = { halfX: 7.2, halfZ: 2.54 };
+  const fromLegacy = (item: THREE.Object3D, x: number, z: number) => {
+    museumContents.add(item);
+    item.position.set(x * HALL_HALF / LEGACY_HALL.halfX, FLOOR_TOP, z * HALF_DEPTH / LEGACY_HALL.halfZ);
+  };
+  for (const item of [plaqueGroup, deskGroup, tableGroup, ...vitrines]) item.scale.z *= .76;
+  fromLegacy(plaqueGroup, -1.6, 1.48);
+  fromLegacy(deskGroup, deskGroup.position.x, 1.96); deskGroup.scale.z = .57;
+  fromLegacy(tableGroup, tableGroup.position.x, 0); tableGroup.scale.z = .52;
+  vitrines.forEach((v) => fromLegacy(v, v.position.x, v.name.includes('rear') ? -1.62 : 0));
+  // Collision footprints for walk mode, in world coordinates (the interior group is not
+  // offset). Column plinths sit inside the column colliders and the lamps hang above head
+  // height, so neither needs a box here.
   group.updateMatrixWorld(true);
   const furniture: FurnitureBounds[] = [plaqueGroup, deskGroup, tableGroup, ...vitrines].map((g) => ({
     name: g.name,
