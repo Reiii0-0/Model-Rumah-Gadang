@@ -5,7 +5,12 @@ import {
   CHANDELIER, HALF_DEPTH, HALL_HALF, INNER_LINING, LAMP_MIN_CLEARANCE, LAMPS, WING_PENDANT_LIGHT_Y, chandelierHubY, LINING, PORCH, WALL_TOP, WINDOW, WING_END, WING_HALF_DEPTH,
   TIE_BEAM, WING_COLUMN_X, anjuangRailSpans, anjuangStepTop, anjuangStepX, ceilingY, endBoards, floorTopAt, frontBays,
   frontBoards, inWing, isWingBay, porchRidgeY, shoulderBoards, supports, tieBeamBottomAt, tieBeamTopAt, wallTopAt, windowBoards,
+  FINIAL, FLOOR_BOTTOM, GROUND_Y, KOLONG_PAD, PORCH_EMERGE_Z, PORCH_ROOF, ROOFS, SLAB_THICKNESS, WALL_HEIGHT, porchRoofY, roofY,
 } from './layout';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** Museum furniture is squashed to this share of its authored depth to fit the hall bays. */
+const VITRINE_DEPTH_SCALE = .76;
 
 /** Axis-aligned world box around one free-standing furniture assembly. */
 export interface FurnitureBounds {
@@ -513,6 +518,142 @@ export function buildInterior(
     return exhibitMesh(parent, name, geometry, material, pos);
   }
 
+  /**
+   * Scale model of the house for a vitrine shelf, merged into one mesh per material. Every
+   * dimension comes from layout.ts, so the miniature follows the full-size model.
+   */
+  function buildMiniRumahGadang(vitrine: THREE.Group, shelfTop: number) {
+    const S = 1 / 35;
+    const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const add = (m: THREE.Material, g: THREE.BufferGeometry) => {
+      if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
+      (parts.get(m) ?? parts.set(m, []).get(m)!).push(g);
+    };
+    const cube = (m: THREE.Material, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+      add(m, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+    /** Body whose walls lean outward toward the top, as the rumah gadang body does. */
+    const flaredBody = (m: THREE.Material, cx: number, hx: number, hz: number, y0: number, y1: number, flare: number) => {
+      const g = new THREE.BoxGeometry(2 * hx, y1 - y0, 2 * hz);
+      const pos = g.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) {
+        pos.setX(i, pos.getX(i) + Math.sign(pos.getX(i)) * flare);
+        pos.setZ(i, pos.getZ(i) + Math.sign(pos.getZ(i)) * flare);
+      }
+      g.computeVertexNormals();
+      add(m, g.translate(cx, (y0 + y1) / 2, 0));
+    };
+    /** Grid surface (u, v) ∈ [0, 1]² → point; used for the curved roofs. */
+    const surface = (m: THREE.Material, at: (u: number, v: number) => [number, number, number], nu: number, nv: number) => {
+      const position: number[] = [], index: number[] = [];
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) position.push(...at(i / nu, j / nv));
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+        const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+        index.push(a, c, b, b, c, d);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+      g.setIndex(index); g.computeVertexNormals();
+      add(m, g);
+    };
+    /** Gable under a gonjong end: wall top up to the roof line, in the plane x = const. */
+    const gable = (m: THREE.Material, x: number, hz: number, bottom: number, top: (z: number) => number) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(-hz, bottom);
+      for (let i = 0; i <= 16; i++) { const z = -hz + 2 * hz * i / 16; shape.lineTo(z, Math.max(bottom, top(z))); }
+      shape.lineTo(hz, bottom);
+      // Shape x becomes world −z after the quarter turn; the roof line is symmetric in z.
+      add(m, new THREE.ShapeGeometry(shape).rotateY(Math.PI / 2).translate(x, 0, 0));
+    };
+    const stone = mat('#8b8478', 0.92), wood = mat('#4a3626', 0.8), floor = mat('#5e2a19', 0.6);
+    const wall = mat('#7a2e26', 0.8); wall.side = THREE.DoubleSide;
+    const roofMat = mat('#2b2620', 0.85); roofMat.side = THREE.DoubleSide;
+    const gold = artifactGold, glazing = mat('#1f1a15', 0.5);
+
+    // Stone terrace and the kolong columns.
+    cube(stone, -KOLONG_PAD.halfX, KOLONG_PAD.halfX, 0, GROUND_Y, -KOLONG_PAD.halfZ, KOLONG_PAD.halfZ);
+    const post = 0.45;
+    for (const { x, z } of supports) cube(wood, x - post / 2, x + post / 2, GROUND_Y, floorTopAt(x) - SLAB_THICKNESS, z - post / 2, z + post / 2);
+    // Floors: the hall, and the anjuang raised at each end.
+    cube(floor, -HALL_HALF, HALL_HALF, FLOOR_BOTTOM, FLOOR_TOP, -HALF_DEPTH - .2, HALF_DEPTH + .2);
+    for (const s of [-1, 1]) {
+      const [x0, x1] = [s * HALL_HALF, s * (WING_END + .2)].sort((a, b) => a - b);
+      cube(floor, x0, x1, ANJUANG_FLOOR_TOP - .35, ANJUANG_FLOOR_TOP, -WING_HALF_DEPTH - .2, WING_HALF_DEPTH + .2);
+    }
+    // Body walls, flaring out toward the eaves, with dark bands at floor and wall head.
+    const flare = 0.35;
+    flaredBody(wall, 0, HALL_HALF, HALF_DEPTH, FLOOR_TOP, WALL_TOP, flare);
+    cube(floor, -HALL_HALF - .1, HALL_HALF + .1, FLOOR_TOP - .05, FLOOR_TOP + .3, -HALF_DEPTH - .1, HALF_DEPTH + .1);
+    cube(floor, -HALL_HALF - flare - .1, HALL_HALF + flare + .1, WALL_TOP - .25, WALL_TOP, -HALF_DEPTH - flare - .1, HALF_DEPTH + flare + .1);
+    for (const s of [-1, 1]) {
+      const cx = s * (HALL_HALF + WING_END) / 2, hx = (WING_END - HALL_HALF) / 2, top = wallTopAt(cx);
+      flaredBody(wall, cx, hx, WING_HALF_DEPTH, ANJUANG_FLOOR_TOP, top, flare);
+      cube(floor, cx - hx - .1, cx + hx + .1, ANJUANG_FLOOR_TOP - .05, ANJUANG_FLOOR_TOP + .3, -WING_HALF_DEPTH - .1, WING_HALF_DEPTH + .1);
+      cube(floor, cx - hx - flare - .1, cx + hx + flare + .1, top - .25, top, -WING_HALF_DEPTH - flare - .1, WING_HALF_DEPTH + flare + .1);
+    }
+    // Windows in every bay of the front and back walls, set on the flared face; door in the middle.
+    const faceAt = (hz: number, y0: number, y: number) => hz + flare * (y - y0) / WALL_HEIGHT + .04;
+    const pane = (x: number, z: number, y0: number, w: number, h: number) => cube(glazing, x - w / 2, x + w / 2, y0, y0 + h, z - .04, z + .04);
+    for (let i = 0; i < COLUMN_X.length - 1; i++) {
+      const x = (COLUMN_X[i] + COLUMN_X[i + 1]) / 2, y = FLOOR_TOP + .8;
+      for (const s of [-1, 1]) if (s < 0 || Math.abs(x) > GRID / 2) pane(x, s * faceAt(HALF_DEPTH, FLOOR_TOP, y + .7), y, 1.1, 1.4);
+    }
+    pane(0, faceAt(HALF_DEPTH, FLOOR_TOP, FLOOR_TOP + 1), FLOOR_TOP, 1.6, 2.1);
+    for (const s of [-1, 1]) for (const x of [HALL_HALF + GRID / 2, HALL_HALF + 1.5 * GRID]) {
+      const y = ANJUANG_FLOOR_TOP + .8;
+      for (const side of [-1, 1]) pane(s * x, side * faceAt(WING_HALF_DEPTH, ANJUANG_FLOOR_TOP, y + .7), y, 1.1, 1.4);
+    }
+    // The three gonjong roofs, their end gables and finials.
+    for (const r of ROOFS) {
+      const spans: [number, number][] = r.start > 0 ? [[r.start, r.half], [-r.half, -r.start]] : [[-r.half, r.half]];
+      for (const [x0, x1] of spans) surface(roofMat, (u, v) => {
+        const x = x0 + (x1 - x0) * u, z = -r.depth + 2 * r.depth * v;
+        return [x, roofY(r, x, z), z];
+      }, 32, 16);
+      const hz = r.id === 'middle' ? HALF_DEPTH : WING_HALF_DEPTH;
+      for (const s of [-1, 1]) {
+        const x = s * (r.half - .8);
+        gable(wall, x, hz, wallTopAt(x) - .3, (z) => roofY(r, x, z) - .1);
+        add(gold, new THREE.ConeGeometry(.16, FINIAL, 8).translate(s * r.half, r.tip + FINIAL / 2, 0));
+      }
+    }
+    // Porch with its own gonjong pointing to the front, posts and stair.
+    cube(floor, -PORCH.halfWidth, PORCH.halfWidth, FLOOR_BOTTOM, PORCH.top, PORCH.zMin, PORCH.zMax);
+    for (const s of [-1, 1]) {
+      cube(wood, s * PORCH.post.x - post / 2, s * PORCH.post.x + post / 2, GROUND_Y, PORCH_ROOF.eaveY, PORCH.post.z - post / 2, PORCH.post.z + post / 2);
+      cube(wood, s * PORCH.post.x - post / 2, s * PORCH.post.x + post / 2, GROUND_Y, PORCH.top, PORCH.zMin + post / 2, PORCH.zMin + post);
+    }
+    surface(roofMat, (u, v) => {
+      const x = -PORCH_ROOF.halfWidth + 2 * PORCH_ROOF.halfWidth * u, z = PORCH_EMERGE_Z + (PORCH.zMax + .3 - PORCH_EMERGE_Z) * v;
+      return [x, porchRoofY(x, z), z];
+    }, 16, 16);
+    {
+      const shape = new THREE.Shape(), hw = PORCH.halfWidth, z = PORCH.zMax - .1;
+      shape.moveTo(-hw, PORCH_ROOF.eaveY - .2);
+      for (let i = 0; i <= 12; i++) { const x = -hw + 2 * hw * i / 12; shape.lineTo(x, porchRoofY(x, z) - .1); }
+      shape.lineTo(hw, PORCH_ROOF.eaveY - .2);
+      add(wall, new THREE.ShapeGeometry(shape).translate(0, 0, z));
+      add(gold, new THREE.ConeGeometry(.14, FINIAL * .8, 8).translate(0, PORCH_ROOF.tipY + FINIAL * .4, PORCH.zMax));
+    }
+    // A short straight stair (the miniature shortens its run to fit the vitrine).
+    const steps = 6, run = 1.6, rise = (PORCH.top - GROUND_Y) / (steps + 1);
+    for (let k = 0; k < steps; k++) {
+      const z = PORCH.zMax + run - (k + 1) * run / steps;
+      cube(wood, -1, 1, GROUND_Y, GROUND_Y + (k + 1) * rise, z, z + run / steps);
+    }
+
+    // Undo the vitrine's depth squash so the model keeps its true proportions.
+    const zOffset = -.025;
+    for (const [m, geometries] of parts) {
+      const mesh = new THREE.Mesh(mergeGeometries(geometries), m);
+      geometries.forEach((g) => g.dispose());
+      mesh.name = `mini-rumah-gadang-${(m as THREE.MeshStandardMaterial).color.getHexString()}`;
+      mesh.scale.set(S, S, S / VITRINE_DEPTH_SCALE);
+      mesh.position.set(0, shelfTop, zOffset / VITRINE_DEPTH_SCALE);
+      mesh.castShadow = false; mesh.receiveShadow = true;
+      vitrine.add(mesh);
+    }
+  }
+
   function addVitrine(id: string, x: number, z: number, w: number, d: number, h = 1.62) {
     const v = new THREE.Group();
     v.name = `vitrine-${id}`;
@@ -911,40 +1052,9 @@ export function buildInterior(
   // Vitrine 5: History, manuscripts, and architecture
   const historyVitrine = addVitrine('rear-right-1', 3.2, -3.15, 1.85, 0.68, 1.72);
 
-  // Miniature Rumah Gadang
-  box(historyVitrine, 'mini-rumah-gadang-body', [0.48, 0.12, 0.22], [0, 1.31, 0], artifactRed);
-  box(historyVitrine, 'mini-rumah-gadang-front-door', [0.07, 0.085, 0.012], [0, 1.31, 0.119], darkBronze);
-
-  const roofShape = new THREE.Shape();
-  roofShape.moveTo(-0.32, 0);
-  roofShape.quadraticCurveTo(-0.35, 0.1, -0.25, 0.22);
-  roofShape.quadraticCurveTo(-0.2, 0.15, -0.13, 0.14);
-  roofShape.quadraticCurveTo(0, 0.23, 0.13, 0.14);
-  roofShape.quadraticCurveTo(0.2, 0.15, 0.25, 0.22);
-  roofShape.quadraticCurveTo(0.35, 0.1, 0.32, 0);
-  roofShape.closePath();
-
-  exhibitMesh(
-    historyVitrine,
-    'mini-rumah-gadang-roof',
-    new THREE.ExtrudeGeometry(roofShape, {
-      depth: 0.25,
-      bevelEnabled: false,
-      steps: 1,
-    }),
-    artifactBlack,
-    [0, 1.37, -0.125]
-  );
-
-  for (const x of [-0.15, 0.15]) {
-    box(
-      historyVitrine,
-      `mini-rumah-gadang-window-${x}`,
-      [0.055, 0.045, 0.014],
-      [x, 1.32, 0.12],
-      artifactGold
-    );
-  }
+  // Miniature Rumah Gadang: the house itself at 1:35, built from the same layout figures
+  // (column grid, flared body, raised anjuang, the three gonjong roofs, porch and stair).
+  buildMiniRumahGadang(historyVitrine, 1.2375);
 
   // Tambo manuscript
   box(historyVitrine, 'tambo-book-cover-left', [0.28, 0.025, 0.22], [-0.18, 0.87, 0], artifactRed);
@@ -1240,7 +1350,7 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
     museumContents.add(item);
     item.position.set(x, FLOOR_TOP, z);
   };
-  for (const item of [plaqueGroup, ...vitrines]) item.scale.z *= .76;
+  for (const item of [plaqueGroup, ...vitrines]) item.scale.z *= VITRINE_DEPTH_SCALE;
   fromLegacy(plaqueGroup, -1.6, 1.48);
   // Reception L-desk in the bay beside the door (x 1.5..4.5), front counter facing the front wall.
   placeAt(deskGroup, 3.25, 3.25);
