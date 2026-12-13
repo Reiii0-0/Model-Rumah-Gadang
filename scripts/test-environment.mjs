@@ -55,14 +55,14 @@ try {
  await page.locator('.environment-panel summary').click();
  await page.locator('#walk-button').click();
  await page.evaluate(()=>window.__app.walk.teleport(0,window.__app.snapshot().wallZ-.5,-.7));
- const lamps=(await snap()).lampPositions;assert.equal(lamps.length,7);
+ const lamps=(await snap()).lampPositions;assert.equal(lamps.length,11);
  await capture('revised-interior-lit');
  await page.locator('.environment-panel summary').click();await page.locator('#interior-lamps').click();
  assert.equal((await snap()).lampsEnabled,false);
  await page.locator('.environment-panel').evaluate(el=>el.open=false);await capture('revised-interior-unlit');
  await page.evaluate(()=>window.__app.walk.teleport(-3,7.4,-1.1));
  assert.deepEqual((await snap()).lampPositions,lamps);
- checks.push('Seven fixed lamp sources; lamp toggle works; positions independent of visitor');
+ checks.push('Eleven fixed lamp sources; lamp toggle works; positions independent of visitor');
  await page.locator('#day-night').click();await page.waitForFunction(()=>window.__app.snapshot().nightMix<.01);
  await page.locator('.environment-panel').evaluate(el=>el.open=false);
  await capture('revised-entry-side');
@@ -70,7 +70,7 @@ try {
  await page.keyboard.press('KeyE');await page.waitForFunction(()=>window.__app.snapshot().doorAngle>1.4);
  await page.keyboard.down('KeyW');
  try {await page.waitForFunction(()=>window.__app.walk.snapshot().indoors,{},{timeout:60000});} finally {await page.keyboard.up('KeyW');}
- checks.push('Closed porch side walls preserve straight entrance traversal');
+ checks.push('Open porch keeps a straight entrance traversal');
  await page.keyboard.press('Escape');
  for(const [width,height] of [[768,1024],[390,844]]) {
   await page.setViewportSize({width,height});

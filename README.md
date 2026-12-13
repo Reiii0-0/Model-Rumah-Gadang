@@ -269,7 +269,22 @@ Rumah dinaikkan agar pengunjung setinggi 175 cm bisa berjalan di bawahnya. Semua
 | Tangga | 14 anak tangga × ±0,164 m, injakan 0,3 m | Jumlahnya dihitung dari tinggi serambi; dua rise tetap di bawah batas langkah mode jalan 0,35 m |
 | Skirt ukir | ujung 1,85 m dari tanah | Lengkung mengikuti tepi depan, belakang, bahu dan ujung |
 
-Semua ukuran rumah dalam meter dan diukur dari muka platform (`GROUND_Y`); tidak ada lagi pengali skala atau pengangkatan lantai. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, lampu, dan collider. Halaman, taman, dan rangkiang tetap memakai skala tapaknya sendiri (`SITE_SCALE`).
+Semua ukuran rumah dalam meter dan diukur dari muka pelataran batu kolong (`GROUND_Y`); tidak ada lagi pengali skala atau pengangkatan lantai. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, lampu, dan collider.
+
+Halaman, taman, dan rangkiang juga dalam meter. Posisinya dipindahkan dari satuan site lama dengan `remapSite`. Fungsi ini memetakan secara piecewise-linear di antara garis jalan dan rumah, sehingga tiap tanaman tetap di petaknya. Ukuran benda ditulis langsung dalam meter:
+
+| Bagian | Ukuran |
+|---|---|
+| Site | 66 × 66 m (x ±33, z −20 … 46) |
+| Plaza bintang delapan | 19,5 × 12 m (z 12 → 24), ubin ±1 m |
+| Jalan utama | lebar 4 m, z 24 → 39 |
+| Jalan melintang, samping, belakang | lebar 2,5 m; jalan samping di x = ±27 (6 m di luar sayap), z −12,75 → 39 |
+| Pelataran batu kolong / apron tangga | tapak rumah + 1 m / lebar 4,5 m dari pelataran kolong ke plaza |
+| Tiang lampu taman | 4 m; lengan menghadap jalan terdekat |
+| Rangkiang | `RANGKIANG_SCALE` 1,6: puncak ±7,6 m, kolong ±1,7 m |
+| Pohon | hias 3,7–5,8 m, cemara 9,7–11,6 m, latar 13–15 m (`PLANT_SIZE`) |
+
+Jalankan `node scripts/check-site.mjs` untuk memeriksa sambungan tangga–apron–plaza–jalan utama, jalan samping, rangkiang, dan posisi tanaman, bollard, serta tiang lampu terhadap jalan, rumah, dan rangkiang.
 
 ## Sumber foto referensi
 

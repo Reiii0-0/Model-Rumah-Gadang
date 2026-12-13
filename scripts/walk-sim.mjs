@@ -155,14 +155,17 @@ try {
       },
     },
     {
-      name: 'Keluar rumah: lewat pintu, turun tangga kembali ke setapak',
+      name: 'Keluar rumah: lewat pintu, turun tangga, melintasi plaza ke jalan utama',
       run() {
         const { player, world, run } = setup(0, 2, { doorOpen: true });
-        run(0, -1, 4.5);
+        run(0, -1, 4);
+        const plazaFeet = player.feet;
+        run(0, -1, 4);
         return [
           near('x', player.x, 0),
-          near('z (2 m + 3 m/s x 4.5 s)', player.z, 15.5),
-          near('kaki di setapak', player.feet, pathTop),
+          near('kaki di plaza setelah 4 s (z = 14)', plazaFeet, L.pavingNamed('star-plaza').top),
+          near('z (2 m + 3 m/s x 8 s)', player.z, 26),
+          near('kaki di jalan utama', player.feet, pathTop),
           is('di luar rumah', !world.isIndoors(player.x, player.z, player.feet), !world.isIndoors(player.x, player.z, player.feet), 'true'),
         ];
       },
