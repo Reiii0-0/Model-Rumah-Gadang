@@ -9,7 +9,7 @@ import {mergeStaticPart} from './merge-static';
 import {
   ANJUANG_FLOOR_TOP, ANJUANG_RISE, BEAM_BOTTOM, BEAM_DEPTH, COLUMN, COLUMN_FOOT, COLUMN_X, COLUMN_Z,
   DOOR, DOOR_HEAD, END_WINDOWS, FINIAL, FLOOR_BOTTOM, FLOOR_TOP, FRONT_OPENING, GROUND_Y, HALF_DEPTH, HALL_HALF,
-  PORCH, ROOFS, SHOULDER, SITE_SCALE, SKIRT, STAIRS, THRESHOLD, WALL, WALL_TOP, WINDOW, WING_COLUMN_X,
+  PORCH, ROOFS, SHOULDER, SKIRT, STAIRS, THRESHOLD, WALL, WALL_TOP, WINDOW, WING_COLUMN_X,
   WING_END, WING_HALF_DEPTH, PORCH_EMERGE_Z, PORCH_ROOF, endBoards, frontBays, frontBoards, porchRoofY, roofCovers, roofHidden, roofTopAt, roofY,
   shoulderBoards, skirtBays, stepCenterZ, stepTop, supports, wallTopAt, windowBoards, wingSkirtBays,
   type RoofSpec,
@@ -445,8 +445,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     board.position.set(0,DOOR_HEAD+.45,WALL.z+WALL.thickness/2+.01); board.name = 'pdikm-sign'; parts.ornaments.add(board);
   }
 
-  // --- 7. Rangkiang (site scale) ---
-  parts.rangkiang.scale.set(SITE_SCALE.xz,SITE_SCALE.y,SITE_SCALE.xz);
+  // --- 7. Rangkiang (each unit carries RANGKIANG_SCALE) ---
   buildRangkiang(
     parts.rangkiang,
     {

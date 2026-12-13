@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RANGKIANG } from './layout';
+import { RANGKIANG, RANGKIANG_BASE_Y, RANGKIANG_SCALE } from './layout';
 import { panelCapUV } from './ornament';
 
 export interface RangkiangMaterials {
@@ -23,7 +23,7 @@ function rangkiangRoofY(x: number, z: number): number {
 
 /**
  * Membangun 4 unit Rangkiang (lumbung padi) di halaman depan Rumah Gadang PDIKM.
- * Berdiri langsung di atas tanah/platform (tidak diangkat FLOOR_LIFT).
+ * Berdiri langsung di atas rumput halaman.
  */
 export function buildRangkiang(
   parent: THREE.Group,
@@ -150,7 +150,8 @@ export function buildRangkiang(
   for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
     const unit = new THREE.Group();
     unit.name = `rangkiang-${idx + 1}`;
-    unit.position.set(rx, 0, RANGKIANG.z);
+    unit.position.set(rx, RANGKIANG_BASE_Y, RANGKIANG.z);
+    unit.scale.setScalar(RANGKIANG_SCALE);
     parent.add(unit);
 
     // 1. Alas pelat batu/beton persegi di halaman

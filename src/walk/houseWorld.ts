@@ -15,6 +15,8 @@ import {
   PORCH,
   PORCH_ROOF,
   RANGKIANG,
+  RANGKIANG_BASE_Y,
+  RANGKIANG_SCALE,
   SHOULDER,
   SITE,
   LAWN_TOP,
@@ -66,7 +68,6 @@ const COLUMN_BAND = 0.36;
 const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.height + 0.05;
 
 const site = (v: number) => v * SITE_SCALE.xz;
-const siteY = (v: number) => v * SITE_SCALE.y;
 
 // --- Tangga --------------------------------------------------------------------------
 const stairFootEdge = stepCenterZ(0) + STAIRS.depth / 2;
@@ -113,21 +114,23 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   addMirrored('semak', hedge.x - hedge.wobble - hedge.radius, hedge.x + hedge.wobble + hedge.radius, [-1, LAWN_TOP + hedge.height], hedgeZ);
 
   // Empat Rangkiang: 4 tiang sudut menghalangi, kolong di antaranya tetap terbuka.
-  const rkHalfP = site(RANGKIANG.pillar.size / 2);
-  const rkBodyTop = siteY(RANGKIANG.kolongClear + RANGKIANG.beamDepth + RANGKIANG.body.height + 0.16);
-  const rkHalfW = site(RANGKIANG.body.topW / 2);
-  const rkHalfD = site(RANGKIANG.body.topD / 2);
-  const rkZ = site(RANGKIANG.z);
-  for (const [idx, rxSite] of RANGKIANG.positionsX.entries()) {
-    const rx = site(rxSite);
+  // Ukuran rangkiang dalam satuan model, dikali RANGKIANG_SCALE di atas RANGKIANG_BASE_Y.
+  const rk = (v: number) => v * RANGKIANG_SCALE;
+  const rkY = (v: number) => RANGKIANG_BASE_Y + rk(v);
+  const rkHalfP = rk(RANGKIANG.pillar.size / 2);
+  const rkBodyTop = rkY(RANGKIANG.kolongClear + RANGKIANG.beamDepth + RANGKIANG.body.height + 0.16);
+  const rkHalfW = rk(RANGKIANG.body.topW / 2);
+  const rkHalfD = rk(RANGKIANG.body.topD / 2);
+  const rkZ = RANGKIANG.z;
+  for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const px = rx + sx * site(RANGKIANG.pillar.offsetX);
-        const pz = rkZ + sz * site(RANGKIANG.pillar.offsetZ);
-        add(`tiang rangkiang ${idx + 1} (${sx},${sz})`, [px - rkHalfP, -1, pz - rkHalfP], [px + rkHalfP, siteY(RANGKIANG.kolongClear), pz + rkHalfP]);
+        const px = rx + sx * rk(RANGKIANG.pillar.offsetX);
+        const pz = rkZ + sz * rk(RANGKIANG.pillar.offsetZ);
+        add(`tiang rangkiang ${idx + 1} (${sx},${sz})`, [px - rkHalfP, -1, pz - rkHalfP], [px + rkHalfP, rkY(RANGKIANG.kolongClear), pz + rkHalfP]);
       }
     }
-    add(`badan rangkiang ${idx + 1}`, [rx - rkHalfW, siteY(RANGKIANG.kolongClear), rkZ - rkHalfD], [rx + rkHalfW, rkBodyTop, rkZ + rkHalfD]);
+    add(`badan rangkiang ${idx + 1}`, [rx - rkHalfW, rkY(RANGKIANG.kolongClear), rkZ - rkHalfD], [rx + rkHalfW, rkBodyTop, rkZ + rkHalfD]);
   }
 
   // --- Badan rumah -------------------------------------------------------------------
@@ -231,11 +234,12 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
     surface(`anak tangga ${i + 1}`, [-STAIRS.width / 2, STAIRS.width / 2], [z0, z0 + STAIRS.depth], stepTop(i));
   }
   for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
+    const { width, depth, topY } = RANGKIANG.pad;
     surface(
       `alas rangkiang ${idx + 1}`,
-      [site(rx - RANGKIANG.pad.width / 2), site(rx + RANGKIANG.pad.width / 2)],
-      [site(RANGKIANG.z - RANGKIANG.pad.depth / 2), site(RANGKIANG.z + RANGKIANG.pad.depth / 2)],
-      siteY(RANGKIANG.pad.topY)
+      [rx - (width / 2) * RANGKIANG_SCALE, rx + (width / 2) * RANGKIANG_SCALE],
+      [RANGKIANG.z - (depth / 2) * RANGKIANG_SCALE, RANGKIANG.z + (depth / 2) * RANGKIANG_SCALE],
+      RANGKIANG_BASE_Y + topY * RANGKIANG_SCALE
     );
   }
 

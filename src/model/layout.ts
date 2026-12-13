@@ -16,10 +16,7 @@ export const topOf = (centerY: number, height: number) => centerY + height / 2;
 
 // --- Site (garden, paths, rangkiang) ---------------------------------------------------
 
-/**
- * Old site scale. Only the rangkiang still uses it until they get their own scale; the
- * garden, paths and lamps are written in world metres (see the site section at the end).
- */
+/** Old site scale, still read by the fog, sky and walk bounds until they move to metres. */
 export const SITE_SCALE = { xz: 2.5, y: 56 / (1.9 * 12.85) } as const;
 
 /**
@@ -31,12 +28,24 @@ export const GROUND_Y = 0.16;
 export const LAWN_TOP = GROUND_Y - 0.041;
 
 /**
- * Four Rangkiang (lumbung padi) in front of the house, in site units. Ground-anchored;
- * the kolong stays open underneath between the four corner pillars.
+ * Uniform scale of each rangkiang from its authored model units: peak about 7.6 m, kolong
+ * about 1.7 m, body about 1.7 × 1.9 m. Proportions are unchanged.
+ */
+export const RANGKIANG_SCALE = 1.6;
+/**
+ * World height of a rangkiang's origin. The lawn top sits 0.07 model units above it, as on
+ * the old site, so the pad stays partly sunk into the grass.
+ */
+export const RANGKIANG_BASE_Y = LAWN_TOP - 0.07 * RANGKIANG_SCALE;
+/**
+ * Four Rangkiang (lumbung padi) in front of the house, ground-anchored; the kolong stays
+ * open underneath between the four corner pillars. `positionsX` and `z` are world metres
+ * (between the plaza and the side paths, in front of the cross paths); every other value
+ * is in model units, multiplied by RANGKIANG_SCALE.
  */
 export const RANGKIANG = {
-  positionsX: [-10.4, -7.4, 7.4, 10.4] as readonly number[],
-  z: 12.2,
+  positionsX: [-18.06, -13.26, 13.26, 18.06] as readonly number[],
+  z: 17.12,
   pad: { width: 1.55, depth: 1.7, thickness: 0.08, topY: 0.095 },
   pillar: { offsetX: 0.46, offsetZ: 0.52, size: 0.13 },
   kolongClear: 1.05,
