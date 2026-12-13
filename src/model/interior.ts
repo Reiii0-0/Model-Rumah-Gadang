@@ -8,6 +8,7 @@ import {
   FINIAL, FLOOR_BOTTOM, GROUND_Y, KOLONG_PAD, PORCH_EMERGE_Z, PORCH_ROOF, REVEAL, ROOFS, SLAB_THICKNESS, WALL_HEIGHT, porchRoofY, roofY,
 } from './layout';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cappedTubeGeometry } from './tube';
 
 /** Museum furniture is squashed to this share of its authored depth to fit the hall bays. */
 const VITRINE_DEPTH_SCALE = .76;
@@ -297,7 +298,7 @@ export function buildInterior(
       const ang = (a * Math.PI) / 3;
       const rx = Math.cos(ang) * 0.42, rz = Math.sin(ang) * 0.42;
       const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(rx * .6, -.24, rz * .6), new THREE.Vector3(rx, -.1, rz), new THREE.Vector3(rx, .02, rz)]);
-      ch.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, .018, 6, false), darkBronze));
+      ch.add(new THREE.Mesh(cappedTubeGeometry(curve, 12, .018, 6), darkBronze));
       const cup = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), lampGlass);
       cup.scale.set(1, .7, 1);
       cup.position.set(rx, 0.05, rz);

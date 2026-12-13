@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cappedTubeGeometry } from '../model/tube';
 import {
   CROSS_PATH, GARDEN_LAMP, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, STAIR_APRON, pavingNamed, plantScaleAt, type SitePaving,
 } from '../model/layout';
@@ -936,7 +937,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
       new THREE.Vector3(armDirX * 0.34, height * 1.03, armDirZ * 0.34),
       new THREE.Vector3(armDirX * 0.72, height, armDirZ * 0.72),
     ]);
-    const pole = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.042, 6, false), poleMat);
+    const pole = new THREE.Mesh(cappedTubeGeometry(curve, 20, 0.042, 6), poleMat);
     pole.castShadow = true;
     group.add(pole);
 

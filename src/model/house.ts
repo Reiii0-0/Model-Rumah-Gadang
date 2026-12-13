@@ -15,6 +15,7 @@ import {
   type RoofSpec,
 } from './layout';
 import type {FurnitureBounds} from './interior';
+import { cappedTubeGeometry } from './tube';
 
 export type ModelPhase = 'blockout' | 'form' | 'lookdev' | 'interaction';
 export interface House {
@@ -101,7 +102,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     box(parent, name, [sx, y1 - y0, sz], [x, (y0 + y1) / 2, z], material, axis);
   function tube(parent: THREE.Object3D, name: string, points: THREE.Vector3[], radius: number, material: THREE.Material) {
     const curve = new THREE.CatmullRomCurve3(points);
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(12,points.length*2), radius, 6, false), material);
+    const mesh = new THREE.Mesh(cappedTubeGeometry(curve, Math.max(12,points.length*2), radius, 6), material);
     mesh.name=name; mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
   }
 

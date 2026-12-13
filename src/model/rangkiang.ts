@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RANGKIANG, RANGKIANG_BASE_Y, RANGKIANG_SCALE } from './layout';
 import { panelCapUV } from './ornament';
+import { cappedTubeGeometry } from './tube';
 
 export interface RangkiangMaterials {
   timber: THREE.Material;
@@ -73,7 +74,7 @@ export function buildRangkiang(
   ) {
     const curve = new THREE.CatmullRomCurve3(points);
     const mesh = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, Math.max(12, points.length * 2), radius, 5, false),
+      cappedTubeGeometry(curve, Math.max(12, points.length * 2), radius, 5),
       material
     );
     mesh.name = name;
