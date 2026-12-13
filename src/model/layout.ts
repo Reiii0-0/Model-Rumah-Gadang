@@ -57,6 +57,48 @@ export const GROUND_Y = topOf(SITE.platform.center[1], SITE.platform.size[1]) * 
 /** Top of the garden path in metres, where the entry stair ends. */
 export const PATH_TOP = topOf(SITE.path.center[1], SITE.path.size[1]) * SITE_SCALE.y;
 
+/**
+ * Break points [old site unit, new metres] of the piecewise-linear map that moved the site
+ * from its own units into world metres around the metre house. Each axis must increase.
+ * Between two breaks the map is linear, so anything that lay inside a bed bounded by paths
+ * stays inside the same bed, and anything outside stays outside.
+ */
+const SITE_BREAKS_X: ReadonlyArray<readonly [number, number]> = [
+  [0, 0], // centre line
+  [1.3, 2], // edge of the main path
+  [5.2, 9.75], // edge of the plaza
+  [16, 27], // side path axis (6 m beyond the wing end)
+  [20, 33], // outer edge of the site
+];
+const SITE_BREAKS_Z: ReadonlyArray<readonly [number, number]> = [
+  [-14, -20], // back edge of the site
+  [-7.8, -11.5], // back path axis
+  [-2.54, -4.5], // back wall of the house
+  [2.54, 4.5], // front wall of the house
+  [8.58, 11.4], // foot of the old entry stair
+  [9.3, 12], // back edge of the plaza
+  [10, 12.8], // cross path axis
+  [15.7, 24], // front edge of the plaza
+  [25.3, 39], // end of the main path
+  [30, 46], // front edge of the site
+];
+function piecewise(breaks: ReadonlyArray<readonly [number, number]>, v: number): number {
+  for (let i = 1; i < breaks.length; i++) {
+    if (v <= breaks[i][0] || i === breaks.length - 1) {
+      const [a, A] = breaks[i - 1], [c, C] = breaks[i];
+      return A + ((v - a) * (C - A)) / (c - a);
+    }
+  }
+  return v;
+}
+/**
+ * Map an old site position (site units) to world metres; symmetric about x = 0. This is the
+ * conversion the metre site constants below were derived with; the scene does not call it.
+ */
+export function remapSite(x: number, z: number): [number, number] {
+  return [Math.sign(x) * piecewise(SITE_BREAKS_X, Math.abs(x)), piecewise(SITE_BREAKS_Z, z)];
+}
+
 // --- Grid ------------------------------------------------------------------------------
 
 /** Structural bay (ruang) along x, and lanjar along z. */

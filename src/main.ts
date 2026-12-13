@@ -75,9 +75,9 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const phase = (params.get('phase') || 'interaction') as ModelPhase;
 const house = buildHouse(phase);
 scene.add(house.root);
+// The site (garden, paths, lamps) is authored in world metres like the house.
 const siteRoot = new THREE.Group();
-siteRoot.name = 'scaled-site';
-siteRoot.scale.set(SITE_SCALE.xz,SITE_SCALE.y,SITE_SCALE.xz);
+siteRoot.name = 'site';
 scene.add(siteRoot);
 
 const garden = buildGarden(siteRoot, scene);
