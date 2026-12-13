@@ -806,6 +806,7 @@ window.addEventListener('keydown', (e) => {
 
 
 let previousTime = performance.now();
+let lastDoorAngle = 0;
 let frameCount = 0;
 let renderPaused = false;
 
@@ -833,7 +834,12 @@ function frame(time: number) {
     el('day-night').setAttribute('aria-pressed',String(night));
     el('light-label').textContent=night?uiText[lang].nightLabel:uiText[lang].dayLabel;
   }
-  for(const light of house.lampLights) light.visible=lampsEnabled;
+  // Switch lamps by intensity: toggling visible would recompile every lit shader.
+  for(const light of house.lampLights) light.intensity=lampsEnabled?light.userData.baseIntensity:0;
+  if(door.angle!==lastDoorAngle) {
+    lastDoorAngle=door.angle;
+    for(const light of house.lampLights) if(light.userData.followsDoor && light instanceof THREE.SpotLight) light.shadow.needsUpdate=true;
+  }
   for(const material of house.lampMaterials) material.emissiveIntensity=lampsEnabled?1.8:0;
   garden.updateNight(nightMix, lampsEnabled);
   const hours=daylight.snapshot().hour;

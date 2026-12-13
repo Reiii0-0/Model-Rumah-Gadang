@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { createArchivalPhotoMaterial, createPlaqueMaterial } from './materials';
 import {
   ANJUANG, ANJUANG_EDGE_X, ANJUANG_FLOOR_TOP, ANJUANG_RISE, COLUMN, COLUMN_X, COLUMN_Z, DOOR, DOOR_HEAD, FLOOR_TOP, GRID,
-  HALF_DEPTH, HALL_HALF, INNER_LINING, LAMPS, LINING, WALL_TOP, WINDOW, WING_END, WING_HALF_DEPTH,
+  CHANDELIER, HALF_DEPTH, HALL_HALF, INNER_LINING, LAMP_MIN_CLEARANCE, LAMPS, WING_PENDANT_LIGHT_Y, chandelierHubY, LINING, PORCH, WALL_TOP, WINDOW, WING_END, WING_HALF_DEPTH,
   TIE_BEAM, WING_COLUMN_X, anjuangRailSpans, anjuangStepTop, anjuangStepX, ceilingY, endBoards, floorTopAt, frontBays,
-  frontBoards, inWing, isWingBay, shoulderBoards, supports, tieBeamBottomAt, tieBeamTopAt, wallTopAt, windowBoards,
+  frontBoards, inWing, isWingBay, porchRidgeY, shoulderBoards, supports, tieBeamBottomAt, tieBeamTopAt, wallTopAt, windowBoards,
 } from './layout';
 
 /** Axis-aligned world box around one free-standing furniture assembly. */
@@ -257,45 +257,97 @@ export function buildInterior(
     box(group, `pillar-notice-pic-${x}`, [0.28, 0.38, 0.035], [x, FLOOR_TOP + 1.6, -WING_HALF_DEPTH + COLUMN.size / 2 + .04], photoMat1);
   }
 
-  // 5. Antique multi-arm chandeliers along the central hall axis (seen in pdikm-interior.jpg)
-  for (const cx of LAMPS.chandelierX) {
+  // 5. Lamps. Every fixture hangs from a structural member (tie beam or ceiling ridge beam),
+  //    never closer than LAMP_MIN_CLEARANCE to the floor below it. Unshadowed point lights
+  //    have a range that ends above the kolong ground and inside the walls; the fixed
+  //    downlights cast static shadows (rendered once) so the floor blocks them from the kolong.
+  /** Record a lamp: its intensity is restored from baseIntensity when lamps are switched on. */
+  const addLamp = (light: THREE.Light, parent: THREE.Object3D) => {
+    light.userData.baseIntensity = light.intensity;
+    lampLights.push(light); parent.add(light);
+    return light;
+  };
+  const staticShadow = (light: THREE.SpotLight) => {
+    light.castShadow = true;
+    light.shadow.mapSize.set(512, 512); light.shadow.bias = -.0002; light.shadow.normalBias = .025;
+    light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;
+  };
+  /** Multi-arm chandelier (seen in pdikm-interior.jpg) hanging from hangY with its hub at `hub`. */
+  function chandelier(name: string, x: number, z: number, hangY: number, hub: number, floor: number, distance: number, intensity: number) {
+    if (hub - CHANDELIER.drop < floor + LAMP_MIN_CLEARANCE - 1e-6) throw new Error(`${name} hangs too low`);
     const ch = new THREE.Group();
-    ch.name = `chandelier-${cx}`;
-    ch.position.set(cx, FLOOR_TOP + 2.6, 0);
+    ch.name = name;
+    ch.position.set(x, hub, z);
     group.add(ch);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 8), darkBronze);
-    rod.position.y = 0.48;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, hangY - hub, 8), darkBronze);
+    rod.position.y = (hangY - hub) / 2;
     ch.add(rod);
-    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass);
-    ch.add(hub);
-    const light = new THREE.PointLight('#ffe0b1', 21, LAMPS.chandelierDistance, 2);
-    light.position.set(cx, FLOOR_TOP + 2.5, 0); light.name = `chandelier-source-${cx}`;
-    lampLights.push(light); group.add(light);
+    ch.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass));
     for (let a = 0; a < 6; a++) {
       const ang = (a * Math.PI) / 3;
-      const rx = Math.cos(ang) * 0.42;
-      const rz = Math.sin(ang) * 0.42;
-      const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(rx*.6,-.24,rz*.6),new THREE.Vector3(rx,-.1,rz),new THREE.Vector3(rx,.02,rz)]);
-      ch.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.018,6,false),darkBronze));
-      const cup = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,12), lampGlass);
-      cup.scale.set(1,.7,1);
+      const rx = Math.cos(ang) * 0.42, rz = Math.sin(ang) * 0.42;
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(rx * .6, -.24, rz * .6), new THREE.Vector3(rx, -.1, rz), new THREE.Vector3(rx, .02, rz)]);
+      ch.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, .018, 6, false), darkBronze));
+      const cup = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), lampGlass);
+      cup.scale.set(1, .7, 1);
       cup.position.set(rx, 0.05, rz);
-      cup.name = `ch-shade-${cx}-${a}`;
+      cup.name = `${name}-shade-${a}`;
       ch.add(cup);
     }
+    const light = new THREE.PointLight('#ffe0b1', intensity, distance, 2);
+    light.position.set(x, hub, z); light.name = `${name}-source`;
+    addLamp(light, group);
+  }
+  // Hall chandeliers straight below the tie beams at x = ±4.5, ±10.5.
+  for (const x of LAMPS.chandelierX) chandelier(`chandelier-${x}`, x, 0, tieBeamBottomAt(x), chandelierHubY(x), FLOOR_TOP, LAMPS.chandelierDistance, 45);
+
+  // Wing pendants from the wing ceiling ridge beam, centred in each anjuang.
+  for (const sign of [-1, 1]) {
+    const x = sign * LAMPS.wingX, top = ceilingY(x, 0) - .18;
+    const bottom = WING_PENDANT_LIGHT_Y - .08, shade = .36;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, top - (bottom + shade), 8), darkBronze);
+    rod.position.set(x, (top + bottom + shade) / 2, 0); rod.name = `wing-pendant-rod-${sign}`; group.add(rod);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.1, .2, shade, 12, 1, true), brass);
+    body.position.set(x, bottom + shade / 2, 0); body.name = `wing-pendant-shade-${sign}`; group.add(body);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), lampGlass);
+    bulb.position.set(x, bottom + .08, 0); group.add(bulb);
+    const light = new THREE.PointLight('#ffe0b1', 20, LAMPS.wingDistance, 2);
+    light.position.set(x, bottom + .08, 0); light.name = `wing-pendant-source-${sign}`;
+    addLamp(light, group);
   }
 
-  // Tube fixtures seen attached below the cross-beams in Inside_the_PDIKM.JPG.
+  // Tube fixtures fixed under the tie beams (Inside_the_PDIKM.JPG), the housing running along z.
   for (const x of LAMPS.tubeX) for (const z of LAMPS.tubeZ) {
-    const y = WALL_TOP - .36;
-    box(group,`tube-housing-${x}-${z}`,[.16,.08,1.3],[x,y,z],creamShelf);
-    box(group,`tube-diffuser-${x}-${z}`,[.09,.035,1.18],[x,y-.06,z],lampGlass);
-    const light=new THREE.SpotLight('#fff1d8',42,8,Math.PI*.44,.65,2);
-    light.position.set(x,y-.12,z);light.target.position.set(x,FLOOR_TOP,z);
-    light.name=`tube-source-${x}-${z}`;light.castShadow=true;
-    light.shadow.mapSize.set(512,512);light.shadow.bias=-.0002;light.shadow.normalBias=.025;
-    light.shadow.autoUpdate=false;light.shadow.needsUpdate=true;
-    lampLights.push(light);group.add(light,light.target);
+    const y = tieBeamBottomAt(x);
+    box(group, `tube-housing-${x}-${z}`, [.16, .08, 1.3], [x, y - .04, z], creamShelf);
+    box(group, `tube-diffuser-${x}-${z}`, [.09, .035, 1.18], [x, y - .0975, z], lampGlass);
+    const light = new THREE.SpotLight('#fff1d8', 55, 6, Math.PI * .44, .65, 2);
+    light.position.set(x, y - .12, z); light.target.position.set(x, FLOOR_TOP, z);
+    light.name = `tube-source-${x}-${z}`;
+    staticShadow(light);
+    addLamp(light, group); group.add(light.target);
+  }
+
+  // Porch lantern hanging from the porch roof ridge over the middle of the porch. It casts a
+  // static shadow so the porch floor blocks it from the kolong; house.ts refreshes the
+  // shadow while the door leaves swing (userData.followsDoor).
+  {
+    const z = (PORCH.zMin + PORCH.zMax) / 2, top = porchRidgeY(z) - .12;
+    const bottom = PORCH.top + LAMP_MIN_CLEARANCE + .5, height = .45;
+    const lantern = new THREE.Group(); lantern.name = 'porch-lantern'; group.add(lantern);
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, top - (bottom + height), 8), darkBronze);
+    chain.position.set(0, (top + bottom + height) / 2, z); lantern.add(chain);
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, height, 6, 1, true), darkBronze);
+    cage.position.set(0, bottom + height / 2, z); lantern.add(cage);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(.22, .14, 6), darkBronze);
+    roof.position.set(0, bottom + height + .07, z); lantern.add(roof);
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(.12, .09, height - .08, 6), lampGlass);
+    glow.position.set(0, bottom + height / 2, z); lantern.add(glow);
+    const light = new THREE.SpotLight('#ffd9a0', 30, 6, Math.PI * .45, .6, 2);
+    light.position.set(0, bottom + .05, z); light.target.position.set(0, PORCH.top, z);
+    light.name = 'porch-lantern-source'; light.userData.followsDoor = true;
+    staticShadow(light);
+    addLamp(light, group); group.add(light.target);
   }
 
   // 6. Inauguration Plaque on Carved Green-and-Red Minang Stand (prasasti peresmian PDIKM in foreground)

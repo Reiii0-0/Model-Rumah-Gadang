@@ -301,17 +301,28 @@ export const tieBeamBottomAt = (x: number) => tieBeamTopAt(x) - TIE_BEAM.depth;
 
 /** Lowest point of any lamp above the floor it hangs over. */
 export const LAMP_MIN_CLEARANCE = 2.1;
+/** Chandelier: rod below the tie beam, and the depth of the arms below the hub. */
+export const CHANDELIER = { rod: 0.55, drop: 0.26 } as const;
+export const chandelierHubY = (x: number) => tieBeamBottomAt(x) - CHANDELIER.rod;
+/** Wing pendant: height of the light above the anjuang floor (shade bottom + 0.08). */
+export const WING_PENDANT_LIGHT_Y = ANJUANG_FLOOR_TOP + LAMP_MIN_CLEARANCE + 0.18;
+/**
+ * Unshadowed point lights shine through the floor. Their range ends just short of the
+ * nearest kolong girder (on the lanjar row z = ±WING_HALF_DEPTH, right under the slab), so
+ * nothing below the floor or outside the walls is lit.
+ */
+const reachToGirder = (lightY: number, girderTop: number) => Math.hypot(WING_HALF_DEPTH - 0.1, lightY - girderTop) - 0.03;
 /** Lamp positions, derived from the column lines (COLUMN_X indices). */
 export const LAMPS = {
   /** Hall chandeliers below the tie beams at x = ±4.5, ±10.5. */
   chandelierX: [1, 3, 6, 8].map((i) => COLUMN_X[i]),
-  chandelierDistance: 3.8,
+  chandelierDistance: reachToGirder(tieBeamBottomAt(0) - CHANDELIER.rod, FLOOR_BOTTOM),
   /** Tube fixtures under the tie beams at x = ±7.5, centred in the front and back lanjar. */
   tubeX: [2, 7].map((i) => COLUMN_X[i]),
   tubeZ: [-(HALF_DEPTH + WING_HALF_DEPTH) / 2, (HALF_DEPTH + WING_HALF_DEPTH) / 2],
   /** Wing pendants from the wing ceiling ridge (assumed position). */
   wingX: 17.25,
-  wingDistance: 2.9,
+  wingDistance: reachToGirder(WING_PENDANT_LIGHT_Y, FLOOR_BOTTOM + ANJUANG_RISE),
 } as const;
 
 // --- Entrance --------------------------------------------------------------------------
