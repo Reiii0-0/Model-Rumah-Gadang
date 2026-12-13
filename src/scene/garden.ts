@@ -618,9 +618,9 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
       flowerBorderSpots.push([side * 2.72, platTop, z]);
       plainGrassSpots.push([side * 3.35, platTop, z + 0.31]);
     }
-    // Tepi depan petak rumput dalam, sejajar tepi belakang plaza
+    // Tepi depan petak rumput dalam, tepat di belakang plaza dan jalan melintang
     for (let x = 3.99; x <= 21.57; x += 0.72) {
-      flowerBorderSpots.push([side * x, platTop, PLAZA.zMin - 0.7]);
+      flowerBorderSpots.push([side * x, platTop, CROSS_PATH.z - CROSS_PATH.halfWidth - 0.25]);
     }
     // Tepi belakang petak rumput di depan pelataran kolong
     for (let x = 4.19; x <= 20.29; x += 0.85) {
@@ -1007,8 +1007,11 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     // Sepanjang tepi belakang jalan melintang depan
     for (const x of [10.7, 15.5, 20.3]) bollardSpots.push([side * x, CROSS_PATH.z - CROSS_PATH.halfWidth - 0.08]);
     // Sepanjang jalur samping kiri & kanan, sampai sejajar ujung jalan utama
+    // Bollard yang jatuh di persimpangan jalan melintang digeser ke tepi depan jalan itu.
+    const crossFront = CROSS_PATH.z + CROSS_PATH.halfWidth;
     for (let z = -6.7; z < SIDE_PATH.zMax; z += sideBollardStep) {
-      bollardSpots.push([side * (SIDE_PATH.x - SIDE_PATH.halfWidth - 0.3), z]);
+      const atCrossing = Math.abs(z - CROSS_PATH.z) < CROSS_PATH.halfWidth + 0.3;
+      bollardSpots.push([side * (SIDE_PATH.x - SIDE_PATH.halfWidth - 0.3), atCrossing ? crossFront + 0.3 : z]);
     }
   }
   const bollardBodyGeo = new THREE.BoxGeometry(0.11, 0.28, 0.11);

@@ -37,13 +37,12 @@ export const RANGKIANG_BASE_Y = LAWN_TOP - 0.07 * RANGKIANG_SCALE;
 /**
  * Four Rangkiang (lumbung padi) in front of the house, ground-anchored; the kolong stays
  * open underneath between the four corner pillars. `positionsX` and `z` are world metres
- * (between the plaza and the side paths, in front of the cross paths, which run through the
- * plaza centre); every other value
+ * (between the plaza and the side paths, in front of the cross paths); every other value
  * is in model units, multiplied by RANGKIANG_SCALE.
  */
 export const RANGKIANG = {
   positionsX: [-18.06, -13.26, 13.26, 18.06] as readonly number[],
-  z: 22.5,
+  z: 17.12,
   pad: { width: 1.55, depth: 1.7, thickness: 0.08, topY: 0.095 },
   pillar: { offsetX: 0.46, offsetZ: 0.52, size: 0.13 },
   kolongClear: 1.05,
@@ -504,12 +503,12 @@ export const MAIN_PATH = { halfWidth: PATH_WIDTH.main / 2, zMin: PLAZA.zMax, zMa
 export const SIDE_PATH_X = WING_END + SIDE_PATH_OFFSET;
 export const BACK_PATH = { z: -11.5, halfWidth: PATH_WIDTH.minor / 2, halfX: SIDE_PATH_X + PATH_WIDTH.minor / 2 } as const;
 /**
- * Cross paths from the plaza sides out to the side paths (mirrored at ±x), in line with the
- * star at the plaza centre. They stop at the inner edge of the side paths, so no two paving
- * slabs overlap.
+ * Cross paths from the plaza sides out to the side paths (mirrored at ±x). Their back edge
+ * runs in line with the plaza edge that meets the stair apron. They stop at the inner edge
+ * of the side paths, so no two paving slabs overlap.
  */
 export const CROSS_PATH = {
-  z: (PLAZA.zMin + PLAZA.zMax) / 2,
+  z: PLAZA.zMin + PATH_WIDTH.minor / 2,
   halfWidth: PATH_WIDTH.minor / 2,
   xMin: PLAZA.halfX,
   xMax: SIDE_PATH_X - PATH_WIDTH.minor / 2,

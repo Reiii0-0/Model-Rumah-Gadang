@@ -23,7 +23,7 @@ try {
   near(L.MAIN_PATH.zMin,L.PLAZA.zMax,'jalan utama menyambung plaza');
   near(L.SIDE_PATH.zMax,L.MAIN_PATH.zMax,'jalan samping sejajar ujung jalan utama');
   near(L.CROSS_PATH.xMin,L.PLAZA.halfX,'jalan melintang mulai di tepi plaza');
-  near(L.CROSS_PATH.z,(L.PLAZA.zMin+L.PLAZA.zMax)/2,'jalan melintang segaris dengan pusat bintang plaza');
+  near(L.CROSS_PATH.z-L.CROSS_PATH.halfWidth,L.PLAZA.zMin,'tepi belakang jalan melintang segaris sisi plaza di depan tangga');
   near(L.CROSS_PATH.xMax,L.SIDE_PATH.x-L.SIDE_PATH.halfWidth,'jalan melintang sampai tepi dalam jalan samping');
   near(L.SIDE_PATH.zMin,L.BACK_PATH.z+L.BACK_PATH.halfWidth,'jalan samping mulai di tepi depan jalan belakang');
   // No two paving slabs overlap: junctions only touch along an edge.
@@ -84,5 +84,5 @@ try {
     if(Math.abs(q.x)>L.SITE.bounds.halfX || q.z<L.SITE.bounds.zMin || q.z>L.SITE.bounds.zMax) problems.push(`${q.name} di luar site`);
   }
   assert.deepEqual(problems.slice(0,20),[],`${problems.length} objek bermasalah`);
-  console.log(`PASS: rantai tangga–apron–plaza–jalan utama, jalan melintang segaris pusat plaza, perkerasan tanpa tumpang tindih, jalan samping sejajar ujung jalan utama, 4 rangkiang di luar jalan, ${points.length} objek taman bebas dari jalan, rumah, dan rangkiang.`);
+  console.log(`PASS: rantai tangga–apron–plaza–jalan utama, jalan melintang segaris sisi plaza, perkerasan tanpa tumpang tindih, jalan samping sejajar ujung jalan utama, 4 rangkiang di luar jalan, ${points.length} objek taman bebas dari jalan, rumah, dan rangkiang.`);
 } finally {await server.close();}
