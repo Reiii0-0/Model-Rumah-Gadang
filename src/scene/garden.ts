@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  CROSS_PATH, GARDEN_LAMP, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, STAIR_APRON, pavingNamed, type SitePaving,
+  CROSS_PATH, GARDEN_LAMP, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, STAIR_APRON, pavingNamed, plantScaleAt, type SitePaving,
 } from '../model/layout';
 
 export interface GardenBuild {
@@ -618,9 +618,9 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
       flowerBorderSpots.push([side * 2.72, platTop, z]);
       plainGrassSpots.push([side * 3.35, platTop, z + 0.31]);
     }
-    // Tepi depan petak rumput dalam, tepat di belakang jalan melintang
+    // Tepi depan petak rumput dalam, sejajar tepi belakang plaza
     for (let x = 3.99; x <= 21.57; x += 0.72) {
-      flowerBorderSpots.push([side * x, platTop, CROSS_PATH.z - CROSS_PATH.halfWidth - 0.25]);
+      flowerBorderSpots.push([side * x, platTop, PLAZA.zMin - 0.7]);
     }
     // Tepi belakang petak rumput di depan pelataran kolong
     for (let x = 4.19; x <= 20.29; x += 0.85) {
@@ -632,7 +632,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     inst.name = name;
     spots.forEach(([x, y, z], i) => {
       dummy.position.set(x + (rng() - 0.5) * 0.14, y, z + (rng() - 0.5) * 0.14);
-      const s = 0.82 + rng() * 0.42;
+      const s = (0.82 + rng() * 0.42) * plantScaleAt(x, z);
       dummy.scale.set(s, s * (0.85 + rng() * 0.35), s);
       dummy.rotation.set(0, rng() * Math.PI, 0);
       dummy.updateMatrix();
@@ -654,7 +654,8 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     const sx = side * (sideHedge.x + sideHedge.wobble * Math.sin(j));
     const sz = sideHedge.zStart + j * hedgeStep;
     // Rumpun setinggi sekitar SITE.shrubs.height, berjari-jari SITE.shrubs.radius
-    pushClusterCloud(greenClusters, sx, platTop + 0.45, sz, sideHedge.radius - 0.05, 0.2, 5, 0.55);
+    const k = plantScaleAt(sx, sz);
+    pushClusterCloud(greenClusters, sx, platTop + 0.45 * k, sz, (sideHedge.radius - 0.05) * k, 0.2 * k, 5, 0.55 * k);
   }
 
   // 8. Semak Pucuk Merah Realistis (batang kayu + lapisan daun hijau bawah + pucuk merah atas + ring marun)
@@ -663,7 +664,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [9.35, 28.53, 1.05],
     [-19.33, 27.91, 0.95],
     [19.33, 27.91, 0.95],
-  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.pucukMerah] as const);
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.pucukMerah * plantScaleAt(x, z)] as const);
   for (const [i, [px, pz, sc]] of pucukSpots.entries()) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * sc, 0.08 * sc, 0.42 * sc, 6), trunkMat);
     stem.name = `pucuk-stem-${i}`;
@@ -687,7 +688,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [-17.74, 8.0, 0.85, true],
     [6.97, 7.77, 0.68, false],
     [-6.97, 7.77, 0.68, false],
-  ] as const).map(([x, z, sc, reddish]) => [x, z, sc * PLANT_SIZE.ornamentalTree, reddish] as const);
+  ] as const).map(([x, z, sc, reddish]) => [x, z, sc * PLANT_SIZE.ornamentalTree * plantScaleAt(x, z), reddish] as const);
   for (const [i, [tx, tz, sc, reddish]] of ornamentalTrees.entries()) {
     const tree = new THREE.Group();
     tree.name = `ornamental-tree-${i}`;
@@ -758,7 +759,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [14.86, 9.37, 1.0, false],
     [-7.76, 10.28, 0.85, true],
     [7.76, 10.28, 0.85, true],
-  ] as const).map(([x, z, sc, variegated]) => [x, z, sc * PLANT_SIZE.rosette, variegated] as const);
+  ] as const).map(([x, z, sc, variegated]) => [x, z, sc * PLANT_SIZE.rosette * plantScaleAt(x, z), variegated] as const);
   const rosetteMatrices: { regular: THREE.Matrix4[]; variegated: THREE.Matrix4[] } = {
     regular: [],
     variegated: [],
@@ -794,7 +795,8 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [-19.81, 10.05],
     [19.81, 10.05],
   ]) {
-    pushClusterCloud(maroonClusters, mx, platTop + 0.26, mz, 0.42, 0.18, 6, 0.58);
+    const k = plantScaleAt(mx, mz);
+    pushClusterCloud(maroonClusters, mx, platTop + 0.26 * k, mz, 0.42 * k, 0.18 * k, 6, 0.58 * k);
   }
 
   // 11. Pohon Pinus / Cemara Realistis (daun jarum rimbun bertingkat, pucuk lancip, 1 InstancedMesh)
@@ -805,7 +807,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [29.4, -3.54, 1.08],
     [-29.4, 7.08, 0.96],
     [29.4, 7.54, 0.98],
-  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.cemara] as const);
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.cemara * plantScaleAt(x, z)] as const);
   const pineFrondMatrices: THREE.Matrix4[] = [];
   const frondDummy = new THREE.Object3D();
   frondDummy.rotation.order = 'YXZ';
@@ -853,7 +855,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     [-13.42, -18.63, 1.35],
     [13.42, -18.9, 1.3],
     [23.49, -16.57, 1.15],
-  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.backTree] as const);
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.backTree * plantScaleAt(x, z)] as const);
   for (const [i, [tx, tz, sc]] of backTreeSpots.entries()) {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.3 * sc, 2.8 * sc, 7), trunkMat);
     trunk.name = `back-tree-trunk-${i}`;

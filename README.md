@@ -278,10 +278,11 @@ Halaman, taman, dan rangkiang juga dalam meter. Posisinya dipindahkan dari satua
 | Site | 66 × 66 m (x ±33, z −20 … 46) |
 | Plaza bintang delapan | 19,5 × 12 m (z 12 → 24), ubin ±1 m |
 | Jalan utama | lebar 4 m, z 24 → 39 |
-| Jalan melintang, samping, belakang | lebar 2,5 m; jalan samping di x = ±27 (6 m di luar sayap), z −12,75 → 39 |
+| Jalan melintang, samping, belakang | lebar 2,5 m. Jalan melintang segaris pusat bintang plaza (z = 18). Jalan samping di x = ±27 (6 m di luar sayap), dari tepi jalan belakang sampai z = 39. Perkerasan hanya bersinggungan di tepinya, tidak saling menimpa |
 | Pelataran batu kolong / apron tangga | tapak rumah + 1 m / lebar 4,5 m dari pelataran kolong ke plaza |
 | Tiang lampu taman | 4 m; lengan menghadap jalan terdekat |
-| Rangkiang | `RANGKIANG_SCALE` 1,6: puncak ±7,6 m, kolong ±1,7 m |
+| Rangkiang | `RANGKIANG_SCALE` 1,6: puncak ±7,6 m, kolong ±1,7 m; di depan jalan melintang (z = 22,5) |
+| Tanaman di dalam lingkar jalan | diperbesar 5% (`INNER_PLANT_SCALE`) |
 | Pohon | hias 3,7–5,8 m, cemara 9,7–11,6 m, latar 13–15 m (`PLANT_SIZE`) |
 
 Jalankan `node scripts/check-site.mjs` untuk memeriksa sambungan tangga–apron–plaza–jalan utama, jalan samping, rangkiang, dan posisi tanaman, bollard, serta tiang lampu terhadap jalan, rumah, dan rangkiang.

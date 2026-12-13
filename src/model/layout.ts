@@ -37,12 +37,13 @@ export const RANGKIANG_BASE_Y = LAWN_TOP - 0.07 * RANGKIANG_SCALE;
 /**
  * Four Rangkiang (lumbung padi) in front of the house, ground-anchored; the kolong stays
  * open underneath between the four corner pillars. `positionsX` and `z` are world metres
- * (between the plaza and the side paths, in front of the cross paths); every other value
+ * (between the plaza and the side paths, in front of the cross paths, which run through the
+ * plaza centre); every other value
  * is in model units, multiplied by RANGKIANG_SCALE.
  */
 export const RANGKIANG = {
   positionsX: [-18.06, -13.26, 13.26, 18.06] as readonly number[],
-  z: 17.12,
+  z: 22.5,
   pad: { width: 1.55, depth: 1.7, thickness: 0.08, topY: 0.095 },
   pillar: { offsetX: 0.46, offsetZ: 0.52, size: 0.13 },
   kolongClear: 1.05,
@@ -502,13 +503,22 @@ export const PLAZA = { halfX: 9.75, zMin: 12, zMax: 24, tile: 1 } as const;
 export const MAIN_PATH = { halfWidth: PATH_WIDTH.main / 2, zMin: PLAZA.zMax, zMax: 39 } as const;
 export const SIDE_PATH_X = WING_END + SIDE_PATH_OFFSET;
 export const BACK_PATH = { z: -11.5, halfWidth: PATH_WIDTH.minor / 2, halfX: SIDE_PATH_X + PATH_WIDTH.minor / 2 } as const;
-/** Cross paths from the plaza sides out to the side paths (mirrored at ±x). */
-export const CROSS_PATH = { z: 12.8, halfWidth: PATH_WIDTH.minor / 2, xMin: PLAZA.halfX, xMax: SIDE_PATH_X } as const;
-/** Side paths (mirrored at ±x), from the back path forward to the end of the main path. */
+/**
+ * Cross paths from the plaza sides out to the side paths (mirrored at ±x), in line with the
+ * star at the plaza centre. They stop at the inner edge of the side paths, so no two paving
+ * slabs overlap.
+ */
+export const CROSS_PATH = {
+  z: (PLAZA.zMin + PLAZA.zMax) / 2,
+  halfWidth: PATH_WIDTH.minor / 2,
+  xMin: PLAZA.halfX,
+  xMax: SIDE_PATH_X - PATH_WIDTH.minor / 2,
+} as const;
+/** Side paths (mirrored at ±x), from the front edge of the back path to the end of the main path. */
 export const SIDE_PATH = {
   x: SIDE_PATH_X,
   halfWidth: PATH_WIDTH.minor / 2,
-  zMin: BACK_PATH.z - PATH_WIDTH.minor / 2,
+  zMin: BACK_PATH.z + PATH_WIDTH.minor / 2,
   zMax: MAIN_PATH.zMax,
 } as const;
 /** Stone terrace under the kolong: the house footprint plus 1 m. */
@@ -539,6 +549,13 @@ export const SITE = {
  * 9.7–11.6 m, background trees about 13–15 m, pucuk merah about 1.4 m, agave about 0.8 m.
  */
 export const PLANT_SIZE = { ornamentalTree: 3.0, cemara: 1.15, backTree: 2.2, pucukMerah: 1.3, rosette: 1.5 } as const;
+/** Extra size of every plant inside the ring of garden paths (side, back and main path end). */
+export const INNER_PLANT_SCALE = 1.05;
+/** Is (x, z) inside the ring formed by the side paths, the back path and the main path end? */
+export const insidePathRing = (x: number, z: number) =>
+  Math.abs(x) < SIDE_PATH_X - PATH_WIDTH.minor / 2 && z > BACK_PATH.z + BACK_PATH.halfWidth && z < MAIN_PATH.zMax;
+/** Size factor for a plant at (x, z): INNER_PLANT_SCALE inside the path ring, else 1. */
+export const plantScaleAt = (x: number, z: number) => (insidePathRing(x, z) ? INNER_PLANT_SCALE : 1);
 
 /**
  * Garden lamp posts. Only the two front lamps carry a PointLight; their intensity and range
