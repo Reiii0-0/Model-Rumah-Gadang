@@ -352,6 +352,37 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   }
 
   // --- 5. Serambi, pintu, dan tangga ---
+  // The porch has no side walls: two corner posts carry its roof, a lintel and eave plates
+  // tie them to the front wall, and a low balustrade closes the open sides.
+  const post = PORCH.post, plateTop = PORCH_ROOF.eaveY - .05;
+  for (const s of [-1,1]) {
+    const x = s*post.x;
+    span(parts.doors,`porch-post-${s}`,post.size,GROUND_Y,plateTop,post.size,x,post.z,timber);
+    span(parts.pillars,`porch-post-foot-${s}`,COLUMN_FOOT.size,GROUND_Y,GROUND_Y+COLUMN_FOOT.height,COLUMN_FOOT.size,x,post.z,stone);
+    span(parts.doors,`porch-eave-plate-${s}`,.2,plateTop-.22,plateTop,post.z-WALL.z,x,(post.z+WALL.z)/2,timber);
+    span(parts.pillars,`porch-girder-${s}`,.2,BEAM_BOTTOM,FLOOR_BOTTOM,PORCH.zMax-WALL.z,x,(PORCH.zMax+WALL.z)/2,timber);
+    // Balustrade: top rail, bottom rail and balusters from the wall to the corner post.
+    const rx = s*PORCH.rail.x, z0 = WALL.z + WALL.thickness/2, z1 = post.z - post.size/2, len = z1 - z0;
+    span(parts.doors,`porch-rail-top-${s}`,PORCH.rail.width,PORCH.top+PORCH.rail.height-.07,PORCH.top+PORCH.rail.height,len,rx,(z0+z1)/2,timber);
+    span(parts.doors,`porch-rail-bottom-${s}`,PORCH.rail.width-.02,PORCH.top+.08,PORCH.top+.14,len,rx,(z0+z1)/2,timber);
+    const count = Math.round(len/.14);
+    for (let i=1; i<count; i++)
+      span(parts.doors,`porch-baluster-${s}-${i}`,.04,PORCH.top+.14,PORCH.top+PORCH.rail.height-.07,.04,rx,z0+len*i/count,timber);
+  }
+  span(parts.pillars,'porch-front-girder',2*PORCH.halfWidth,BEAM_BOTTOM,FLOOR_BOTTOM,.2,0,post.z,timber);
+  span(parts.doors,'porch-lintel',2*post.x+post.size,plateTop-.25,plateTop,.24,0,post.z,timber);
+  if (detailed) {
+    // Carved arcade hanging under the lintel between the corner posts.
+    const half = post.x - post.size/2, top = plateTop - .25, low = top - .55, arch = new THREE.Shape();
+    arch.moveTo(-half,top); arch.lineTo(half,top); arch.lineTo(half,low);
+    arch.bezierCurveTo(half*.85,low+.12,half*.8,top-.18,half*.5,top-.12); arch.quadraticCurveTo(half*.25,top-.08,0,top-.08);
+    arch.quadraticCurveTo(-half*.25,top-.08,-half*.5,top-.12); arch.bezierCurveTo(-half*.8,top-.18,-half*.85,low+.12,-half,low); arch.closePath();
+    const geo = new THREE.ExtrudeGeometry(arch,{depth:.06,bevelEnabled:false,curveSegments:14}); panelCapUV(geo);
+    const mesh = new THREE.Mesh(geo,[surfaces!.arcade,timber]); mesh.position.z = post.z + .02;
+    mesh.name = 'porch-arch'; mesh.castShadow = true; parts.doors.add(mesh);
+    tube(parts.doors,'porch-arch-trim',[[-1,low],[-.85,top-.3],[-.5,top-.12],[0,top-.08],[.5,top-.12],[.85,top-.3],[1,low]]
+      .map(([u,y]) => new THREE.Vector3(u*half,y,post.z+.09)),.025,trim);
+  }
   span(parts.doors,'porch-landing',2*PORCH.halfWidth,FLOOR_BOTTOM,PORCH.top,PORCH.zMax-PORCH.zMin-WALL.thickness/2,0,(PORCH.zMin+WALL.thickness/2+PORCH.zMax)/2,timber);
   const doorLeft = new THREE.Group(); doorLeft.name = 'door-left-hinge'; doorLeft.position.set(-DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ); parts.doors.add(doorLeft);
   const doorRight = new THREE.Group(); doorRight.name = 'door-right-hinge'; doorRight.position.set(DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ); parts.doors.add(doorRight);

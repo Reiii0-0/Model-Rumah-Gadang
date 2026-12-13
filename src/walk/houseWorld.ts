@@ -14,6 +14,7 @@ import {
   HALL_HALF,
   INNER_LINING,
   PORCH,
+  PORCH_ROOF,
   RANGKIANG,
   SHOULDER,
   SITE,
@@ -143,7 +144,10 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   for (const { x, z } of supports)
     add(`tiang kolong ${x},${z}`, [x - c, -1, z - c], [x + c, BEAM_BOTTOM + (inWing(x) ? ANJUANG_RISE : 0), z + c]);
   const post = PORCH.post;
-  addMirrored('tiang serambi', post.x - post.size / 2, post.x + post.size / 2, [-1, wallTopAt(0) + 1], [post.z - post.size / 2, post.z + post.size / 2]);
+  addMirrored('tiang serambi', post.x - post.size / 2, post.x + post.size / 2, [-1, PORCH_ROOF.eaveY], [post.z - post.size / 2, post.z + post.size / 2]);
+  // Serambi tanpa dinding samping: pagar rendah menutup kedua sisi yang terbuka.
+  addMirrored('pagar sisi serambi', PORCH.rail.x - PORCH.rail.width / 2, PORCH.rail.x + PORCH.rail.width / 2,
+    [PORCH.top, PORCH.top + PORCH.rail.height], [WALL.z, post.z]);
 
   // Dinding: dari muka lapisan bambu dalam sampai muka luar dinding.
   const outer = (line: number) => line + WALL.thickness / 2;

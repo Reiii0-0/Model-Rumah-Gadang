@@ -212,6 +212,17 @@ try {
       },
     },
     {
+      name: 'Pagar sisi serambi menahan pemain (serambi tanpa dinding samping)',
+      run() {
+        const { player, run } = setup(0.5, (L.PORCH.zMin + L.PORCH.zMax) / 2);
+        run(1, 0, 2);
+        return [
+          near('x (tertahan pagar sisi)', player.x, L.PORCH.rail.x - L.PORCH.rail.width / 2 - R),
+          near('kaki tetap di serambi', player.feet, L.PORCH_TOP),
+        ];
+      },
+    },
+    {
       name: 'Pipi tangga menahan ke samping',
       run() {
         const { player, run } = setup(0, (L.STAIRS.topZ + L.STAIRS.firstZ) / 2);

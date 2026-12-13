@@ -325,6 +325,8 @@ export const PORCH = {
   top: FLOOR_TOP,
   /** Two posts on the front corners carry the porch roof. */
   post: { x: GRID / 2 - COLUMN.size / 2, z: HALF_DEPTH + GRID - COLUMN.size / 2, size: COLUMN.size },
+  /** Low balustrade on the open sides, between the front wall and the corner posts. */
+  rail: { x: GRID / 2 - 0.05, height: 1.0, width: 0.08 },
 } as const;
 export const PORCH_TOP = PORCH.top;
 
