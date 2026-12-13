@@ -169,6 +169,11 @@ export const INNER_LINING = {
 
 /** Window: width × height, sill above its own floor. */
 export const WINDOW = { width: 0.8, height: 1.4, sill: 0.8 } as const;
+/**
+ * Wall boards and linings stop this far back from a frame's reveal face (window frames,
+ * door posts), so a frame and the board behind it never share one plane and flicker.
+ */
+export const REVEAL = 0.002;
 
 /** Entrance: the central bay of the front wall (between the columns at x = ±GRID/2). */
 export const FRONT_OPENING = { xMin: -GRID / 2, xMax: GRID / 2 } as const;
@@ -206,7 +211,8 @@ export const DOOR_HEAD = DOOR.hingeY + DOOR_LEAF.height;
  * Only the part of each arch within lowHalfWidth of a column hangs below head height, so
  * walk mode blocks just that strip and the kolong stays open between the columns.
  */
-export const SKIRT = { offset: 0.12, tipY: GROUND_Y + 1.85, lowHalfWidth: 0.2 } as const;
+/** offset: gap from the wall face to the back of the skirt, so it clears the column faces by 1 cm. */
+export const SKIRT = { offset: 0.01 + COLUMN.size / 2 - WALL.thickness / 2, tipY: GROUND_Y + 1.85, lowHalfWidth: 0.2 } as const;
 
 /** Skirt bays as [xLeft, xRight] column pairs along one facade; `front` skips the entrance. */
 export function skirtBays(front: boolean): [number, number][] {
@@ -264,8 +270,9 @@ function sillBoards(x: number, width: number, base: number, sill: number): WallP
  * `top` the wall top of the bay.
  */
 export function windowBoards(x: number, width: number, floor: number, top: number, windowX = x): WallPanel[] {
-  const opening = WINDOW.width;
-  const sill = floor + WINDOW.sill, head = sill + WINDOW.height;
+  // The boards leave the opening REVEAL wider on every side; the window frame covers it.
+  const opening = WINDOW.width + 2 * REVEAL;
+  const sill = floor + WINDOW.sill - REVEAL, head = floor + WINDOW.sill + WINDOW.height + REVEAL;
   const jambs: [number, number][] = [[x - width / 2, windowX - opening / 2], [windowX + opening / 2, x + width / 2]];
   return [
     ...sillBoards(x, width, floor, sill),

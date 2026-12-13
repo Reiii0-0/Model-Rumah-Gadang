@@ -5,7 +5,7 @@ import {
   CHANDELIER, HALF_DEPTH, HALL_HALF, INNER_LINING, LAMP_MIN_CLEARANCE, LAMPS, WING_PENDANT_LIGHT_Y, chandelierHubY, LINING, PORCH, WALL_TOP, WINDOW, WING_END, WING_HALF_DEPTH,
   TIE_BEAM, WING_COLUMN_X, anjuangRailSpans, anjuangStepTop, anjuangStepX, ceilingY, endBoards, floorTopAt, frontBays,
   frontBoards, inWing, isWingBay, porchRidgeY, shoulderBoards, supports, tieBeamBottomAt, tieBeamTopAt, wallTopAt, windowBoards,
-  FINIAL, FLOOR_BOTTOM, GROUND_Y, KOLONG_PAD, PORCH_EMERGE_Z, PORCH_ROOF, ROOFS, SLAB_THICKNESS, WALL_HEIGHT, porchRoofY, roofY,
+  FINIAL, FLOOR_BOTTOM, GROUND_Y, KOLONG_PAD, PORCH_EMERGE_Z, PORCH_ROOF, REVEAL, ROOFS, SLAB_THICKNESS, WALL_HEIGHT, porchRoofY, roofY,
 } from './layout';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -115,7 +115,7 @@ export function buildInterior(
     const wingLength = INNER_LINING.faceEndX - ANJUANG_EDGE_X;
     box(group, `anjuang-rattan-floor-${sign}`, [wingLength, MAT, 2 * INNER_LINING.faceWingZ], [sign * (ANJUANG_EDGE_X + wingLength / 2), matY(ANJUANG_FLOOR_TOP), 0], rattan);
     // Riser face of the raised anjuang, across the middle lanjar.
-    box(group, `anjuang-step-riser-${sign}`, [.06, ANJUANG_RISE, 2 * WING_HALF_DEPTH], [sign * (ANJUANG_EDGE_X + .03), FLOOR_TOP + ANJUANG_RISE / 2, 0], timber);
+    box(group, `anjuang-step-riser-${sign}`, [.06, ANJUANG_RISE, 2 * WING_HALF_DEPTH], [sign * (ANJUANG_EDGE_X + .03 - REVEAL), FLOOR_TOP + ANJUANG_RISE / 2, 0], timber);
     for (let i = 0; i < ANJUANG.steps.count; i++) {
       const top = anjuangStepTop(i), [x0, x1] = anjuangStepX(i);
       box(group, `anjuang-step-${sign}-${i + 1}`, [x1 - x0, top - FLOOR_TOP, 2 * ANJUANG.steps.halfWidth], [sign * (x0 + x1) / 2, (top + FLOOR_TOP) / 2, 0], mahogany);
@@ -126,15 +126,20 @@ export function buildInterior(
       const zCenter = (z0 + z1) / 2, zLen = z1 - z0;
       box(group, `anjuang-rail-top-${sign}-${zCenter}`, [.09, .07, zLen], [sign * rail.x, railTop - .035, zCenter], mahogany);
       box(group, `anjuang-rail-bot-${sign}-${zCenter}`, [.07, .06, zLen], [sign * rail.x, ANJUANG_FLOOR_TOP + .12, zCenter], timber);
-      const posts = Math.max(2, Math.round(zLen / .12));
+      // Balusters stand between the rail ends and the corner column faces, clear of both.
+      const face = WING_HALF_DEPTH - COLUMN.size / 2;
+      const b0 = Math.max(z0, -face) + .025, b1 = Math.min(z1, face) - .025;
+      const posts = Math.max(2, Math.round((b1 - b0) / .12));
       for (let p = 0; p <= posts; p++)
-        box(group, `anjuang-baluster-${sign}-${zCenter}-${p}`, [.04, rail.height - .1, .04], [sign * rail.x, ANJUANG_FLOOR_TOP + (rail.height - .1) / 2 + .03, z0 + .02 + (zLen - .04) * p / posts], timber);
+        box(group, `anjuang-baluster-${sign}-${zCenter}-${p}`, [.04, rail.height - .1, .04], [sign * rail.x, ANJUANG_FLOOR_TOP + (rail.height - .1) / 2 + .03, b0 + (b1 - b0) * p / posts], timber);
     }
   }
 
   // 2. Column plinth bases (umpak dalam) and carved neck bands (cincin ukir tiang)
   for (const { x, z } of supports) {
     if (Math.abs(z) > HALF_DEPTH - .01 || (inWing(x) && Math.abs(z) > WING_HALF_DEPTH - .01)) continue; // inside the walls
+    // Corner columns where the shoulder wall meets the wing wall: a ring would stick out of the corner.
+    if (Math.abs(x) > HALL_HALF - .01 && Math.abs(z) > WING_HALF_DEPTH - .01) continue;
     const floor = floorTopAt(x);
     box(group, `pillar-plinth-${x}-${z}`, [.42, .12, .42], [x, floor + .06, z], darkBronze);
     box(group, `pillar-carved-band-${x}-${z}`, [.36, .14, .36], [x, floor + 1.1, z], timber);
@@ -238,7 +243,7 @@ export function buildInterior(
     const jamb = GRID / 2 - DOOR.hingeX;
     box(group, `door-side-lining-${s}`, [jamb, WALL_TOP - FLOOR_TOP, LINING.thickness], [s * (DOOR.hingeX + jamb / 2), (FLOOR_TOP + WALL_TOP) / 2, INNER_LINING.z], bamboo);
   }
-  box(group, 'door-head-lining', [2 * DOOR.hingeX, WALL_TOP - DOOR_HEAD, LINING.thickness], [0, (DOOR_HEAD + WALL_TOP) / 2, INNER_LINING.z], bamboo);
+  box(group, 'door-head-lining', [2 * DOOR.hingeX, WALL_TOP - DOOR_HEAD - REVEAL, LINING.thickness], [0, (DOOR_HEAD + REVEAL + WALL_TOP) / 2, INNER_LINING.z], bamboo);
 
   // End walls interior bamboo lining
   for (const sign of [-1, 1]) {
@@ -662,7 +667,8 @@ export function buildInterior(
     vitrines.push(v);
 
     // Base cabinet, shelves, and top frame
-    box(v, `${id}-base`, [w, 0.38, d], [0, 0.19, 0], mahogany);
+    // 2 mm inside the corner posts' outer faces, so post and cabinet never share a face.
+    box(v, `${id}-base`, [w - 0.004, 0.38, d - 0.004], [0, 0.19, 0], mahogany);
     box(v, `${id}-shelf-1`, [w - 0.08, 0.035, d - 0.08], [0, 0.82, 0], creamShelf);
     box(v, `${id}-shelf-2`, [w - 0.08, 0.035, d - 0.08], [0, 1.22, 0], creamShelf);
     box(v, `${id}-top-frame`, [w + 0.04, 0.06, d + 0.04], [0, h, 0], timber);
@@ -792,7 +798,7 @@ export function buildInterior(
     'traditional-necklace',
     0.11,
     0.012,
-    [0.42, 0.94, 0.025],
+    [0.42, 0.962, 0.025],
     artifactGold
   );
 
@@ -1165,8 +1171,8 @@ export function buildInterior(
   // Miniature wooden weaving frame
   box(dailyLifeVitrine, 'mini-loom-top-bar', [0.56, 0.035, 0.045], [0.12, 1.1, 0], timber);
   box(dailyLifeVitrine, 'mini-loom-bottom-bar', [0.56, 0.035, 0.045], [0.12, 0.87, 0], timber);
-  box(dailyLifeVitrine, 'mini-loom-left-post', [0.035, 0.27, 0.045], [-0.16, 0.985, 0], timber);
-  box(dailyLifeVitrine, 'mini-loom-right-post', [0.035, 0.27, 0.045], [0.4, 0.985, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-left-post', [0.035, 0.27, 0.05], [-0.16, 0.985, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-right-post', [0.035, 0.27, 0.05], [0.4, 0.985, 0], timber);
 
   for (let i = 0; i < 9; i++) {
     const x = -0.1 + i * 0.055;
@@ -1192,7 +1198,7 @@ export function buildInterior(
         [0.07, 0.07],
         [0, 0.07],
       ],
-      [-0.42 + i * 0.78, 0.86, 0],
+      [i === 0 ? -0.42 : 0.6, 0.86, 0],
       i === 0 ? artifactClay : artifactGold
     );
   }
@@ -1303,7 +1309,7 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
   tableGroup.position.set(-4.65, 2.05, 1.25);
   group.add(tableGroup);
   box(tableGroup, 'reading-table-top', [3.6, 0.07, 1.08], [0, 0.76, 0], mahogany);
-  box(tableGroup, 'reading-table-apron', [3.4, 0.1, 0.92], [0, 0.68, 0], timber);
+  box(tableGroup, 'reading-table-apron', [3.4, 0.1, 0.9], [0, 0.68, 0], timber);
   for (const lx of [-1.62, 0, 1.62])
     for (const lz of [-0.42, 0.42]) {
       box(tableGroup, `reading-table-leg-${lx}-${lz}`, [0.08, 0.74, 0.08], [lx, 0.37, lz], timber);
@@ -1316,7 +1322,7 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
       box(
         tableGroup,
         `lib-chair-back-${cx}-${side}`,
-        [0.44, 0.46, 0.05],
+        [0.43, 0.46, 0.05],
         [cx, 0.7, cz + side * 0.19],
         mahogany
       );
@@ -1355,7 +1361,7 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
   // Reception L-desk in the bay beside the door (x 1.5..4.5), front counter facing the front wall.
   placeAt(deskGroup, 3.25, 3.25);
   // Reading table in bays 3-4 left of the centre bay (x -10.5..-4.5), in the middle lanjar.
-  placeAt(tableGroup, -7.5, 0);
+  placeAt(tableGroup, -7.46, 0); // middle legs just off the floor batten on the column line
   // Vitrines in bays 3 and 4 on each side (x = ±6, ±9), flanking the tube lamps at x = ±7.5.
   const vitrineX: Record<string, number> = {
     'vitrine-rear-left-1': -9, 'vitrine-rear-left-2': -6,

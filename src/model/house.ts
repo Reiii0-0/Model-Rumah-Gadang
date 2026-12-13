@@ -9,7 +9,7 @@ import {mergeStaticPart} from './merge-static';
 import {
   ANJUANG_FLOOR_TOP, ANJUANG_RISE, BEAM_BOTTOM, BEAM_DEPTH, COLUMN, COLUMN_FOOT, COLUMN_X, COLUMN_Z,
   DOOR, DOOR_HEAD, END_WINDOWS, FINIAL, FLOOR_BOTTOM, FLOOR_TOP, FRONT_OPENING, GROUND_Y, HALF_DEPTH, HALL_HALF,
-  PORCH, ROOFS, SHOULDER, SKIRT, STAIRS, THRESHOLD, WALL, WALL_TOP, WINDOW, WING_COLUMN_X,
+  PORCH, REVEAL, ROOFS, SHOULDER, SKIRT, STAIRS, THRESHOLD, WALL, WALL_TOP, WINDOW, WING_COLUMN_X,
   WING_END, WING_HALF_DEPTH, PORCH_EMERGE_Z, PORCH_ROOF, endBoards, frontBays, frontBoards, porchRoofY, roofCovers, roofHidden, roofTopAt, roofY,
   shoulderBoards, skirtBays, stepCenterZ, stepTop, supports, wallTopAt, windowBoards, wingSkirtBays,
   type RoofSpec,
@@ -129,7 +129,8 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     // The wing floor is ANJUANG_RISE higher, so its beams are too. The last half bay floats.
     const wingX = (HALL_HALF + WING_END) / 2, wingLength = WING_END - HALL_HALF;
     for (const z of [-WING_HALF_DEPTH, WING_HALF_DEPTH])
-      span(parts.pillars,'wing-girder',wingLength,BEAM_BOTTOM+ANJUANG_RISE,FLOOR_BOTTOM+ANJUANG_RISE,.2,sign*wingX,z,timber);
+      // Stops 1 cm short of the gable end, inside the edge beam, so the end faces never meet.
+      span(parts.pillars,'wing-girder',wingLength-.01,BEAM_BOTTOM+ANJUANG_RISE,FLOOR_BOTTOM+ANJUANG_RISE,.2,sign*(wingX-.005),z,timber);
     for (const x of [...WING_COLUMN_X, WING_END - .08])
       span(parts.pillars,'wing-cross-beam',.16,FLOOR_BOTTOM+ANJUANG_RISE-crossDepth,FLOOR_BOTTOM+ANJUANG_RISE,2*WING_HALF_DEPTH,sign*x,0,timber);
     // Raised wing slab.
@@ -197,10 +198,11 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
       const jamb = (centerWidth/2 - DOOR.hingeX);
       for (const s of [-1,1])
         span(parts.body,`entrance-jamb-${s}`,jamb,FLOOR_TOP,WALL_TOP,WALL.thickness,s*(DOOR.hingeX+jamb/2),z,timber);
-      span(parts.body,'entrance-head',2*DOOR.hingeX,DOOR_HEAD,WALL_TOP,WALL.thickness,0,z,timber);
+      // The head starts inside the lintel, so the two never share the soffit plane.
+      span(parts.body,'entrance-head',2*DOOR.hingeX,DOOR_HEAD+.02,WALL_TOP,WALL.thickness,0,z,timber);
       span(parts.doors,'entrance-threshold',2*DOOR.hingeX,FLOOR_TOP,FLOOR_TOP+THRESHOLD.height,THRESHOLD.zMax-THRESHOLD.zMin,0,(THRESHOLD.zMin+THRESHOLD.zMax)/2,red);
       for (const s of [-1,1])
-        span(parts.doors,`door-post-${s}`,.08,FLOOR_TOP,DOOR_HEAD+.08,WALL.thickness+.04,s*(DOOR.hingeX+.04),z,timber);
+        span(parts.doors,`door-post-${s}`,.08+REVEAL,FLOOR_TOP,DOOR_HEAD,WALL.thickness+.04,s*(DOOR.hingeX+.04-REVEAL/2),z,timber);
       span(parts.doors,'door-lintel',2*DOOR.hingeX+.16,DOOR_HEAD,DOOR_HEAD+.08,WALL.thickness+.04,0,z,timber);
     }
     attic(`central-head-${side}`,-centerWidth/2,z,centerWidth/2,z,WALL_TOP-.02);
@@ -218,7 +220,8 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   for (const sign of [-1,1]) {
     const x = sign*WALL.endX;
     boards(`end-wall-${sign}`,endBoards(),x,'x');
-    span(parts.body,'end-edge-beam',WALL.thickness,ANJUANG_FLOOR_TOP-SLAB_EDGE,ANJUANG_FLOOR_TOP,2*WING_HALF_DEPTH,x,0,timber);
+    // Offset 5 mm at the soffit and 2 mm at the top from the beams and floor it meets at the corners.
+    span(parts.body,'end-edge-beam',WALL.thickness,ANJUANG_FLOOR_TOP-SLAB_EDGE+.005,ANJUANG_FLOOR_TOP-.002,2*WING_HALF_DEPTH,x,0,timber);
     for (const z of END_WINDOWS.centers) windowAt(x,windowY(ANJUANG_FLOOR_TOP),z,sign*Math.PI/2);
   }
 
@@ -357,10 +360,10 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   const post = PORCH.post, plateTop = PORCH_ROOF.eaveY - .05;
   for (const s of [-1,1]) {
     const x = s*post.x;
-    span(parts.doors,`porch-post-${s}`,post.size,GROUND_Y,plateTop,post.size,x,post.z,timber);
+    span(parts.doors,`porch-post-${s}`,post.size,GROUND_Y,plateTop-.01,post.size,x,post.z,timber);
     span(parts.pillars,`porch-post-foot-${s}`,COLUMN_FOOT.size,GROUND_Y,GROUND_Y+COLUMN_FOOT.height,COLUMN_FOOT.size,x,post.z,stone);
     span(parts.doors,`porch-eave-plate-${s}`,.2,plateTop-.22,plateTop,post.z-WALL.z,x,(post.z+WALL.z)/2,timber);
-    span(parts.pillars,`porch-girder-${s}`,.2,BEAM_BOTTOM,FLOOR_BOTTOM,PORCH.zMax-WALL.z,x,(PORCH.zMax+WALL.z)/2,timber);
+    span(parts.pillars,`porch-girder-${s}`,.2,BEAM_BOTTOM+.01,FLOOR_BOTTOM,PORCH.zMax-WALL.z,x,(PORCH.zMax+WALL.z)/2,timber);
     // Balustrade: top rail, bottom rail and balusters from the wall to the corner post.
     const rx = s*PORCH.rail.x, z0 = WALL.z + WALL.thickness/2, z1 = post.z - post.size/2, len = z1 - z0;
     span(parts.doors,`porch-rail-top-${s}`,PORCH.rail.width,PORCH.top+PORCH.rail.height-.07,PORCH.top+PORCH.rail.height,len,rx,(z0+z1)/2,timber);
@@ -369,8 +372,8 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     for (let i=1; i<count; i++)
       span(parts.doors,`porch-baluster-${s}-${i}`,.04,PORCH.top+.14,PORCH.top+PORCH.rail.height-.07,.04,rx,z0+len*i/count,timber);
   }
-  span(parts.pillars,'porch-front-girder',2*PORCH.halfWidth,BEAM_BOTTOM,FLOOR_BOTTOM,.2,0,post.z,timber);
-  span(parts.doors,'porch-lintel',2*post.x+post.size,plateTop-.25,plateTop,.24,0,post.z,timber);
+  span(parts.pillars,'porch-front-girder',2*PORCH.halfWidth-.02,BEAM_BOTTOM,FLOOR_BOTTOM,.2,0,post.z,timber);
+  span(parts.doors,'porch-lintel',2*post.x+post.size-.02,plateTop-.25,plateTop,.24,0,post.z,timber);
   if (detailed) {
     // Carved arcade hanging under the lintel between the corner posts.
     const half = post.x - post.size/2, top = plateTop - .25, low = top - .55, arch = new THREE.Shape();
@@ -383,7 +386,7 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
     tube(parts.doors,'porch-arch-trim',[[-1,low],[-.85,top-.3],[-.5,top-.12],[0,top-.08],[.5,top-.12],[.85,top-.3],[1,low]]
       .map(([u,y]) => new THREE.Vector3(u*half,y,post.z+.09)),.025,trim);
   }
-  span(parts.doors,'porch-landing',2*PORCH.halfWidth,FLOOR_BOTTOM,PORCH.top,PORCH.zMax-PORCH.zMin-WALL.thickness/2,0,(PORCH.zMin+WALL.thickness/2+PORCH.zMax)/2,timber);
+  span(parts.doors,'porch-landing',2*PORCH.halfWidth-.02,FLOOR_BOTTOM,PORCH.top,PORCH.zMax-PORCH.zMin-WALL.thickness/2,0,(PORCH.zMin+WALL.thickness/2+PORCH.zMax)/2,timber);
   const doorLeft = new THREE.Group(); doorLeft.name = 'door-left-hinge'; doorLeft.position.set(-DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ); parts.doors.add(doorLeft);
   const doorRight = new THREE.Group(); doorRight.name = 'door-right-hinge'; doorRight.position.set(DOOR.hingeX,DOOR.hingeY,DOOR.hingeZ); parts.doors.add(doorRight);
   const [leafW,leafH,leafT] = DOOR.leaf;
@@ -466,4 +469,5 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
 }
 
 /** Depth of the slab-and-girder fascia under each wall. */
-const SLAB_EDGE = 0.3;
+/** Edge beam depth: 1 cm below the girder soffit, so the two bottoms never coincide. */
+const SLAB_EDGE = 0.31;
