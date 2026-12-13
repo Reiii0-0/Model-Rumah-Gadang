@@ -1151,23 +1151,30 @@ export function buildInterior(
     [-0.35, 1.48, 0]
   ).scale.set(1, 0.28, 1);
 
-  // Wooden cooking paddle
-  box(
-    dailyLifeVitrine,
-    'traditional-cooking-paddle-handle',
-    [0.035, 0.22, 0.035],
-    [0.12, 1.36, 0],
-    timber,
-    -0.2
-  );
-
-  exhibitMesh(
-    dailyLifeVitrine,
-    'traditional-cooking-paddle-head',
-    new THREE.SphereGeometry(0.065, 10, 8),
-    mahogany,
-    [0.08, 1.47, 0]
-  ).scale.set(1.2, 0.45, 0.2);
+  // Sanduak: half coconut shell bowl with a flat bamboo handle bound to its back. It lies
+  // face down on the upper shelf, tipped so the rim and the handle end both rest on it.
+  {
+    const R = 0.065, H = 0.05, T = 0.005, L = 0.34, STRIP = [0.006, 0.022] as const;
+    const arc = (r: number, h: number, from: number, to: number) =>
+      Array.from({ length: 9 }, (_, k) => {
+        const phi = from + ((to - from) * k) / 8;
+        return new THREE.Vector2(Math.max(r * Math.cos(phi), 0), h * Math.sin(phi));
+      });
+    const outer = new THREE.LatheGeometry(arc(R, H, 0, Math.PI / 2), 18);
+    const inner = new THREE.LatheGeometry([...arc(R - T, H - T, Math.PI / 2, 0), new THREE.Vector2(R, 0)], 18);
+    const handle = new THREE.BoxGeometry(L + 0.025, STRIP[0], STRIP[1]).translate((L - 0.025) / 2, H + STRIP[0] / 2, 0);
+    const tilt = Math.atan2(H, L - R);
+    const place = new THREE.Matrix4()
+      .makeTranslation(-0.08, 1.2375 + R * Math.sin(tilt) + 0.0005, 0)
+      .multiply(new THREE.Matrix4().makeScale(1, 1, 1 / VITRINE_DEPTH_SCALE))
+      .multiply(new THREE.Matrix4().makeRotationZ(-tilt));
+    const shellOuter = mat('#4a3020', 0.72);
+    const shellInner = mat('#c9ad86', 0.85);
+    const bambooStrip = mat('#b08a55', 0.7);
+    exhibitMesh(dailyLifeVitrine, 'traditional-cooking-paddle-shell', outer.applyMatrix4(place), shellOuter, [0, 0, 0]);
+    exhibitMesh(dailyLifeVitrine, 'traditional-cooking-paddle-shell-inner', inner.applyMatrix4(place), shellInner, [0, 0, 0]);
+    exhibitMesh(dailyLifeVitrine, 'traditional-cooking-paddle-handle', handle.applyMatrix4(place), bambooStrip, [0, 0, 0]);
+  }
 
   // Miniature wooden weaving frame
   box(dailyLifeVitrine, 'mini-loom-top-bar', [0.56, 0.035, 0.045], [0.12, 1.1, 0], timber);
