@@ -25,14 +25,16 @@ try {
  const sliderBox=await hour.boundingBox();
  await page.mouse.click(sliderBox.x+sliderBox.width*.6,sliderBox.y+sliderBox.height/2);
  await page.waitForFunction(()=>window.__app.snapshot().solar.hour>13 && window.__app.snapshot().solar.hour<16);
- await hour.fill('10');await hour.dispatchEvent('input');
- await page.waitForFunction(()=>Math.abs(window.__app.snapshot().solar.hour-10)<.01);
+ // Shortly after sunrise the sun stands low behind the house, in the front view.
+ await hour.fill('6.6');await hour.dispatchEvent('input');
+ await page.waitForFunction(()=>Math.abs(window.__app.snapshot().solar.hour-6.6)<.01);
  const sunScreen=(await snap()).solarScreen.sun;
  assert.ok(Math.abs(sunScreen[0])<1 && Math.abs(sunScreen[1])<1,`sun projects inside front viewport: ${sunScreen}`);
  await capture('visible-sun');
  await hour.focus();await page.keyboard.press('End');await page.keyboard.press('ArrowLeft');
  await page.waitForFunction(()=>window.__app.snapshot().solar.hour>23.9);
- await hour.fill('22');await hour.dispatchEvent('input');
+ // The full moon rises behind the house as the sun sets in front of it.
+ await hour.fill('18.6');await hour.dispatchEvent('input');
  await page.waitForFunction(()=>window.__app.snapshot().solar.moonVisible);
  const moonScreen=(await snap()).solarScreen.moon;
  assert.ok(Math.abs(moonScreen[0])<1 && Math.abs(moonScreen[1])<1,`moon projects inside front viewport: ${moonScreen}`);
@@ -76,6 +78,7 @@ try {
   await page.setViewportSize({width,height});
   await page.waitForFunction(f=>window.__app.snapshot().frameCount>f+1,(await snap()).frameCount,{timeout:60000});
   await page.locator('.environment-panel').evaluate(el=>el.open=true);
+  await page.locator('#solar-hour').fill('6.6');await page.locator('#solar-hour').dispatchEvent('input');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const mobileSun=(await snap()).solarScreen.sun;
   assert.ok(Math.abs(mobileSun[0])<1 && Math.abs(mobileSun[1])<1,'sun inside resized viewport');

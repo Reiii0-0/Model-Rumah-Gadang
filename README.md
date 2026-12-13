@@ -174,7 +174,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 
 2. **Pencahayaan, bayangan, dan material PBR ([`src/main.ts`](./src/main.ts), [`src/model/materials.ts`](./src/model/materials.ts)):**
    - Cahaya lingkungan, matahari terarah, bayangan, dan pengendalian eksposur `ACESFilmicToneMapping`.
-   - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Lintasan benda langit dibuat bergaya agar tampak pada kamera, bukan simulasi astronomis.
+   - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Matahari terbit di belakang rumah (−z) pukul 06.00, melintas pada busur yang condong 20° dari zenit, dan terbenam di depan rumah pukul 18.00, dengan laju tetap 15° per jam. Bulan purnama berada di seberang matahari. Cakram matahari dan bulan digambar pada bola langit yang mengikuti kamera, sehingga ukurannya tetap dan tidak hilang saat kamera diperbesar atau diperkecil. Ini model sederhana, bukan simulasi astronomis.
    - Tujuh lampu interior tetap di chandelier dan armatur plafon, dengan tombol nyala/mati.
    - Kolong tidak diberi lampu. Bidang gelap lembut di bawah rumah menjadi *ambient occlusion* palsu, karena cahaya langit menerangi tanah kolong sama terangnya dengan halaman.
 

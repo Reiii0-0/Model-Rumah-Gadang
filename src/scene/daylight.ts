@@ -7,10 +7,30 @@ const SITE_CENTER = new THREE.Vector3(0, 5, (SITE.bounds.zMin + SITE.bounds.zMax
 const SHADOW_HALF = SITE.bounds.halfX + 12;
 /** Distance of the sun and moon lights from the site centre. */
 const LIGHT_DISTANCE = 90;
-/** Radius of the visible sun and moon discs around the origin (beyond the fog start). */
-const SKY_RADIUS = 237.5;
+/**
+ * The sun and moon discs are drawn on a sky sphere centred on the camera, so they keep the
+ * same apparent size at every zoom level and never fall outside the camera's far plane (250).
+ */
+const SKY_DISTANCE = 200;
+/** Angular radius of the discs (larger than the real 0.27° so they read on screen). */
+const SUN_RADIUS = SKY_DISTANCE * Math.tan(THREE.MathUtils.degToRad(.53));
+const MOON_RADIUS = SKY_DISTANCE * Math.tan(THREE.MathUtils.degToRad(.4));
+/** Sunrise point on the horizon: behind the house (−z), so the facade gets the afternoon sun. */
+const EAST = new THREE.Vector3(0, 0, -1);
+/** The daily arc leans this far from the zenith toward +x (a near-equatorial site). */
+const ARC_TILT = THREE.MathUtils.degToRad(20);
+const NOON = new THREE.Vector3(Math.sin(ARC_TILT), Math.cos(ARC_TILT), 0);
 
-/** A deliberately accelerated solar demonstration, not a geographic ephemeris. */
+/**
+ * Direction to the sun at a given hour: a circle through east (06:00), the tilted noon point
+ * (12:00) and west (18:00), swept at a constant 15° per hour, as the real sun moves.
+ */
+export function sunDirection(hour: number, target = new THREE.Vector3()) {
+  const angle = (hour - 6) / 24 * Math.PI * 2;
+  return target.copy(EAST).multiplyScalar(Math.cos(angle)).addScaledVector(NOON, Math.sin(angle));
+}
+
+/** An accelerated day cycle for demonstration, not a geographic ephemeris. */
 export function createDaylight(scene: THREE.Scene) {
   const hemi = new THREE.HemisphereLight('#c3d9ee', '#5b4935', .55);
   const ambient = new THREE.AmbientLight('#e0d7c8', .08);
@@ -22,27 +42,36 @@ export function createDaylight(scene: THREE.Scene) {
   sun.shadow.normalBias=.025; sun.shadow.bias=-.00015;
   sun.target.position.copy(SITE_CENTER); moon.target.position.copy(SITE_CENTER);
   scene.add(hemi,ambient,sun,moon,sun.target,moon.target);
-  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.2,24,16),new THREE.MeshBasicMaterial({color:'#ffe4a0',fog:false,toneMapped:false}));
-  const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(1.65,24,16),new THREE.MeshBasicMaterial({color:'#d7e5ff',fog:false,toneMapped:false}));
-  sunDisc.name='visible-sun';moonDisc.name='visible-moon';scene.add(sunDisc,moonDisc);
+  // Sky discs: drawn first, without depth, so every part of the scene covers them like a backdrop.
+  const discMaterial = (color: string) => new THREE.MeshBasicMaterial({color,fog:false,toneMapped:false,depthTest:false,depthWrite:false});
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(SUN_RADIUS,24,16),discMaterial('#ffe4a0'));
+  const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS,24,16),discMaterial('#d7e5ff'));
+  sunDisc.name='visible-sun';moonDisc.name='visible-moon';
+  const direction = new THREE.Vector3(), moonDirection = new THREE.Vector3();
+  let eye: THREE.Vector3 | null = null;
+  for (const [disc, dir] of [[sunDisc, direction], [moonDisc, moonDirection]] as const) {
+    disc.renderOrder = -1000; disc.frustumCulled = false;
+    disc.onBeforeRender = (_r, _s, camera) => {
+      eye = camera.position;
+      disc.position.copy(dir).multiplyScalar(SKY_DISTANCE).add(camera.position);
+      disc.updateMatrixWorld();
+    };
+  }
+  scene.add(sunDisc,moonDisc);
   const day=new THREE.Color('#aec8d6'), dusk=new THREE.Color('#b27665'), dark=new THREE.Color('#101a31');
   const warm=new THREE.Color('#ffc084'), noon=new THREE.Color('#fff0d0');
   let hour=10, running=false;
   const sky = new THREE.Color();
   function update(dt:number) {
     if(running) hour=(hour+dt/10)%24; // full cycle in four minutes
-    const angle=(hour-6)/24*Math.PI*2;
-    const elevation=Math.sin(angle);
-    // The angled east-west path lights the front timber in the afternoon.
-    // At ten the visible disc still sits beyond the roof in the front view.
-    const horizon = Math.cos(angle);
-    const direction=new THREE.Vector3(-horizon*.5,elevation*.24,-horizon*1.6).normalize();
-    // Sky objects orbit outside the reconstructed building and retain a visual orbit radius.
+    sunDirection(hour, direction);
+    // A full moon, opposite the sun: it rises in the east as the sun sets in the west.
+    moonDirection.copy(direction).negate();
+    const elevation=direction.y;
     sun.position.copy(direction).multiplyScalar(LIGHT_DISTANCE).add(SITE_CENTER);
-    const moonDirection=direction.clone().negate();
     moon.position.copy(moonDirection).multiplyScalar(LIGHT_DISTANCE).add(SITE_CENTER);
-    sunDisc.position.copy(direction).multiplyScalar(SKY_RADIUS);moonDisc.position.copy(moonDirection).multiplyScalar(SKY_RADIUS);
-    sunDisc.visible=elevation>-.03;moonDisc.visible=elevation<.03;
+    // Hidden once the whole disc is under the horizon.
+    sunDisc.visible=elevation>-.01;moonDisc.visible=-elevation>-.01;
     const daylight=THREE.MathUtils.smoothstep(elevation,-.06,.28);
     sun.intensity=3.2*Math.max(0,elevation)**.4;
     sun.color.copy(warm).lerp(noon,Math.max(0,elevation));
@@ -55,5 +84,7 @@ export function createDaylight(scene: THREE.Scene) {
     return 1-daylight;
   }
   update(0);
-  return {sun,moon,hemi,ambient,update,setHour:(h:number)=>{hour=((h%24)+24)%24;},setRunning:(v:boolean)=>{running=v;},snapshot:()=>({hour,running,sunDiscPosition:sunDisc.position.toArray(),moonDiscPosition:moonDisc.position.toArray(),sunPosition:sun.position.toArray(),moonVisible:moonDisc.visible,sunVisible:sunDisc.visible})};
+  /** Disc position as seen from the last rendered camera (for screen projection checks). */
+  const discPosition = (dir: THREE.Vector3) => dir.clone().multiplyScalar(SKY_DISTANCE).add(eye ?? new THREE.Vector3()).toArray();
+  return {sun,moon,hemi,ambient,update,setHour:(h:number)=>{hour=((h%24)+24)%24;},setRunning:(v:boolean)=>{running=v;},snapshot:()=>({hour,running,sunDiscPosition:discPosition(direction),moonDiscPosition:discPosition(moonDirection),sunPosition:sun.position.toArray(),moonVisible:moonDisc.visible,sunVisible:sunDisc.visible})};
 }
