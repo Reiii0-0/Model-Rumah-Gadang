@@ -14,22 +14,21 @@ type Vec3 = readonly [number, number, number];
 /** Top face of a box given its center height and full height. */
 export const topOf = (centerY: number, height: number) => centerY + height / 2;
 
-// --- Site (other team members' area: keeps its own scale) -----------------------------
+// --- Site (garden, paths, rangkiang) ---------------------------------------------------
 
 /**
- * The site, garden and rangkiang are authored in their own units and scaled to metres by
- * SITE_SCALE. Only the house is in plain metres; the site keeps its previous size.
+ * Old site scale. Only the rangkiang still uses it until they get their own scale; the
+ * garden, paths and lamps are written in world metres (see the site section at the end).
  */
 export const SITE_SCALE = { xz: 2.5, y: 56 / (1.9 * 12.85) } as const;
 
-/** Site dimensions in site units (multiply by SITE_SCALE for metres). */
-export const SITE = {
-  groundY: -0.03,
-  platform: { size: [31, 0.18, 19] as Vec3, center: [0, -0.02, 0.7] as Vec3 },
-  path: { size: [2.6, 0.035, 12] as Vec3, center: [0, 0.085, 12] as Vec3 },
-  /** Two hedge rows flanking the house (mirrored at ±x). */
-  shrubs: { x: 14.2, zStart: -7.4, zStep: 1.08, perSide: 14, radius: 0.45 },
-} as const;
+/**
+ * Top of the stone terrace under the kolong, where the house columns stand, in metres.
+ * Every house height starts here.
+ */
+export const GROUND_Y = 0.16;
+/** Top of the lawn terrace, just below the stone terrace and the garden paving. */
+export const LAWN_TOP = GROUND_Y - 0.041;
 
 /**
  * Four Rangkiang (lumbung padi) in front of the house, in site units. Ground-anchored;
@@ -45,17 +44,6 @@ export const RANGKIANG = {
   body: { bottomW: 1.04, bottomD: 1.16, topW: 1.24, topD: 1.38, height: 1.15 },
   roof: { halfX: 1.24, halfZ: 1.28, eaveY: 2.38, ridgeY: 3.55, tipY: 4.75, finialHeight: 0.55 },
 } as const;
-
-/** Convert a site-unit point to world metres. */
-export function siteToWorldInPlace<T extends { x: number; y: number; z: number }>(v: T): T {
-  v.x *= SITE_SCALE.xz; v.y *= SITE_SCALE.y; v.z *= SITE_SCALE.xz;
-  return v;
-}
-
-/** Top of the stone platform the house stands on, in metres. Every house height starts here. */
-export const GROUND_Y = topOf(SITE.platform.center[1], SITE.platform.size[1]) * SITE_SCALE.y;
-/** Top of the garden path in metres, where the entry stair ends. */
-export const PATH_TOP = topOf(SITE.path.center[1], SITE.path.size[1]) * SITE_SCALE.y;
 
 /**
  * Break points [old site unit, new metres] of the piecewise-linear map that moved the site
@@ -495,3 +483,77 @@ export function porchRoofY(x: number, z: number) {
   const ridge = porchRidgeY(z);
   return ridge - (ridge - PORCH_ROOF.eaveY) * Math.min(1, Math.abs(x) / PORCH_ROOF.halfWidth) ** 0.56;
 }
+
+// --- Site layout, in world metres -------------------------------------------------------
+// Positions were moved with remapSite; widths and sizes are written in metres. These are
+// visual assumptions for the reconstruction, not a survey of the PDIKM grounds.
+
+/** Distance from the wing end to the side path axis. */
+export const SIDE_PATH_OFFSET = 6;
+export const PATH_WIDTH = { main: 4, minor: 2.5 } as const;
+/** Eight-pointed star plaza in front of the stair (19.5 × 12 m). */
+export const PLAZA = { halfX: 9.75, zMin: 12, zMax: 24, tile: 1 } as const;
+export const MAIN_PATH = { halfWidth: PATH_WIDTH.main / 2, zMin: PLAZA.zMax, zMax: 39 } as const;
+export const SIDE_PATH_X = WING_END + SIDE_PATH_OFFSET;
+export const BACK_PATH = { z: -11.5, halfWidth: PATH_WIDTH.minor / 2, halfX: SIDE_PATH_X + PATH_WIDTH.minor / 2 } as const;
+/** Cross paths from the plaza sides out to the side paths (mirrored at ±x). */
+export const CROSS_PATH = { z: 12.8, halfWidth: PATH_WIDTH.minor / 2, xMin: PLAZA.halfX, xMax: SIDE_PATH_X } as const;
+/** Side paths (mirrored at ±x), from the back path forward to the end of the main path. */
+export const SIDE_PATH = {
+  x: SIDE_PATH_X,
+  halfWidth: PATH_WIDTH.minor / 2,
+  zMin: BACK_PATH.z - PATH_WIDTH.minor / 2,
+  zMax: MAIN_PATH.zMax,
+} as const;
+/** Stone terrace under the kolong: the house footprint plus 1 m. */
+export const KOLONG_PAD = { halfX: WING_END + 1, halfZ: HALF_DEPTH + 1 } as const;
+/**
+ * Stone apron under the porch posts and the entry stair, from the kolong terrace to the
+ * plaza, so the stone continues without a lawn gap under the porch.
+ */
+export const STAIR_APRON = { halfWidth: 2.25, zMin: KOLONG_PAD.halfZ, zMax: PLAZA.zMin } as const;
+
+/** Site dimensions in world metres. */
+export const SITE = {
+  /** Open grass plane around the site. */
+  groundY: -0.07,
+  /** Walk-mode limits: the site is 66 × 66 m. */
+  bounds: { halfX: 33, zMin: -20, zMax: 46 },
+  /** Raised lawn terrace; its top is LAWN_TOP. It reaches past the side and back paths. */
+  lawn: { halfX: SIDE_PATH_X + 4, zMin: BACK_PATH.z - 2.5, zMax: MAIN_PATH.zMax + 1, thickness: 0.37 },
+  /** Two hedge rows between the wings and the side paths (mirrored at ±x). */
+  shrubs: { x: 24.13, zStart: -9.6, zEnd: 9.18, perSide: 14, radius: 0.55, height: 0.9, wobble: 0.16 },
+  /** Walk-mode start on the main path, facing the house. */
+  spawnZ: 35,
+} as const;
+
+export interface SitePaving { name: string; x: [number, number]; z: [number, number]; top: number }
+/**
+ * Hard surfaces on the lawn: one list for the garden meshes and the walk-mode floor. The
+ * tops differ by a few millimetres so overlapping junctions never z-fight. The kolong
+ * terrace top is GROUND_Y.
+ */
+export const SITE_PAVING: readonly SitePaving[] = [
+  { name: 'kolong-stone-terrace', x: [-KOLONG_PAD.halfX, KOLONG_PAD.halfX], z: [-KOLONG_PAD.halfZ, KOLONG_PAD.halfZ], top: GROUND_Y },
+  { name: 'stair-apron', x: [-STAIR_APRON.halfWidth, STAIR_APRON.halfWidth], z: [STAIR_APRON.zMin, STAIR_APRON.zMax], top: LAWN_TOP + 0.044 },
+  { name: 'star-plaza', x: [-PLAZA.halfX, PLAZA.halfX], z: [PLAZA.zMin, PLAZA.zMax], top: LAWN_TOP + 0.078 },
+  { name: 'front-diamond-walkway', x: [-MAIN_PATH.halfWidth, MAIN_PATH.halfWidth], z: [MAIN_PATH.zMin, MAIN_PATH.zMax], top: LAWN_TOP + 0.073 },
+  ...[-1, 1].flatMap((s): SitePaving[] => [
+    {
+      name: `cross-diamond-walkway-${s}`,
+      x: s < 0 ? [-CROSS_PATH.xMax, -CROSS_PATH.xMin] : [CROSS_PATH.xMin, CROSS_PATH.xMax],
+      z: [CROSS_PATH.z - CROSS_PATH.halfWidth, CROSS_PATH.z + CROSS_PATH.halfWidth],
+      top: LAWN_TOP + 0.069,
+    },
+    {
+      name: `side-walkway-${s}`,
+      x: [s * SIDE_PATH.x - SIDE_PATH.halfWidth, s * SIDE_PATH.x + SIDE_PATH.halfWidth],
+      z: [SIDE_PATH.zMin, SIDE_PATH.zMax],
+      top: LAWN_TOP + 0.06,
+    },
+  ]),
+  { name: 'back-walkway', x: [-BACK_PATH.halfX, BACK_PATH.halfX], z: [BACK_PATH.z - BACK_PATH.halfWidth, BACK_PATH.z + BACK_PATH.halfWidth], top: LAWN_TOP + 0.056 },
+];
+export const pavingNamed = (name: string) => SITE_PAVING.find((p) => p.name === name)!;
+/** Top of the main garden path, where a visitor starts. */
+export const PATH_TOP = pavingNamed('front-diamond-walkway').top;

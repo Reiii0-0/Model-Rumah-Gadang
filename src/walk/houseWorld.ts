@@ -9,7 +9,6 @@ import {
   COLUMN,
   DOOR,
   FLOOR_TOP,
-  GROUND_Y,
   HALF_DEPTH,
   HALL_HALF,
   INNER_LINING,
@@ -18,6 +17,8 @@ import {
   RANGKIANG,
   SHOULDER,
   SITE,
+  LAWN_TOP,
+  SITE_PAVING,
   SITE_SCALE,
   SKIRT,
   STAIRS,
@@ -35,7 +36,6 @@ import {
   stepCenterZ,
   stepTop,
   supports,
-  topOf,
   wallTopAt,
 } from '../model/layout';
 import type { Pose } from './controller';
@@ -108,9 +108,9 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
 
   // --- Halaman (satuan site) -----------------------------------------------------------
   const hedge = SITE.shrubs;
-  const hedgeZ: [number, number] = [site(hedge.zStart - hedge.radius), site(hedge.zStart + (hedge.perSide - 1) * hedge.zStep + hedge.radius)];
-  // Semak digambar dengan goyangan x ±0.16; kotaknya mencakup goyangan itu.
-  addMirrored('semak', site(hedge.x - 0.16 - hedge.radius), site(hedge.x + 0.16 + hedge.radius), [-1, siteY(0.8)], hedgeZ);
+  const hedgeZ: [number, number] = [hedge.zStart - hedge.radius, hedge.zEnd + hedge.radius];
+  // Semak digambar dengan goyangan x ±wobble; kotaknya mencakup goyangan itu.
+  addMirrored('semak', hedge.x - hedge.wobble - hedge.radius, hedge.x + hedge.wobble + hedge.radius, [-1, LAWN_TOP + hedge.height], hedgeZ);
 
   // Empat Rangkiang: 4 tiang sudut menghalangi, kolong di antaranya tetap terbuka.
   const rkHalfP = site(RANGKIANG.pillar.size / 2);
@@ -274,12 +274,14 @@ interface Surface {
   top: number;
 }
 
-/** Tanah, platform batu, dan jalan setapak (satuan site, lihat main.ts). */
+/** Tanah, teras rumput, dan perkerasan taman (SITE_PAVING, sama dengan garden.ts). */
 function siteHeight(x: number, z: number): number {
-  const sx = x / SITE_SCALE.xz, sz = z / SITE_SCALE.xz;
-  const inBox = (b: { size: readonly number[]; center: readonly number[] }) =>
-    Math.abs(sx - b.center[0]) <= b.size[0] / 2 && Math.abs(sz - b.center[2]) <= b.size[2] / 2;
-  if (inBox(SITE.path)) return siteY(topOf(SITE.path.center[1], SITE.path.size[1]));
-  if (inBox(SITE.platform)) return GROUND_Y;
-  return siteY(SITE.groundY);
+  let top = -Infinity;
+  for (const p of SITE_PAVING) {
+    if (p.top > top && x >= p.x[0] && x <= p.x[1] && z >= p.z[0] && z <= p.z[1]) top = p.top;
+  }
+  if (top > -Infinity) return top;
+  const { lawn } = SITE;
+  if (Math.abs(x) <= lawn.halfX && z >= lawn.zMin && z <= lawn.zMax) return LAWN_TOP;
+  return SITE.groundY;
 }
