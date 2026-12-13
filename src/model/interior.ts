@@ -3,8 +3,8 @@ import { createArchivalPhotoMaterial, createPlaqueMaterial } from './materials';
 import {
   ANJUANG, ANJUANG_EDGE_X, ANJUANG_FLOOR_TOP, ANJUANG_RISE, COLUMN, COLUMN_X, COLUMN_Z, DOOR, DOOR_HEAD, FLOOR_TOP, GRID,
   HALF_DEPTH, HALL_HALF, INNER_LINING, LAMPS, LINING, WALL_TOP, WINDOW, WING_END, WING_HALF_DEPTH,
-  anjuangRailSpans, anjuangStepTop, anjuangStepX, endBoards, floorTopAt, frontBays, frontBoards, inWing, isWingBay,
-  shoulderBoards, supports, windowBoards,
+  TIE_BEAM, WING_COLUMN_X, anjuangRailSpans, anjuangStepTop, anjuangStepX, ceilingY, endBoards, floorTopAt, frontBays,
+  frontBoards, inWing, isWingBay, shoulderBoards, supports, tieBeamBottomAt, tieBeamTopAt, wallTopAt, windowBoards,
 } from './layout';
 
 /** Axis-aligned world box around one free-standing furniture assembly. */
@@ -127,32 +127,85 @@ export function buildInterior(
     }
   }
 
-  // 2. Column plinth bases (umpak dalam), carved neck bands (cincin ukir tiang), and tie-beams (balok tarik)
+  // 2. Column plinth bases (umpak dalam) and carved neck bands (cincin ukir tiang)
   for (const { x, z } of supports) {
     if (Math.abs(z) > HALF_DEPTH - .01 || (inWing(x) && Math.abs(z) > WING_HALF_DEPTH - .01)) continue; // inside the walls
     const floor = floorTopAt(x);
     box(group, `pillar-plinth-${x}-${z}`, [.42, .12, .42], [x, floor + .06, z], darkBronze);
     box(group, `pillar-carved-band-${x}-${z}`, [.36, .14, .36], [x, floor + 1.1, z], timber);
   }
-  for (const x of COLUMN_X) {
-    box(group, `tie-beam-transverse-${x}`, [0.2, 0.22, 2 * HALF_DEPTH], [x, WALL_TOP - .21, 0], timber);
-    box(ceilingGroup, `king-post-${x}`, [0.16, 1.05, 0.16], [x, WALL_TOP + .5, 0], timber);
-  }
-  for (const z of [-WING_HALF_DEPTH, WING_HALF_DEPTH]) {
-    box(group, `tie-beam-longitudinal-${z}`, [2 * HALL_HALF, 0.2, 0.2], [0, WALL_TOP - .21, z], timber);
-  }
 
-  // 3. Pitched woven-bamboo ceiling (plafon anyaman bilik bambu miring) + rafters (kasau) inside ceilingGroup
+  // 3. Tie beams (balok tarik), longitudinal beams, king posts, and the pitched woven ceiling
+  //    (plafon anyaman bilik bambu). The ceiling follows ceilingY(); the bamboo lining of every
+  //    wall continues up to it, so no open band remains between wall and ceiling.
+  /**
+   * Flat panel in a vertical wall plane from (x0, z0) to (x1, z1), between bottom(x, z) and
+   * top(x, z), centred on the line with the given thickness.
+   */
+  function wallPanel(parent: THREE.Object3D, name: string, material: THREE.Material, x0: number, z0: number, x1: number, z1: number,
+    bottom: (x: number, z: number) => number, top: (x: number, z: number) => number, thickness: number) {
+    const length = Math.hypot(x1 - x0, z1 - z0), shape = new THREE.Shape(), n = 24;
+    const at = (t: number) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t] as const;
+    shape.moveTo(0, bottom(...at(0)));
+    for (let i = 0; i <= n; i++) shape.lineTo(length * i / n, top(...at(i / n)));
+    for (let i = n; i >= 0; i--) shape.lineTo(length * i / n, bottom(...at(i / n)));
+    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }), material);
+    const r = -Math.atan2(z1 - z0, x1 - x0);
+    mesh.name = name; mesh.rotation.y = r;
+    mesh.position.set(x0 - Math.sin(r) * thickness / 2, 0, z0 - Math.cos(r) * thickness / 2);
+    mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
+    return mesh;
+  }
+  const hallBeams = { top: tieBeamTopAt(0), bottom: tieBeamBottomAt(0) };
+  for (const x of COLUMN_X)
+    box(group, `tie-beam-transverse-${x}`, [TIE_BEAM.width, TIE_BEAM.depth, 2 * HALF_DEPTH], [x, (hallBeams.top + hallBeams.bottom) / 2, 0], timber);
+  for (const sign of [-1, 1]) for (const wx of WING_COLUMN_X) {
+    const x = sign * wx;
+    box(group, `tie-beam-wing-${x}`, [TIE_BEAM.width, TIE_BEAM.depth, 2 * WING_HALF_DEPTH], [x, (tieBeamTopAt(x) + tieBeamBottomAt(x)) / 2, 0], timber);
+  }
+  // Longitudinal beams on the lanjar boundaries, just under the tie beams.
+  for (const z of [-WING_HALF_DEPTH, WING_HALF_DEPTH])
+    box(group, `tie-beam-longitudinal-${z}`, [2 * HALL_HALF, 0.2, 0.2], [0, hallBeams.bottom + .1 - .03, z], timber);
+
+  const RIDGE_BEAM = 0.18;
   for (const wing of [-1, 0, 1]) {
-    const depth = wing === 0 ? HALF_DEPTH : WING_HALF_DEPTH;
-    const width = wing === 0 ? 2 * HALL_HALF : WING_END - HALL_HALF;
-    const center = wing * (HALL_HALF + WING_END) / 2;
-    const ridge = wing === 0 ? WALL_TOP + 1.2 : WALL_TOP + 1.7;
+    const x0 = wing === 0 ? -HALL_HALF : wing * HALL_HALF, x1 = wing === 0 ? HALL_HALF : wing * WING_END;
+    const width = Math.abs(x1 - x0), center = (x0 + x1) / 2;
+    // Each slope runs from the ridge to the wall centre line, where it ends inside the wall head.
+    const edgeZ = wing === 0 ? HALF_DEPTH : WING_HALF_DEPTH;
+    const ridge = ceilingY(center, 0), edge = ceilingY(center, edgeZ);
     for (const side of [-1, 1]) {
-      const panel = box(ceilingGroup, 'woven-ceiling', [width, .04, Math.hypot(depth, .72)], [center, ridge - .36, side * depth / 2], bamboo);
-      panel.rotation.x = side * Math.atan2(.72, depth);
+      const panel = box(ceilingGroup, `woven-ceiling-${wing}-${side}`, [width, .03, Math.hypot(edgeZ, ridge - edge)], [center, (ridge + edge) / 2 + .015, side * edgeZ / 2], bamboo);
+      panel.rotation.x = side * Math.atan2(ridge - edge, edgeZ);
+      // Purlin halfway down each slope.
+      box(ceilingGroup, `ceiling-purlin-${wing}-${side}`, [width, .08, .09], [center, ceilingY(center, edgeZ / 2) - .04, side * edgeZ / 2], timber);
     }
-    box(ceilingGroup, 'ceiling-ridge-beam', [width, .14, .18], [center, ridge, 0], timber);
+    box(ceilingGroup, `ceiling-ridge-beam-${wing}`, [width, RIDGE_BEAM, RIDGE_BEAM], [center, ridge - RIDGE_BEAM / 2, 0], timber);
+  }
+  // King posts from each tie beam up to the ceiling ridge beam, in the hall and the wings.
+  for (const x of [...COLUMN_X, ...WING_COLUMN_X.flatMap((x) => [-x, x])]) {
+    const y0 = tieBeamTopAt(x), y1 = ceilingY(x, 0) - RIDGE_BEAM;
+    box(ceilingGroup, `king-post-${x}`, [0.16, y1 - y0, 0.16], [x, (y0 + y1) / 2, 0], timber);
+  }
+  // Board closing the height step between the hall and the raised wing ceilings.
+  for (const sign of [-1, 1]) {
+    const x = sign * HALL_HALF;
+    wallPanel(ceilingGroup, `ceiling-step-board-${sign}`, timber, x, -WING_HALF_DEPTH, x, WING_HALF_DEPTH,
+      (_x, z) => ceilingY(x - sign * .01, z) - .02, (_x, z) => ceilingY(x + sign * .01, z) + .03, .04);
+  }
+  // Bamboo lining from each wall top up to the ceiling.
+  const liningTop = (x: number, z: number) => ceilingY(x, z) + .01;
+  for (const side of [-1, 1]) {
+    wallPanel(group, `lining-head-hall-${side}`, bamboo, -HALL_HALF, side * INNER_LINING.z, HALL_HALF, side * INNER_LINING.z, () => WALL_TOP, liningTop, LINING.thickness);
+    for (const sign of [-1, 1]) {
+      const z = side * INNER_LINING.wingZ, x = sign * (HALL_HALF - (HALF_DEPTH - INNER_LINING.z));
+      wallPanel(group, `lining-head-wing-${sign}-${side}`, bamboo, sign * HALL_HALF, z, sign * INNER_LINING.endX, z, (px) => wallTopAt(px), liningTop, LINING.thickness);
+      wallPanel(group, `lining-head-shoulder-${sign}-${side}`, bamboo, x, side * WING_HALF_DEPTH, x, side * INNER_LINING.z, () => WALL_TOP, liningTop, LINING.thickness);
+    }
+  }
+  for (const sign of [-1, 1]) {
+    const x = sign * INNER_LINING.endX;
+    wallPanel(group, `lining-head-end-${sign}`, bamboo, x, -INNER_LINING.wingZ, x, INNER_LINING.wingZ, (px) => wallTopAt(px), liningTop, LINING.thickness);
   }
 
   // 4. Interior woven-bamboo wall lining (panel bilik bambu dinding dalam) with window & door cutouts

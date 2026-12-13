@@ -226,14 +226,15 @@ export function buildHouse(phase: ModelPhase = 'interaction'): House {
   buildRoofs();
   // Close the outer gables between the end wall and the roof underside.
   for (const sign of [-1,1]) {
-    const x = sign*(WALL.endX - .06), half = WING_HALF_DEPTH + .1, base = wallTopAt(x) - .02;
+    // The panel sits within the end wall's thickness: its inner face stays behind the lining.
+    const x = sign*(WALL.endX - WALL.thickness/2 + .005), half = WING_HALF_DEPTH + .1, base = wallTopAt(x) - .02;
     const end = new THREE.Shape(); end.moveTo(-half,base);
     for (let i=0; i<=48; i++) { const z = (2*i/48-1)*half; end.lineTo(z, roofY(ROOFS[0],x,z) - .03); }
     end.lineTo(half,base); end.closePath();
-    const cap = new THREE.ExtrudeGeometry(end,{depth:.12,bevelEnabled:false});
+    const cap = new THREE.ExtrudeGeometry(end,{depth:.13,bevelEnabled:false});
     panelCapUV(cap);
     const mesh = new THREE.Mesh(cap,[surfaces?.endGable || timber,timber]);
-    mesh.rotation.y = Math.PI/2; mesh.position.x = x - .06;
+    mesh.rotation.y = sign*Math.PI/2; mesh.position.x = x;
     mesh.castShadow = mesh.receiveShadow = true; mesh.name = `end-gable-${sign}`; parts.body.add(mesh);
   }
 
