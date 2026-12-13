@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  CROSS_PATH, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLAZA, SIDE_PATH, SITE, SITE_SCALE, STAIR_APRON, pavingNamed, type SitePaving,
+  CROSS_PATH, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, SITE_SCALE, STAIR_APRON, pavingNamed, type SitePaving,
 } from '../model/layout';
 
 export interface GardenBuild {
@@ -611,19 +611,20 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   // 6. Barisan Rumput Hias & Bunga Biru-Ungu di tepi jalan setapak & depan kolong (seperti foto referensi!)
   const flowerBorderSpots: [number, number, number][] = [];
   const plainGrassSpots: [number, number, number][] = [];
+  // Ujung tiap baris dipetakan dari ujung baris lama; jarak antar-rumpun tetap seperti semula.
   for (const side of [-1, 1]) {
     // Mengapit jalan masuk depan (belah ketupat)
-    for (let z = 16.0; z <= 24.4; z += 0.55) {
-      flowerBorderSpots.push([side * 1.66, platTop, z]);
-      plainGrassSpots.push([side * 1.98, platTop, z + 0.2]);
+    for (let z = 24.47; z <= 37.59; z += 0.55) {
+      flowerBorderSpots.push([side * 2.72, platTop, z]);
+      plainGrassSpots.push([side * 3.35, platTop, z + 0.31]);
     }
-    // Tepi depan petak rumput dalam sepanjang jalan melintang
-    for (let x = 2.3; x <= 12.6; x += 0.72) {
-      flowerBorderSpots.push([side * x, platTop, 9.05]);
+    // Tepi depan petak rumput dalam, tepat di belakang jalan melintang
+    for (let x = 3.99; x <= 21.57; x += 0.72) {
+      flowerBorderSpots.push([side * x, platTop, CROSS_PATH.z - CROSS_PATH.halfWidth - 0.25]);
     }
-    // Tepi belakang petak rumput di dekat kolong rumah
-    for (let x = 2.4; x <= 11.8; x += 0.85) {
-      plainGrassSpots.push([side * x, platTop, 4.05]);
+    // Tepi belakang petak rumput di depan pelataran kolong
+    for (let x = 4.19; x <= 20.29; x += 0.85) {
+      plainGrassSpots.push([side * x, platTop, 6.22]);
     }
   }
   const addGrassInstances = (spots: [number, number, number][], mat: THREE.Material, name: string) => {
@@ -657,12 +658,12 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   }
 
   // 8. Semak Pucuk Merah Realistis (batang kayu + lapisan daun hijau bawah + pucuk merah atas + ring marun)
-  const pucukSpots: [number, number, number][] = [
-    [-5.0, 18.6, 1.05],
-    [5.0, 18.6, 1.05],
-    [-11.2, 18.2, 0.95],
-    [11.2, 18.2, 0.95],
-  ];
+  const pucukSpots = ([
+    [-9.35, 28.53, 1.05],
+    [9.35, 28.53, 1.05],
+    [-19.33, 27.91, 0.95],
+    [19.33, 27.91, 0.95],
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.pucukMerah] as const);
   for (const [i, [px, pz, sc]] of pucukSpots.entries()) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * sc, 0.08 * sc, 0.42 * sc, 6), trunkMat);
     stem.name = `pucuk-stem-${i}`;
@@ -679,14 +680,14 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   }
 
   // 9. Pohon Hias Bercabang (mirip pohon rindang di kanan depan kolong pada foto referensi!)
-  const ornamentalTrees: [number, number, number, boolean][] = [
-    [6.6, 6.0, 1.05, false],
-    [-6.6, 6.0, 1.0, false],
-    [10.2, 5.6, 0.85, true],
-    [-10.2, 5.6, 0.85, true],
-    [3.8, 5.4, 0.68, false],
-    [-3.8, 5.4, 0.68, false],
-  ];
+  const ornamentalTrees = ([
+    [11.99, 8.45, 1.05, false],
+    [-11.99, 8.45, 1.0, false],
+    [17.74, 8.0, 0.85, true],
+    [-17.74, 8.0, 0.85, true],
+    [6.97, 7.77, 0.68, false],
+    [-6.97, 7.77, 0.68, false],
+  ] as const).map(([x, z, sc, reddish]) => [x, z, sc * PLANT_SIZE.ornamentalTree, reddish] as const);
   for (const [i, [tx, tz, sc, reddish]] of ornamentalTrees.entries()) {
     const tree = new THREE.Group();
     tree.name = `ornamental-tree-${i}`;
@@ -748,16 +749,16 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     }
     rosetteBladeGeo.computeVertexNormals();
   }
-  const rosetteSpots: [number, number, number, boolean][] = [
-    [-3.6, 16.4, 0.95, true],
-    [3.6, 16.4, 0.95, true],
-    [-5.8, 15.8, 1.15, false],
-    [5.8, 15.8, 1.15, false],
-    [-8.4, 6.8, 1.0, false],
-    [8.4, 6.8, 1.0, false],
-    [-4.2, 7.6, 0.85, true],
-    [4.2, 7.6, 0.85, true],
-  ];
+  const rosetteSpots = ([
+    [-6.57, 25.09, 0.95, true],
+    [6.57, 25.09, 0.95, true],
+    [-10.71, 24.16, 1.15, false],
+    [10.71, 24.16, 1.15, false],
+    [-14.86, 9.37, 1.0, false],
+    [14.86, 9.37, 1.0, false],
+    [-7.76, 10.28, 0.85, true],
+    [7.76, 10.28, 0.85, true],
+  ] as const).map(([x, z, sc, variegated]) => [x, z, sc * PLANT_SIZE.rosette, variegated] as const);
   const rosetteMatrices: { regular: THREE.Matrix4[]; variegated: THREE.Matrix4[] } = {
     regular: [],
     variegated: [],
@@ -788,10 +789,10 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
 
   // Rumpun tanaman marun & semak hias rendah di sekitar taman dalam
   for (const [mx, mz] of [
-    [-5.2, 7.2],
-    [5.2, 7.2],
-    [-11.5, 7.4],
-    [11.5, 7.4],
+    [-9.75, 9.82],
+    [9.75, 9.82],
+    [-19.81, 10.05],
+    [19.81, 10.05],
   ]) {
     pushClusterCloud(maroonClusters, mx, platTop + 0.26, mz, 0.42, 0.18, 6, 0.58);
   }
@@ -799,12 +800,12 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   // 11. Pohon Pinus / Cemara Realistis (daun jarum rimbun bertingkat, pucuk lancip, 1 InstancedMesh)
   const frondGeo = new THREE.PlaneGeometry(1, 1);
   frondGeo.translate(0, 0.5, 0);
-  const cemaraSpots: [number, number, number][] = [
-    [-17.6, -2.5, 1.15],
-    [17.6, -2.0, 1.08],
-    [-17.6, 4.8, 0.96],
-    [17.6, 5.2, 0.98],
-  ];
+  const cemaraSpots = ([
+    [-29.4, -4.43, 1.15],
+    [29.4, -3.54, 1.08],
+    [-29.4, 7.08, 0.96],
+    [29.4, 7.54, 0.98],
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.cemara] as const);
   const pineFrondMatrices: THREE.Matrix4[] = [];
   const frondDummy = new THREE.Object3D();
   frondDummy.rotation.order = 'YXZ';
@@ -847,12 +848,12 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   garden.add(pineFrondsInst);
 
   // 12. Pepohonan Rindang Latar Belakang (batang bercabang + awan daun alpha-cutout)
-  const backTreeSpots: [number, number, number][] = [
-    [-13.5, -11.5, 1.2],
-    [-7.5, -13.0, 1.35],
-    [7.5, -13.2, 1.3],
-    [13.8, -11.5, 1.15],
-  ];
+  const backTreeSpots = ([
+    [-23.01, -16.57, 1.2],
+    [-13.42, -18.63, 1.35],
+    [13.42, -18.9, 1.3],
+    [23.49, -16.57, 1.15],
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.backTree] as const);
   for (const [i, [tx, tz, sc]] of backTreeSpots.entries()) {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.3 * sc, 2.8 * sc, 7), trunkMat);
     trunk.name = `back-tree-trunk-${i}`;

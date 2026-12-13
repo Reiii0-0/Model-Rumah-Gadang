@@ -527,6 +527,13 @@ export const SITE = {
   spawnZ: 35,
 } as const;
 
+/**
+ * Factors that turn the authored plant shapes into metres. Each plant keeps its own `scale`
+ * as relative variation. Resulting heights: ornamental trees about 3.7–5.8 m, cemara about
+ * 9.7–11.6 m, background trees about 13–15 m, pucuk merah about 1.4 m, agave about 0.8 m.
+ */
+export const PLANT_SIZE = { ornamentalTree: 3.0, cemara: 1.15, backTree: 2.2, pucukMerah: 1.3, rosette: 1.5 } as const;
+
 export interface SitePaving { name: string; x: [number, number]; z: [number, number]; top: number }
 /**
  * Hard surfaces on the lawn: one list for the garden meshes and the walk-mode floor. The
