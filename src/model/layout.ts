@@ -349,12 +349,16 @@ export const PORCH_TOP = PORCH.top;
 
 /**
  * Stone entry stair rising from the platform (+z) to the porch (−z). The riser count
- * follows the floor height; each riser is about STAIR_TARGET_RISE. The highest block is
+ * follows the floor height; no riser is higher than STAIR_MAX_RISE. The highest block is
  * flush with the porch floor.
+ *
+ * The tread equals the walker's radius (0.3 m), so a visitor standing on one step already
+ * touches the step after next. Two risers must therefore stay below the walk-mode step
+ * limit (STEP_HEIGHT 0.35 m in src/walk/collision.ts), or the stair blocks the climb.
  */
-const STAIR_TARGET_RISE = 0.177;
+const STAIR_MAX_RISE = 0.17;
 const STAIR_HEIGHT = PORCH_TOP - GROUND_Y;
-const STAIR_STEPS = Math.round(STAIR_HEIGHT / STAIR_TARGET_RISE);
+const STAIR_STEPS = Math.ceil(STAIR_HEIGHT / STAIR_MAX_RISE);
 const STAIR_TREAD = 0.3;
 const STAIR_CHEEK = 0.14;
 export const STAIRS = {

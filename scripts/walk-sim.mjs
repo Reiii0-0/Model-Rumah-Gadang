@@ -108,6 +108,26 @@ try {
       },
     },
     {
+      name: 'Berlari (Shift) naik dan turun tangga tanpa tersangkut',
+      run() {
+        const { player, colliders, run } = setup(0, 13);
+        input.running = true;
+        try {
+          run(0, 1, 4);
+          const up = { z: player.z, feet: player.feet };
+          run(0, -1, 4);
+          return [
+            near('naik: berhenti di depan daun pintu', up.z, colliders.closed.box.max.z + R),
+            near('naik: kaki di lantai serambi', up.feet, L.PORCH_TOP),
+            is('turun: kembali melewati kaki tangga', player.z > L.STAIRS.firstZ + L.STAIRS.depth / 2, player.z.toFixed(3), `> ${(L.STAIRS.firstZ + L.STAIRS.depth / 2).toFixed(3)}`),
+            is('dua rise di bawah batas langkah', 2 * L.STAIRS.rise < 0.35, (2 * L.STAIRS.rise).toFixed(3), '< 0.35'),
+          ];
+        } finally {
+          input.running = false;
+        }
+      },
+    },
+    {
       name: 'Jalur lurus pintu ke aula bebas tiang dan meja',
       run() {
         const { player, world, run } = setup(0, 13, { doorOpen: true });
@@ -160,7 +180,7 @@ try {
         input.moveAxis = { x: 0, z: 0 };
         return [
           is(`anak tangga di bawah serambi (${L.STAIRS.steps - 1} level)`, levels.size === L.STAIRS.steps - 1, levels.size, String(L.STAIRS.steps - 1)),
-          is('tinggi anak tangga ±0,177 m', Math.abs(L.STAIRS.rise - 0.177) < 0.01, L.STAIRS.rise.toFixed(3), '≈ 0.177'),
+          is('tinggi anak tangga ≤ 0,17 m', L.STAIRS.rise <= 0.17 && L.STAIRS.rise > 0.15, L.STAIRS.rise.toFixed(3), '0.15–0.17'),
           near('kaki di serambi', player.feet, L.PORCH_TOP),
         ];
       },

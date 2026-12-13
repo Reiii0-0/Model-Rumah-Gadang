@@ -266,7 +266,7 @@ Rumah dinaikkan agar pengunjung setinggi 175 cm bisa berjalan di bawahnya. Semua
 | `SLAB_THICKNESS` | 0,15 m | Tebal lantai di atas balok induk |
 | Lantai aula / serambi | 2,3 m dari tanah | Serambi rata dengan lantai aula; ambang merah 0,25 m |
 | Lantai anjuang | +0,5 m | Tiga undakan dari aula |
-| Tangga | 13 anak tangga × ±0,18 m | Jumlahnya dihitung dari tinggi serambi |
+| Tangga | 14 anak tangga × ±0,164 m, injakan 0,3 m | Jumlahnya dihitung dari tinggi serambi; dua rise tetap di bawah batas langkah mode jalan 0,35 m |
 | Skirt ukir | ujung 1,85 m dari tanah | Lengkung mengikuti tepi depan, belakang, bahu dan ujung |
 
 Semua ukuran rumah dalam meter dan diukur dari muka platform (`GROUND_Y`); tidak ada lagi pengali skala atau pengangkatan lantai. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, lampu, dan collider. Halaman, taman, dan rangkiang tetap memakai skala tapaknya sendiri (`SITE_SCALE`).
