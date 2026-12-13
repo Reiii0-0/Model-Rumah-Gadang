@@ -224,25 +224,31 @@ function sillBoards(x: number, width: number, base: number, sill: number): WallP
 
 /**
  * Boards around one window: carved sill band below, header above, plain jambs beside.
- * `top` is the wall top of the bay.
+ * `x`/`width` give the bay along the wall, `windowX` the window centre within it, and
+ * `top` the wall top of the bay.
  */
-export function windowBoards(x: number, width: number, floor: number, top: number): WallPanel[] {
+export function windowBoards(x: number, width: number, floor: number, top: number, windowX = x): WallPanel[] {
   const opening = WINDOW.width;
-  const jamb = (width - opening) / 2;
   const sill = floor + WINDOW.sill, head = sill + WINDOW.height;
+  const jambs: [number, number][] = [[x - width / 2, windowX - opening / 2], [windowX + opening / 2, x + width / 2]];
   return [
     ...sillBoards(x, width, floor, sill),
-    { x, y: (head + top) / 2, width: opening, height: top - head, field: 'kepala' },
-    ...[-1, 1].map((s) => ({ x: x + s * (opening + jamb) / 2, y: (sill + top) / 2, width: jamb, height: top - sill, field: 'papan' as const })),
+    { x: windowX, y: (head + top) / 2, width: opening, height: top - head, field: 'kepala' },
+    ...jambs.map(([a, b]) => ({ x: (a + b) / 2, y: (sill + top) / 2, width: b - a, height: top - sill, field: 'papan' as const })),
   ];
 }
 export const frontBoards = (bay: FrontBay) => windowBoards(bay.x, bay.width, bay.floor, bay.floor + WALL_HEIGHT);
 
-/** End-wall windows at x = ±WALL.endX; centres are z positions along the end wall. */
-export const END_WINDOWS = { centers: [-WING_HALF_DEPTH / 2, WING_HALF_DEPTH / 2] as const, width: WINDOW.width } as const;
+/**
+ * End-wall windows at x = ±WALL.endX; centres are z positions along the end wall. They sit
+ * towards the middle of the wall so their leaves clear the leaves of the last facade
+ * window in the corner while both swing inwards.
+ */
+export const END_WINDOWS = { centers: [-0.5, 0.5] as const, width: WINDOW.width } as const;
 /** End wall boards (z along the wall): one window per half of the end wall. */
 export function endBoards(): WallPanel[] {
-  return END_WINDOWS.centers.flatMap((z) => windowBoards(z, WING_HALF_DEPTH, ANJUANG_FLOOR_TOP, ANJUANG_FLOOR_TOP + WALL_HEIGHT));
+  return END_WINDOWS.centers.map((z) => [Math.sign(z) * WING_HALF_DEPTH / 2, z]).flatMap(([half, z]) =>
+    windowBoards(half, WING_HALF_DEPTH, ANJUANG_FLOOR_TOP, ANJUANG_FLOOR_TOP + WALL_HEIGHT, z));
 }
 /** Shoulder walls at x = ±HALL_HALF close the hall between the wing wall and the facade. */
 export const SHOULDER = { zMin: WING_HALF_DEPTH, zMax: HALF_DEPTH } as const;
