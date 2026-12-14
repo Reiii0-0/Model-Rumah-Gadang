@@ -344,7 +344,8 @@ try {
 
       // Walk through the open porch and the level threshold into the main hall.
       await teleport(.25,wallZ+.60);
-      await holdKey('KeyW', () => window.__app.walk.snapshot().indoors);
+      // The threshold reaches past the inner wall face, so keep walking until off it.
+      await holdKey('KeyW', (top) => { const w = window.__app.walk.snapshot(); return w.indoors && Math.abs(w.feet - top) < 0.01; }, floorTop);
       await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 11);
       let w = await walkSnap();
       assert.ok(w.z < wallZ && Math.abs(w.feet - floorTop) < 0.01, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
