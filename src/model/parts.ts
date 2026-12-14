@@ -613,24 +613,17 @@ export const uiText = {
 		helpCategory: 'NAVIGASI & KONTROL INTERAKTIF',
 		helpTitle: 'Panduan Pengamatan Model 3D',
 		helpItems: [
-			['Putar Kamera 360°', 'Geser dengan tombol kiri mouse atau satu jari pada layar sentuh.'],
-			['Perbesar & Perkecil', 'Gunakan roda gulir mouse, cubit dua jari, atau tombol + dan −.'],
-			['Geser Sumbu Pandang', 'Geser dengan tombol kanan mouse atau dua jari secara bersamaan.'],
-			[
-				'Eksplorasi Komponen & Interior',
-				'Klik langsung bagian bangunan pada kanvas 3D atau pilih dari daftar kiri. Gunakan tombol Dalam atau Buka atap untuk meninjau ruang pamer PDIKM.',
-			],
-			[
-				'Mode Jalan',
-				'Tekan J atau tombol Jalan untuk menjelajah sebagai pengunjung: W A S D untuk berjalan, Shift untuk berlari, tahan dan seret untuk melihat sekeliling. Klik pintu serambi untuk membuka atau menutupnya, klik bagian rumah untuk membaca detailnya. Esc atau tombol sudut pandang untuk kembali. Tersedia pada perangkat dengan papan ketik.',
-			],
-			[
-				'Pintasan Papan Ketik',
-				'R: reset kamera · D: buka/tutup pintu · C: buka/tutup atap · I: kamera ruang dalam · J: mode jalan · N: siang/malam · T: tur otomatis · L: ganti bahasa ID/MIN · Esc: tutup dialog atau keluar dari mode jalan.',
-			],
+			['Mode Orbit', 'Seret untuk memutar kamera, klik kanan lalu seret untuk menggeser, gulir atau cubit dua jari untuk zoom (tombol + dan − juga bisa). Pilih sudut pandang di kanan atas, termasuk Masuk untuk berdiri di serambi menghadap pintu.'],
+			['Komponen & Koleksi', 'Klik bagian rumah pada model atau pilih dari tab Arsitektur / Koleksi museum di kiri. Di mode Orbit, tombol daftar (ikon bidik) juga mengarahkan kamera ke komponen; di mode Jalan (ikon ⓘ) hanya keterangannya yang tampil. Panel kiri bisa dilipat dengan tombol ⟨.'],
+			['Mode Jalan', 'Tekan J atau tombol Jalan di kiri atas. W A S D bergerak · Shift lari · tahan dan seret untuk melihat · klik daun pintu atau tekan E di dekat pintu · klik bagian rumah untuk detail · Esc kembali ke orbit. Khusus perangkat dengan papan ketik dan mouse.'],
+			['Waktu & Lampu', 'Geser waktu atau pilih Pagi, Siang, Senja, Malam; ▶ Siklus memutar satu hari dalam 4 menit. Lampu Otomatis menyala dari senja sampai malam. Menekan tombol lampu mana pun beralih ke kendali manual per kelompok (Dalam: gantung, tabung · Luar: taman, jalan).'],
+			['Pintasan Papan Ketik', 'J: mode jalan · Esc: kembali ke orbit, tutup dialog, atau lepas sorotan · R: reset kamera · D: buka/tutup pintu · C: buka/tutup atap · I: kamera ruang dalam · N: siang ↔ malam · T: tur kamera · L: ganti bahasa ID/MIN.'],
 		],
 		helpFooter:
-			'Interaksi kamera manual akan menghentikan tur otomatis. Penggeser Eksposur mengatur kecerahan tone mapping ACES Filmic.',
+			'Interaksi kamera manual menghentikan tur otomatis. Detail HD/foto dan Eksposur (kecerahan tone mapping ACES Filmic) ada di menu Pengaturan ⚙ pada toolbar.',
+		walkTouchOnly: 'khusus desktop',
+		walkTouchTitle: 'Mode jalan memerlukan papan ketik dan mouse',
+		panelFold: 'Buka atau tutup panel',
 		refCategory: 'DOKUMENTASI OBJEK TUNGGAL · SUMBER TERBUKA',
 		refTitle: 'Rujukan Visual Rumah Gadang PDIKM',
 		refIntro:
@@ -766,24 +759,17 @@ export const uiText = {
 		helpCategory: 'PATUNJUAK KONTROL & KAMERA',
 		helpTitle: 'Caro Maninjau Model 3D Rumah Gadang',
 		helpItems: [
-			['Puta Kamera 360°', 'Gesa jo tombol kida mouse atau satu jari di laya sentuah.'],
-			['Pagadang & Pakaciak', 'Gunokan roda gulia mouse, cubik duo jari, atau tombol + jo −.'],
-			['Gesa Arah Pandang', 'Gesa jo tombol suok mouse atau duo jari samo-samo.'],
-			[
-				'Pilia Bagian & Ruang Dalam',
-				'Klik lansuang bagian rumah di kanvas 3D atau piliah dari daftar kida. Gunokan tombol Dalam atau Bukak atok untuak mancaliak ruang pamer PDIKM.',
-			],
-			[
-				'Mode Bajalan',
-				'Takan J atau tombol Bajalan untuak manjalajahi rumah sarupo pangunjuang: W A S D untuak bajalan, Shift untuak balari, tahan jo gesa untuak mancaliak sakaliliang. Klik pintu surambi untuak mambukak atau manutuiknyo, klik bagian rumah untuak mambaco keterangannyo. Esc atau tombol suduik pandang untuak baliak. Tasadio di parangkek nan ado papan ketik.',
-			],
-			[
-				'Tombol Papan Ketik',
-				'R: reset kamera · D: bukak/tutuik pintu · C: bukak/tutuik atok · I: kamera ruang dalam · J: mode bajalan · N: siang/malam · T: putar otomatis · L: ganti bahaso ID/MIN · Esc: tutuik jandela atau kalua dari mode bajalan.',
-			],
+			['Mode Orbit', 'Gesa untuak mamuta kamera, klik suok lalu gesa untuak manggeser, gulia atau cubik duo jari untuak zoom (tombol + jo − bisa juo). Piliah suduik pandang di suok ateh, tamasuak Masuak untuak tagak di surambi mahadok pintu.'],
+			['Bagian & Koleksi', 'Klik bagian rumah di model atau piliah dari tab Arsitektur / Koleksi museum di kida. Di mode Orbit, tombol daftar (ikon bidik) juo maarahan kamera ka bagian tu; di mode Bajalan (ikon ⓘ) hanyo keterangannyo nan tampil. Panel kida bisa dilipek jo tombol ⟨.'],
+			['Mode Bajalan', 'Takan J atau tombol Bajalan di kida ateh. W A S D bajalan · Shift balari · tahan jo gesa untuak mancaliak · klik daun pintu atau takan E di dakek pintu · klik bagian rumah untuak keterangan · Esc baliak ka orbit. Khusus parangkek nan ado papan ketik jo mouse.'],
+			['Wakatu & Lampu', 'Gesa wakatu atau piliah Pagi, Siang, Sanjo, Malam; ▶ Siklus mamutar sahari dalam 4 menit. Lampu Otomatis iduik dari sanjo sampai malam. Manakan tombol lampu ma sajo baraliah ka kandali manual per kalompok (Dalam: gantuang, tabuang · Lua: taman, jalan).'],
+			['Tombol Papan Ketik', 'J: mode bajalan · Esc: baliak ka orbit, tutuik jandela, atau hapuih sorotan · R: reset kamera · D: bukak/tutuik pintu · C: bukak/tutuik atok · I: kamera ruang dalam · N: siang ↔ malam · T: putar kamera · L: ganti bahaso ID/MIN.'],
 		],
 		helpFooter:
-			'Garak kamera manual akan maantikan putaran otomatis. Panggeser Cahayo maatuakan tarang tone mapping ACES Filmic.',
+			'Garak kamera manual maantikan putaran otomatis. Detail HD/foto jo Cahayo (tarang tone mapping ACES Filmic) ado di menu Pangaturan ⚙ di toolbar.',
+		walkTouchOnly: 'khusus desktop',
+		walkTouchTitle: 'Mode bajalan paralu papan ketik jo mouse',
+		panelFold: 'Bukak atau tutuik panel',
 		refCategory: 'DOKUMENTASI SATU BANGUNAN · SUMBER TABUKAK',
 		refTitle: 'Rujuakan Foto Rumah Gadang PDIKM',
 		refIntro:

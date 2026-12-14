@@ -386,10 +386,47 @@ function updateToolbarLabels() {
 }
 
 const narrowScreen = matchMedia('(max-width: 900px)');
+/** Walk mode needs a keyboard and mouse (group decision): touch-first devices keep Orbit. */
+const touchOnly = matchMedia('(pointer: coarse) and (not (any-pointer: fine))');
+function syncTouchUi() {
+  const off = touchOnly.matches;
+  el<HTMLButtonElement>('mode-walk').disabled = off;
+  el('mode-walk-note').hidden = !off;
+  if (off && walk.active) exitWalk();
+}
+touchOnly.addEventListener('change', () => {
+  syncTouchUi();
+  setLanguage(lang);
+});
+
+/** Narrow screens: the Waktu and Lampu panels fold to their title row, one open at a time. */
+function setPanelOpen(panel: HTMLElement, open: boolean) {
+  panel.classList.toggle('folded', !open);
+  panel.querySelector('.panel-fold')!.setAttribute('aria-expanded', String(open));
+}
+function syncPanelsForWidth() {
+  for (const panel of document.querySelectorAll<HTMLElement>('.stage-panel')) setPanelOpen(panel, !narrowScreen.matches);
+}
+document.querySelectorAll<HTMLButtonElement>('.panel-fold').forEach((button) =>
+  button.addEventListener('click', () => {
+    const panel = button.closest<HTMLElement>('.stage-panel')!;
+    const open = panel.classList.contains('folded');
+    if (open) for (const other of document.querySelectorAll<HTMLElement>('.stage-panel')) if (other !== panel) setPanelOpen(other, false);
+    setPanelOpen(panel, open);
+  })
+);
+narrowScreen.addEventListener('change', syncPanelsForWidth);
 /** Hint row under the toolbar: keys as <kbd>, one row for the active mode. */
 function renderHint() {
   const t = uiText[lang];
-  const items = walk.active ? t.walkHint : narrowScreen.matches ? t.gestureHintShort : t.gestureHint;
+  // Touch screens get touch words; narrow mouse screens drop the last two hints.
+  const items = walk.active
+    ? t.walkHint
+    : touchOnly.matches
+      ? t.gestureHintShort
+      : narrowScreen.matches
+        ? t.gestureHint.slice(0, 4)
+        : t.gestureHint;
   const hint = el('gesture-hint');
   hint.replaceChildren();
   items.forEach((item, i) => {
@@ -469,7 +506,9 @@ function setLanguage(nextLang: Lang) {
   el('mode-orbit-label').textContent = t.modeOrbit;
   el('mode-walk-label').textContent = t.modeWalk;
   el('mode-orbit').title = t.modeOrbitTitle;
-  el('mode-walk').title = t.modeWalkTitle;
+  el('mode-walk').title = touchOnly.matches ? t.walkTouchTitle : t.modeWalkTitle;
+  el('mode-walk-note').textContent = t.walkTouchOnly;
+  document.querySelectorAll('.panel-fold').forEach((b) => b.setAttribute('aria-label', t.panelFold));
 
   el('brand-sub').textContent = t.brandSub;
   el('references-label').textContent = t.referencesBtn;
@@ -726,6 +765,8 @@ function selectPart(id: PartId | null) {
 
 setLanguage(lang);
 setSidebarCollapsed(sidebarCollapsed, false);
+syncTouchUi();
+syncPanelsForWidth();
 new ResizeObserver(resize).observe(viewport);
 resize();
 setView((params.get('view') as View) || 'perspective');
@@ -816,7 +857,7 @@ function syncWalkUi() {
 }
 
 function enterWalk() {
-  if (walk.active) return;
+  if (walk.active || touchOnly.matches) return;
   stopTour();
   if (cutaway) setCutaway(false);
   // OrbitControls.update() moves the camera even when disabled, so it is also skipped in frame().

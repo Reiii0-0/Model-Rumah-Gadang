@@ -685,6 +685,41 @@ body.sidebar-collapsed .sidebar {
   outline-color: var(--marawa-gold);
 }
 
+/* Touch-first devices: walking is desktop only, the button says so */
+.mode-note {
+  flex-basis: 100%;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.mode-switch button:has(.mode-note:not([hidden])) {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0;
+  max-width: 116px;
+  padding-block: 4px;
+}
+
+.mode-switch button:disabled {
+  opacity: 0.55;
+}
+
+.panel-fold {
+  display: none;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.panel-fold[aria-expanded="true"] {
+  transform: rotate(180deg);
+}
+
 .view-switch {
   display: flex;
   gap: 2px;
@@ -1053,12 +1088,6 @@ body.walking #viewport canvas.dragging {
   cursor: grabbing;
 }
 
-/* Walking needs a keyboard; touch-first devices keep the orbit viewer only. */
-@media (pointer: coarse) {
-  #walk-button {
-    display: none;
-  }
-}
 
 /* Modal Dialogs */
 dialog {
@@ -1237,6 +1266,9 @@ body.night .stage::before {
   .workspace {
     grid-template-columns: 290px minmax(0, 1fr);
   }
+  .intro h1 {
+    font-size: 22px;
+  }
   .sidebar {
     padding: 16px 18px;
   }
@@ -1264,15 +1296,58 @@ body.night .stage::before {
   #viewport {
     bottom: 132px;
   }
-  .stage-heading {
-    left: 16px;
-    right: 16px;
-  }
   .context-pill {
     display: none;
   }
   .gesture-hint {
-    font-size: 8.5px;
+    font-size: 10px;
+  }
+  /* Presets scroll sideways instead of wrapping */
+  .stage-heading {
+    left: 16px;
+    right: 16px;
+    gap: 8px;
+  }
+  .mode-switch {
+    flex: none;
+  }
+  .view-switch {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .view-switch button {
+    flex: none;
+  }
+  /* Waktu and Lampu fold to their title row; one is open at a time */
+  .stage-panel {
+    bottom: 140px;
+    width: calc(50% - 22px);
+    grid-template-rows: auto;
+    padding: 6px 10px;
+  }
+  .stage-panel:not(.folded) {
+    z-index: 5;
+    width: min(340px, calc(100% - 32px));
+    grid-template-rows: repeat(3, 34px);
+  }
+  .time-panel {
+    left: 16px;
+  }
+  .lamp-panel {
+    right: 16px;
+  }
+  .panel-fold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage-panel.folded > .panel-row + .panel-row,
+  .stage-panel.folded .lamp-auto {
+    display: none;
+  }
+  .stage::before {
+    display: none;
   }
 }
 
@@ -1330,11 +1405,28 @@ body.night .stage::before {
     padding: 20px 16px;
   }
   .stage-heading {
-    top: 14px;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+  .mode-switch button {
+    padding: 0 10px;
+    font-size: 13px;
   }
   .view-switch button {
     padding: 6px 8px;
     font-size: 10px;
+  }
+  .stage-panel {
+    bottom: 156px;
+    left: auto;
+    right: auto;
+  }
+  .time-panel {
+    left: 12px;
+  }
+  .lamp-panel {
+    right: 12px;
   }
   .toolbar {
     bottom: 36px;

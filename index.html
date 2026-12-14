@@ -92,6 +92,7 @@
           <button id="mode-walk" type="button" aria-pressed="false" title="Mode jalan (J)">
             <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="10.2" cy="3.1" r="1.5" /><path d="M9.6 6.2 8 10.4l2.6 1.7.5 3.9M9.6 6.2l2.2 2.9 2.4.7M8 10.4l-1.7 5.2M9.2 7.1 6.6 8.3 5.7 10.8" /></svg>
             <span id="mode-walk-label">Jalan</span>
+            <small id="mode-walk-note" class="mode-note" hidden>khusus desktop</small>
           </button>
         </div>
         <div class="view-switch" role="group" aria-label="Sudut pandang">
@@ -120,6 +121,7 @@
         <div class="panel-row">
           <h2 id="time-title" class="panel-title">Waktu</h2>
           <output id="solar-time" for="solar-hour">10:00</output>
+          <button class="panel-fold" type="button" aria-expanded="true" aria-controls="time-panel" aria-label="Buka atau tutup panel">▾</button>
         </div>
         <div class="panel-row">
           <input id="solar-hour" type="range" min="0" max="24" step="0.05" value="10" aria-label="Waktu (00–24 jam)" aria-describedby="solar-time" />
@@ -137,6 +139,7 @@
         <div class="panel-row">
           <h2 id="lamp-title" class="panel-title">Lampu</h2>
           <button id="lamp-auto" class="lamp-switch lamp-auto" type="button" aria-pressed="true">Otomatis</button>
+          <button class="panel-fold" type="button" aria-expanded="true" aria-controls="lamp-panel" aria-label="Buka atau tutup panel">▾</button>
         </div>
         <div class="panel-row lamp-row">
           <button id="lamp-indoor" class="lamp-switch lamp-group" type="button" data-lamp-group="indoor" aria-pressed="true">Dalam</button>
