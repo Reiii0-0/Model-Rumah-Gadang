@@ -234,41 +234,76 @@ function renderReferenceGallery() {
   }
 }
 
+type PartTab = 'architecture' | 'museum';
+const PART_IDS = Object.keys(partInfo) as PartId[];
+const tabOf = (id: PartId): PartTab => (id.startsWith('museum') ? 'museum' : 'architecture');
+let partTab: PartTab = 'architecture';
+/** Orbit: the list button focuses the camera on the part. */
+const FOCUS_ICON = '<svg class="part-arrow" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M7 1v2.3M7 10.7V13M1 7h2.3M10.7 7H13"/><circle cx="7" cy="7" r=".8"/></svg>';
+/** Walk: the list button only shows the details. */
+const INFO_ICON = '<svg class="part-arrow" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6"/><path d="M7 6.3v3.8M7 4.1v.3"/></svg>';
+
 function renderPartButtons() {
-	const container = el('parts-list');
-	container.innerHTML = '';
+  const t = uiText[lang];
+  el('part-tabs').setAttribute('aria-label', t.partListLabel);
+  for (const tab of ['architecture', 'museum'] as const) {
+    const button = el(`tab-${tab}`);
+    const on = tab === partTab;
+    button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
+    button.querySelector('.tab-name')!.textContent = tab === 'architecture' ? t.tabArchitecture : t.tabMuseum;
+    button.querySelector('.tab-count')!.textContent = String(PART_IDS.filter((id) => tabOf(id) === tab).length);
+  }
+  const container = el('parts-list');
+  container.setAttribute('aria-labelledby', `tab-${partTab}`);
+  container.replaceChildren();
+  for (const id of PART_IDS.filter((p) => tabOf(p) === partTab)) {
+    const entry = partInfo[id];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'part-button';
+    b.dataset.part = id;
+    b.title = walk.active ? t.infoTitle : t.focusTitle;
+    const isSelected = selected === id;
+    b.classList.toggle('active', isSelected);
+    b.setAttribute('aria-pressed', String(isSelected));
+    b.innerHTML = `<span class="part-meta"><span class="part-tag">${entry.tag}</span><span class="part-name">${entry[lang].title}</span></span>${walk.active ? INFO_ICON : FOCUS_ICON}`;
+    b.addEventListener('click', () => {
+      if (selected === id) return selectPart(null);
+      selectPart(id);
+      if (!walk.active) focusPart(id);
+    });
+    container.appendChild(b);
+  }
+}
 
-	let museumHeadingAdded = false;
+function setPartTab(tab: PartTab, moveFocus = false) {
+  partTab = tab;
+  renderPartButtons();
+  if (moveFocus) el(`tab-${tab}`).focus();
+}
 
-	for (const [rawId, entry] of Object.entries(partInfo)) {
-		const id = rawId as PartId;
-
-		// Add a separate heading before the first museum exhibit.
-		if (id.startsWith('museum') && !museumHeadingAdded) {
-			const heading = document.createElement('h3');
-			heading.className = 'part-section-heading';
-			heading.textContent = uiText[lang].museumCollectionHeading;
-			container.appendChild(heading);
-			museumHeadingAdded = true;
-		}
-
-		const tr = entry[lang];
-		const b = document.createElement('button');
-
-		b.type = 'button';
-		b.className = 'part-button';
-		b.dataset.part = id;
-
-		const isSelected = selected === id;
-		b.classList.toggle('active', isSelected);
-		b.setAttribute('aria-pressed', String(isSelected));
-
-		b.innerHTML = `<span class="part-meta"><span class="part-tag">${entry.tag}</span><span class="part-name">${tr.title}</span></span><svg class="part-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 10l6-6M5 4h5v5"/></svg>`;
-
-		b.addEventListener('click', () => selectPart(selected === id ? null : id));
-
-		container.appendChild(b);
-	}
+/** Orbit only: aim the camera at a part and frame it; parts inside the house open the roof. */
+function focusPart(id: PartId) {
+  const box = new THREE.Box3().setFromObject(house.parts[id]);
+  if (box.isEmpty()) return;
+  stopTour();
+  const inside = id === 'interior' || id.startsWith('museum');
+  if (inside && !cutaway) setCutaway(true);
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const direction = inside
+    ? new THREE.Vector3(0.35, 1, 0.75)
+    : camera.position.clone().sub(controls.target);
+  const distance = Math.max(3, (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.1);
+  const prevDamping = controls.enableDamping;
+  controls.enableDamping = false;
+  controls.minDistance = 0.5;
+  controls.maxDistance = ORBIT_MAX;
+  controls.target.copy(sphere.center);
+  camera.position.copy(sphere.center).add(direction.normalize().multiplyScalar(distance));
+  controls.update();
+  controls.enableDamping = prevDamping;
+  camera.updateMatrixWorld();
 }
 
 function updateDetailCard() {
@@ -439,11 +474,9 @@ function setLanguage(nextLang: Lang) {
   el('brand-sub').textContent = t.brandSub;
   el('references-label').textContent = t.referencesBtn;
   el('help-label').textContent = t.helpBtn;
-  el('intro-kicker').textContent = t.kickerSub;
   el('location-label').textContent = t.location;
-  el('intro-copy').textContent = t.introCopy;
-  el('parts-heading').textContent = t.partsHeading;
-  el('parts-count').textContent = t.partsCount;
+  el('help-intro').textContent = t.introCopy;
+  updateSidebarToggle();
   el('clear-label').textContent = t.clearSelection;
   el('proverb-title').textContent = `“${t.proverbTitle}”`;
   el('proverb-sub').textContent = t.proverbSub;
@@ -480,6 +513,39 @@ function setLanguage(nextLang: Lang) {
   renderReferenceGallery();
   updateTextureLabel();
   syncTimeUi();
+}
+
+const SIDEBAR_KEY = 'pdikm.sidebarCollapsed';
+let sidebarCollapsed = false;
+try {
+  sidebarCollapsed = localStorage.getItem(SIDEBAR_KEY) === '1';
+} catch {
+  // Storage can be blocked (private mode, file://): keep the default.
+}
+
+function updateSidebarToggle() {
+  const t = uiText[lang];
+  const button = el('sidebar-toggle');
+  const label = sidebarCollapsed ? t.sidebarExpand : t.sidebarCollapse;
+  button.textContent = sidebarCollapsed ? '⟩' : '⟨';
+  button.setAttribute('aria-expanded', String(!sidebarCollapsed));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+/** Fold the sidebar away so the stage fills the window; the choice is remembered. */
+function setSidebarCollapsed(collapsed: boolean, save = true) {
+  sidebarCollapsed = collapsed;
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  el('sidebar').toggleAttribute('inert', collapsed);
+  updateSidebarToggle();
+  if (save) {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    } catch {
+      // Not saved; the sidebar still folds for this visit.
+    }
+  }
 }
 
 function toggleLanguage() {
@@ -629,6 +695,7 @@ function selectPart(id: PartId | null) {
   originalMaterials.clear();
   highlightMaterials.splice(0).forEach((m) => m.dispose());
   selected = id;
+  if (id && tabOf(id) !== partTab) setPartTab(tabOf(id));
   document.querySelectorAll<HTMLButtonElement>('.part-button').forEach((b) => {
     const on = b.dataset.part === id;
     b.classList.toggle('active', on);
@@ -658,6 +725,7 @@ function selectPart(id: PartId | null) {
 }
 
 setLanguage(lang);
+setSidebarCollapsed(sidebarCollapsed, false);
 new ResizeObserver(resize).observe(viewport);
 resize();
 setView((params.get('view') as View) || 'perspective');
@@ -742,6 +810,7 @@ function syncWalkUi() {
     b.setAttribute('aria-pressed', String(active));
   });
   renderHint();
+  renderPartButtons();
   updateToolbarLabels();
   updateViewLabels();
 }
@@ -882,6 +951,25 @@ el('tour-button').addEventListener('click', toggleTour);
 el('mode-walk').addEventListener('click', enterWalk);
 el('mode-orbit').addEventListener('click', exitWalk);
 el('clear-selection').addEventListener('click', () => selectPart(null));
+const tabOrder: PartTab[] = ['architecture', 'museum'];
+for (const tab of tabOrder) {
+  const button = el(`tab-${tab}`);
+  button.addEventListener('click', () => setPartTab(tab));
+  button.addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step) {
+      e.preventDefault();
+      setPartTab(tabOrder[(tabOrder.indexOf(tab) + step + tabOrder.length) % tabOrder.length], true);
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      setPartTab(e.key === 'Home' ? tabOrder[0] : tabOrder[tabOrder.length - 1], true);
+    }
+  });
+}
+el('sidebar-toggle').addEventListener('click', () => setSidebarCollapsed(!sidebarCollapsed));
+document.querySelector('.workspace')!.addEventListener('transitionend', (e) => {
+  if (e.target === e.currentTarget) resize();
+});
 el('zoom-in').addEventListener('click', () => zoom(0.82));
 el('zoom-out').addEventListener('click', () => zoom(1.22));
 

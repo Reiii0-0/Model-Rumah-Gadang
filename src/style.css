@@ -252,10 +252,22 @@ a {
   display: grid;
   grid-template-columns: 348px minmax(0, 1fr);
   min-height: calc(100svh - 74px);
+  transition: grid-template-columns 240ms var(--ease-out);
+}
+
+body.sidebar-collapsed .workspace {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+body.sidebar-collapsed .sidebar {
+  visibility: hidden;
+  padding-inline: 0;
 }
 
 .sidebar {
-  padding: 18px 24px 16px;
+  min-width: 0;
+  overflow-x: hidden;
+  padding: 18px 24px 0;
   background: var(--bg-paper);
   display: flex;
   flex-direction: column;
@@ -275,18 +287,11 @@ a {
   border-radius: 2px;
 }
 
-.arch-lineage {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  font-weight: 700;
-  color: var(--marawa-red);
-  margin: 0 0 8px;
-}
-
 .intro h1 {
   font-family: var(--font-serif);
-  font-size: 32px;
-  line-height: 1.06;
+  font-size: 26px;
+  white-space: nowrap;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   font-weight: 600;
   margin: 0 0 6px;
@@ -305,38 +310,49 @@ a {
   margin: 0 0 10px;
 }
 
-.intro-copy {
-  font-size: 12px;
-  line-height: 1.62;
-  color: var(--ink-secondary);
-  margin: 0 0 16px;
-  max-width: 60ch;
-}
-
-/* Architectural Parts 2-Column Bento Grid */
-.parts-header {
+/* Part list tabs: Arsitektur | Koleksi museum */
+.part-tabs {
   display: flex;
+  gap: 4px;
+  margin: 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.part-tabs [role="tab"] {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.parts-section h2 {
-  font-size: 11px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  margin: 0;
-  color: var(--ink);
+  color: var(--ink-muted);
 }
 
-.parts-badge {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  background: var(--bg-panel);
-  padding: 2px 9px;
+.part-tabs [role="tab"]:hover {
+  color: var(--marawa-red);
+}
+
+.part-tabs [role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--marawa-red);
+}
+
+.tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
   border-radius: 999px;
+  background: var(--bg-panel);
+  font-size: 10px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+[aria-selected="true"] .tab-count {
+  background: var(--marawa-gold-soft);
 }
 
 .parts-list {
@@ -396,7 +412,6 @@ a {
 }
 
 .part-button:hover .part-arrow {
-  transform: translate(1px, -1px);
   stroke: var(--marawa-red);
 }
 
@@ -417,13 +432,17 @@ a {
   stroke: var(--marawa-gold);
 }
 
-/* Carved Detail Monograph Card */
+/* Detail card: stays in view at the bottom of the scrolling sidebar */
 .detail-card {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   margin-top: 14px;
   padding: 14px 15px;
   background: var(--bg-panel);
-  border-left: 4px solid var(--marawa-red);
-  border-radius: 4px;
+  border-top: 3px solid var(--marawa-red);
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 -10px 18px rgba(38, 29, 22, 0.08);
 }
 
 .detail-category {
@@ -483,8 +502,34 @@ a {
 }
 
 .sidebar-footer {
-  margin: auto 0 0;
+  margin: auto 0 16px;
   padding-top: 14px;
+}
+
+/* Fold tab on the stage's left edge, which is the sidebar's right edge */
+.sidebar-toggle {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 6;
+  width: 22px;
+  height: 56px;
+  transform: translateY(-50%);
+  border: 1px solid #c9baa0;
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--bg-card);
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sidebar-toggle:hover {
+  color: var(--marawa-red);
+}
+
+.sidebar-toggle:active {
+  transform: translateY(-50%) scale(0.97);
 }
 
 .proverb-box {
@@ -1153,6 +1198,7 @@ body.night .stage::before {
 .capture .sidebar,
 .capture .stage-heading,
 .capture .toolbar,
+.capture .sidebar-toggle,
 .capture .stage-panel,
 .capture .walk-hud,
 .capture .gesture-hint {
@@ -1181,9 +1227,6 @@ body.night .stage::before {
   .sidebar {
     padding: 24px 28px;
   }
-  .intro h1 {
-    font-size: 36px;
-  }
   .toolbar {
     left: 10%;
     right: 10%;
@@ -1196,9 +1239,6 @@ body.night .stage::before {
   }
   .sidebar {
     padding: 16px 18px;
-  }
-  .intro h1 {
-    font-size: 27px;
   }
   .toolbar {
     gap: 6px;
@@ -1269,6 +1309,9 @@ body.night .stage::before {
     font-size: 10px;
   }
   .nav-btn svg {
+    display: none;
+  }
+  .sidebar-toggle {
     display: none;
   }
   .workspace {
@@ -1357,18 +1400,4 @@ body.night .stage::before {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-}
-
-.part-section-heading {
-	display: block;
-	width: 100%;
-	grid-column: 1 / -1;
-	margin: 1.25rem 0 0.4rem;
-	padding-top: 0.9rem;
-	border-top: 1px solid rgba(127, 127, 127, 0.3);
-	font-size: 0.72rem;
-	font-weight: 700;
-	letter-spacing: 0.1em;
-	line-height: 1.4;
-	text-transform: uppercase;
 }

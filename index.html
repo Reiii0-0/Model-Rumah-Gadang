@@ -46,21 +46,19 @@
   </header>
 
   <main class="workspace">
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar">
       <div class="ukiran-border" aria-hidden="true"></div>
       <div class="intro">
-        <p id="intro-kicker" class="arch-lineage">ARSITEKTUR BAANJUANG · KOTO PILIANG</p>
         <h1>Rumah Gadang <span>PDIKM</span></h1>
         <p id="location-label" class="location">Padang Panjang · Sumatera Barat</p>
-        <p id="intro-copy" class="intro-copy">Amati konstruksi atap gonjong, ragam ukiran kayu, serta tata ruang dalam Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau.</p>
       </div>
 
-      <section class="parts-section" aria-labelledby="parts-heading">
-        <div class="parts-header">
-          <h2 id="parts-heading">Komponen Arsitektur</h2>
-          <span id="parts-count" class="parts-badge">9 Elemen</span>
+      <section class="parts-section">
+        <div id="part-tabs" class="part-tabs" role="tablist" aria-label="Daftar komponen">
+          <button id="tab-architecture" role="tab" type="button" aria-selected="true" aria-controls="parts-list"><span class="tab-name">Arsitektur</span> <span class="tab-count"></span></button>
+          <button id="tab-museum" role="tab" type="button" aria-selected="false" aria-controls="parts-list" tabindex="-1"><span class="tab-name">Koleksi museum</span> <span class="tab-count"></span></button>
         </div>
-        <div id="parts-list" class="parts-list"></div>
+        <div id="parts-list" class="parts-list" role="tabpanel" aria-labelledby="tab-architecture"></div>
       </section>
 
       <section class="detail-card" aria-live="polite">
@@ -84,6 +82,7 @@
     </aside>
 
     <section class="stage" aria-label="Penampil model 3D">
+      <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Lipat panel samping" title="Lipat panel samping">⟨</button>
       <div class="stage-heading">
         <div id="mode-switch" class="mode-switch" role="group" aria-label="Mode tampilan">
           <button id="mode-orbit" type="button" aria-pressed="true" title="Orbit">
@@ -219,6 +218,7 @@
     <button class="dialog-close" aria-label="Tutup panduan" type="button">×</button>
     <p id="help-category" class="dialog-category">NAVIGASI &amp; KONTROL INTERAKTIF</p>
     <h2 id="help-title">Panduan Pengamatan Model 3D</h2>
+    <p id="help-intro">Amati konstruksi atap gonjong, ragam ukiran kayu, serta tata ruang dalam Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau.</p>
     <dl id="help-list">
       <dt>Putar Kamera 360°</dt>
       <dd>Geser dengan tombol kiri mouse atau satu jari pada layar sentuh.</dd>
