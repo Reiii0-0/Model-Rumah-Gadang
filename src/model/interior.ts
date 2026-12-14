@@ -132,7 +132,7 @@ export function buildInterior(
       const b0 = Math.max(z0, -face) + .025, b1 = Math.min(z1, face) - .025;
       const posts = Math.max(2, Math.round((b1 - b0) / .12));
       for (let p = 0; p <= posts; p++)
-        box(group, `anjuang-baluster-${sign}-${zCenter}-${p}`, [.04, rail.height - .1, .04], [sign * rail.x, ANJUANG_FLOOR_TOP + (rail.height - .1) / 2 + .03, b0 + (b1 - b0) * p / posts], timber);
+        box(group, `anjuang-baluster-${sign}-${zCenter}-${p}`, [.04, rail.height - .09, .04], [sign * rail.x, ANJUANG_FLOOR_TOP + MAT + (rail.height - .09) / 2, b0 + (b1 - b0) * p / posts], timber);
     }
   }
 
@@ -370,7 +370,7 @@ export function buildInterior(
   box(plaqueGroup, 'plaque-base-tier1', [0.68, 0.1, 0.54], [0, 0.05, 0], redStand);
   box(plaqueGroup, 'plaque-base-tier2', [0.56, 0.12, 0.42], [0, 0.16, 0], greenStand);
   const easel = new THREE.Group();
-  easel.position.set(0, 0.78, 0);
+  easel.position.set(0, 0.7615, 0);
   easel.rotation.x = -0.18;
   plaqueGroup.add(easel);
   box(easel, 'plaque-frame-green', [0.62, 1.08, 0.07], [0, 0, -0.02], greenStand);
@@ -711,16 +711,16 @@ export function buildInterior(
   const clothingVitrine = addVitrine('rear-left-1', -5.8, -3.15, 1.85, 0.68, 1.72);
 
   // Folded songket fabric
-  box(clothingVitrine, 'songket-display-base', [0.7, 0.025, 0.34], [-0.4, 0.86, 0], darkBronze);
-  box(clothingVitrine, 'folded-songket-bottom', [0.62, 0.07, 0.3], [-0.4, 0.91, 0], artifactRed);
-  box(clothingVitrine, 'folded-songket-top', [0.56, 0.025, 0.3], [-0.4, 0.957, 0], mahogany);
+  box(clothingVitrine, 'songket-display-base', [0.7, 0.025, 0.34], [-0.4, 0.85, 0], darkBronze);
+  box(clothingVitrine, 'folded-songket-bottom', [0.62, 0.07, 0.3], [-0.4, 0.8975, 0], artifactRed);
+  box(clothingVitrine, 'folded-songket-top', [0.56, 0.025, 0.3], [-0.4, 0.945, 0], mahogany);
 
   for (let i = 0; i < 7; i++) {
     box(
       clothingVitrine,
       `songket-gold-thread-${i}`,
       [0.012, 0.006, 0.28],
-      [-0.65 + i * 0.085, 0.974, 0],
+      [-0.65 + i * 0.085, 0.9605, 0],
       artifactGold
     );
   }
@@ -730,26 +730,26 @@ export function buildInterior(
       clothingVitrine,
       `songket-cross-pattern-${i}`,
       [0.54, 0.006, 0.012],
-      [-0.4, 0.974, -0.08 + i * 0.08],
+      [-0.4, 0.9615, -0.08 + i * 0.08],
       artifactGold
     );
   }
 
   // Suntiang golden bridal headdress
-  box(clothingVitrine, 'suntiang-display-stand', [0.48, 0.025, 0.2], [0.42, 1.255, 0], darkBronze);
+  box(clothingVitrine, 'suntiang-display-stand', [0.48, 0.025, 0.2], [0.42, 1.25, 0], darkBronze);
 
   exhibitMesh(
     clothingVitrine,
     'suntiang-main-arch',
     new THREE.TorusGeometry(0.16, 0.012, 6, 24, Math.PI),
     artifactGold,
-    [0.42, 1.31, 0]
+    [0.42, 1.2975, 0]
   );
 
   for (let i = 0; i <= 8; i++) {
     const angle = (Math.PI * i) / 8;
     const x = 0.42 + Math.cos(angle) * 0.16;
-    const y = 1.31 + Math.sin(angle) * 0.16;
+    const y = 1.2975 + Math.sin(angle) * 0.16;
 
     const ornament = exhibitMesh(
       clothingVitrine,
@@ -768,7 +768,7 @@ export function buildInterior(
     'suntiang-center-ornament',
     new THREE.SphereGeometry(0.045, 12, 8),
     artifactRed,
-    [0.42, 1.31, 0.025]
+    [0.42, 1.2975, 0.025]
   );
   suntiangCenter.scale.set(1, 1.15, 0.55);
 
@@ -778,7 +778,7 @@ export function buildInterior(
     'traditional-bracelet-1',
     0.075,
     0.012,
-    [0.42, 0.9, 0],
+    [0.2, 0.8495, 0],
     artifactGold,
     [Math.PI / 2, 0, 0]
   );
@@ -786,9 +786,9 @@ export function buildInterior(
   exhibitTorus(
     clothingVitrine,
     'traditional-bracelet-2',
-    0.055,
+    0.05,
     0.01,
-    [0.42, 0.9, 0],
+    [0.2, 0.8475, 0],
     brass,
     [Math.PI / 2, 0, 0]
   );
@@ -807,7 +807,7 @@ export function buildInterior(
   const weaponVitrine = addVitrine('rear-left-2', -3.2, -3.15, 1.85, 0.68, 1.72);
 
   // Keris
-  box(weaponVitrine, 'keris-display-base', [0.95, 0.025, 0.2], [0, 1.255, 0], darkBronze);
+  box(weaponVitrine, 'keris-display-base', [0.95, 0.025, 0.2], [0, 1.25, 0], darkBronze);
 
   exhibitBlade(
     weaponVitrine,
@@ -827,24 +827,24 @@ export function buildInterior(
       [-0.18, 0.015],
       [-0.28, 0.02],
     ],
-    [0.08, 1.34, -0.012],
+    [0.08, 1.3025, -0.012],
     artifactBlack
   );
 
-  box(weaponVitrine, 'keris-handle', [0.18, 0.045, 0.055], [-0.39, 1.34, 0], mahogany, -0.12);
+  box(weaponVitrine, 'keris-handle', [0.18, 0.045, 0.055], [-0.39, 1.3025, 0], mahogany, -0.12);
 
   exhibitMesh(
     weaponVitrine,
     'keris-handle-end',
     new THREE.SphereGeometry(0.04, 10, 8),
     artifactGold,
-    [-0.48, 1.34, 0]
+    [-0.48, 1.3025, 0]
   );
 
-  box(weaponVitrine, 'keris-guard', [0.1, 0.025, 0.06], [-0.25, 1.34, 0], artifactGold);
+  box(weaponVitrine, 'keris-guard', [0.1, 0.025, 0.06], [-0.25, 1.3025, 0], artifactGold);
 
   // Klewang
-  box(weaponVitrine, 'klewang-display-base', [0.95, 0.025, 0.2], [0, 0.86, 0], darkBronze);
+  box(weaponVitrine, 'klewang-display-base', [0.95, 0.025, 0.2], [0, 0.85, 0], darkBronze);
 
   exhibitBlade(
     weaponVitrine,
@@ -856,19 +856,19 @@ export function buildInterior(
       [0.2, 0.035],
       [-0.3, 0.035],
     ],
-    [0.1, 0.98, -0.012],
+    [0.1, 0.9125, -0.012],
     artifactBlack
   );
 
-  box(weaponVitrine, 'klewang-handle', [0.17, 0.05, 0.055], [-0.38, 0.98, 0], mahogany);
-  box(weaponVitrine, 'klewang-guard', [0.035, 0.1, 0.06], [-0.27, 0.98, 0], artifactGold);
+  box(weaponVitrine, 'klewang-handle', [0.17, 0.05, 0.055], [-0.38, 0.9125, 0], mahogany);
+  box(weaponVitrine, 'klewang-guard', [0.035, 0.1, 0.06], [-0.27, 0.9125, 0], artifactGold);
 
   exhibitMesh(
     weaponVitrine,
     'klewang-pommel',
     new THREE.SphereGeometry(0.035, 10, 8),
     artifactGold,
-    [-0.47, 0.98, 0]
+    [-0.47, 0.9125, 0]
   );
 
   // Vitrine 3: Traditional musical instruments
@@ -878,7 +878,7 @@ export function buildInterior(
   for (let i = 0; i < 3; i++) {
     const x = -0.45 + i * 0.45;
 
-    box(musicVitrine, `talempong-stand-${i}`, [0.28, 0.025, 0.22], [x, 1.255, 0], timber);
+    box(musicVitrine, `talempong-stand-${i}`, [0.28, 0.025, 0.22], [x, 1.25, 0], timber);
 
     exhibitLathe(
       musicVitrine,
@@ -892,7 +892,7 @@ export function buildInterior(
         [0.035, 0.12],
         [0, 0.12],
       ],
-      [x, 1.27, 0],
+      [x, 1.2625, 0],
       artifactGold
     );
 
@@ -901,7 +901,7 @@ export function buildInterior(
       `talempong-boss-${i}`,
       new THREE.SphereGeometry(0.026, 10, 8),
       brass,
-      [x, 1.41, 0]
+      [x, 1.4025, 0]
     );
   }
 
@@ -912,7 +912,7 @@ export function buildInterior(
     0.095,
     0.11,
     0.25,
-    [-0.52, 0.97, 0],
+    [-0.52, 0.9625, 0],
     mahogany,
     [0, 0, 0],
     16
@@ -921,10 +921,10 @@ export function buildInterior(
   exhibitCylinder(
     musicVitrine,
     'gandang-drum-head',
-    0.095,
-    0.095,
+    0.097,
+    0.097,
     0.012,
-    [-0.52, 1.1, 0],
+    [-0.52, 1.0925, 0],
     artifactPaper,
     [0, 0, 0],
     16
@@ -935,7 +935,7 @@ export function buildInterior(
     'gandang-rope-band-top',
     0.1,
     0.009,
-    [-0.52, 1.02, 0],
+    [-0.52, 1.0125, 0],
     artifactPaper,
     [Math.PI / 2, 0, 0]
   );
@@ -945,7 +945,7 @@ export function buildInterior(
     'gandang-rope-band-bottom',
     0.1,
     0.009,
-    [-0.52, 0.91, 0],
+    [-0.52, 0.9025, 0],
     artifactPaper,
     [Math.PI / 2, 0, 0]
   );
@@ -957,7 +957,7 @@ export function buildInterior(
     0.024,
     0.024,
     0.62,
-    [0.22, 0.93, 0],
+    [0.22, 0.862, 0],
     artifactBamboo,
     [0, 0, Math.PI / 2],
     12
@@ -969,7 +969,7 @@ export function buildInterior(
       `saluang-finger-hole-${i}`,
       new THREE.SphereGeometry(0.009, 8, 6),
       artifactBlack,
-      [0.01 + i * 0.09, 0.95, 0.025]
+      [0.01 + i * 0.09, 0.882, 0.025]
     );
   }
 
@@ -983,7 +983,7 @@ export function buildInterior(
     0.11,
     0.13,
     0.045,
-    [0, 1.27, 0],
+    [0, 1.26, 0],
     artifactGold
   );
 
@@ -999,7 +999,7 @@ export function buildInterior(
       [0.12, 0.15],
       [0, 0.15],
     ],
-    [0, 1.29, 0],
+    [0, 1.28, 0],
     brass,
     20
   );
@@ -1009,7 +1009,7 @@ export function buildInterior(
     'carano-rim',
     0.145,
     0.012,
-    [0, 1.44, 0],
+    [0, 1.43, 0],
     artifactGold,
     [Math.PI / 2, 0, 0]
   );
@@ -1023,7 +1023,7 @@ export function buildInterior(
       `carano-betel-leaf-${i}`,
       new THREE.SphereGeometry(1, 10, 8),
       artifactGreen,
-      [Math.cos(angle) * 0.07, 1.46, Math.sin(angle) * 0.07]
+      [Math.cos(angle) * 0.07, 1.45, Math.sin(angle) * 0.07]
     );
 
     leaf.scale.set(0.085, 0.012, 0.035);
@@ -1041,7 +1041,7 @@ export function buildInterior(
       0.075,
       0.065,
       0.14,
-      [x, 0.93, 0],
+      [x, 0.9075, 0],
       i === 0 ? artifactRed : artifactGold
     );
 
@@ -1051,7 +1051,7 @@ export function buildInterior(
       0.08,
       0.08,
       0.025,
-      [x, 1.01, 0],
+      [x, 0.9875, 0],
       artifactGold
     );
   }
@@ -1064,17 +1064,17 @@ export function buildInterior(
   buildMiniRumahGadang(historyVitrine, 1.2375);
 
   // Tambo manuscript
-  box(historyVitrine, 'tambo-book-cover-left', [0.28, 0.025, 0.22], [-0.18, 0.87, 0], artifactRed);
-  box(historyVitrine, 'tambo-book-cover-right', [0.28, 0.025, 0.22], [0.1, 0.87, 0], mahogany);
-  box(historyVitrine, 'tambo-book-pages-left', [0.26, 0.018, 0.2], [-0.18, 0.892, 0], artifactPaper);
-  box(historyVitrine, 'tambo-book-pages-right', [0.26, 0.018, 0.2], [0.1, 0.892, 0], artifactPaper);
+  box(historyVitrine, 'tambo-book-cover-left', [0.28, 0.025, 0.22], [-0.18, 0.85, 0], artifactRed);
+  box(historyVitrine, 'tambo-book-cover-right', [0.28, 0.025, 0.22], [0.1, 0.85, 0], mahogany);
+  box(historyVitrine, 'tambo-book-pages-left', [0.26, 0.018, 0.2], [-0.18, 0.8715, 0], artifactPaper);
+  box(historyVitrine, 'tambo-book-pages-right', [0.26, 0.018, 0.2], [0.1, 0.8715, 0], artifactPaper);
 
   for (let i = 0; i < 4; i++) {
     box(
       historyVitrine,
       `tambo-manuscript-line-left-${i}`,
       [0.17, 0.003, 0.005],
-      [-0.18, 0.904, -0.06 + i * 0.035],
+      [-0.18, 0.882, -0.06 + i * 0.035],
       artifactInk
     );
 
@@ -1082,7 +1082,7 @@ export function buildInterior(
       historyVitrine,
       `tambo-manuscript-line-right-${i}`,
       [0.17, 0.003, 0.005],
-      [0.1, 0.904, -0.06 + i * 0.035],
+      [0.1, 0.882, -0.06 + i * 0.035],
       artifactInk
     );
   }
@@ -1094,7 +1094,7 @@ export function buildInterior(
     0.035,
     0.035,
     0.34,
-    [0.58, 0.91, 0],
+    [0.58, 0.873, 0],
     artifactPaper,
     [0, 0, Math.PI / 2]
   );
@@ -1106,7 +1106,7 @@ export function buildInterior(
     0.008,
     0.008,
     0.035,
-    [0.58, 0.91, 0],
+    [0.58, 0.873, 0],
     artifactRed,
     [0, 0, Math.PI / 2]
   );
@@ -1129,7 +1129,7 @@ export function buildInterior(
       [0.07, 0.19],
       [0, 0.19],
     ],
-    [-0.35, 1.25, 0],
+    [-0.35, 1.2375, 0],
     artifactClay
   );
 
@@ -1138,7 +1138,7 @@ export function buildInterior(
     'traditional-pot-rim',
     0.09,
     0.012,
-    [-0.35, 1.48, 0],
+    [-0.35, 1.4675, 0],
     artifactClay,
     [Math.PI / 2, 0, 0]
   );
@@ -1148,7 +1148,7 @@ export function buildInterior(
     'traditional-pot-lid',
     new THREE.SphereGeometry(0.075, 12, 8),
     mahogany,
-    [-0.35, 1.48, 0]
+    [-0.35, 1.4675, 0]
   ).scale.set(1, 0.28, 1);
 
   // Sanduak: half coconut shell bowl with a flat bamboo handle bound to its back. It lies
@@ -1177,10 +1177,10 @@ export function buildInterior(
   }
 
   // Miniature wooden weaving frame
-  box(dailyLifeVitrine, 'mini-loom-top-bar', [0.56, 0.035, 0.045], [0.12, 1.1, 0], timber);
-  box(dailyLifeVitrine, 'mini-loom-bottom-bar', [0.56, 0.035, 0.045], [0.12, 0.87, 0], timber);
-  box(dailyLifeVitrine, 'mini-loom-left-post', [0.035, 0.27, 0.05], [-0.16, 0.985, 0], timber);
-  box(dailyLifeVitrine, 'mini-loom-right-post', [0.035, 0.27, 0.05], [0.4, 0.985, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-top-bar', [0.56, 0.035, 0.045], [0.12, 1.0875, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-bottom-bar', [0.56, 0.035, 0.045], [0.12, 0.8575, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-left-post', [0.035, 0.27, 0.05], [-0.16, 0.9725, 0], timber);
+  box(dailyLifeVitrine, 'mini-loom-right-post', [0.035, 0.27, 0.05], [0.4, 0.9725, 0], timber);
 
   for (let i = 0; i < 9; i++) {
     const x = -0.1 + i * 0.055;
@@ -1189,7 +1189,7 @@ export function buildInterior(
       dailyLifeVitrine,
       `mini-loom-warp-thread-${i}`,
       [0.009, 0.2, 0.012],
-      [x, 0.985, 0.025],
+      [x, 0.9725, 0.025],
       i % 2 === 0 ? artifactPaper : artifactRed
     );
   }
@@ -1206,7 +1206,7 @@ export function buildInterior(
         [0.07, 0.07],
         [0, 0.07],
       ],
-      [i === 0 ? -0.42 : 0.6, 0.86, 0],
+      [i === 0 ? -0.42 : 0.6, 0.8375, 0],
       i === 0 ? artifactClay : artifactGold
     );
   }
