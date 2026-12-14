@@ -8,7 +8,7 @@ import { createDaylight } from './scene/daylight';
 import { buildGarden } from './scene/garden';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { ANJUANG,WING_EDGE,DOOR,ENTRY_SHIFT,WALL,FLOOR,FLOOR_LIFT,HALL_FLOOR_TOP,KOLONG_CLEAR,MODEL_SCALE_XZ,MODEL_SCALE_Y,scaleToWorldInPlace,SITE,topOf } from './model/layout';
+import { BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,HOUSE_LENGTH,PORCH,PORCH_ROOF,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -47,7 +47,13 @@ viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e8e2d5');
-scene.fog = new THREE.Fog('#e8e2d5', 65*MODEL_SCALE_XZ, 160*MODEL_SCALE_XZ);
+// Fog starts behind the farthest orbit preset (about 160 m out), so the house and the
+// 66 × 66 m site stay clear; it hides the edge of the open ground plane.
+scene.fog = new THREE.Fog('#e8e2d5', 162, 400);
+/** Orbit framing grows with the house: the presets were tuned for a 22.4-unit-long blockout. */
+const VIEW = HOUSE_LENGTH / 22.4;
+/** Orbit target height for the whole-house views: a little above the wall heads. */
+const ORBIT_TARGET_Y = FLOOR_TOP + 3.5;
 
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 250);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -63,7 +69,7 @@ controls.autoRotateSpeed = 1.0;
 
 const daylight = createDaylight(scene);
 const {sun,hemi} = daylight;
-const humanScale = createHumanScale();scene.add(humanScale);
+const humanScale = createHumanScale();humanScale.position.y = GROUND_Y;scene.add(humanScale);
 let lampsEnabled=true;
 let lightPresetTarget: number | null = 10;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,9 +77,9 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const phase = (params.get('phase') || 'interaction') as ModelPhase;
 const house = buildHouse(phase);
 scene.add(house.root);
+// The site (garden, paths, lamps) is authored in world metres like the house.
 const siteRoot = new THREE.Group();
-siteRoot.name = 'scaled-site';
-siteRoot.scale.set(MODEL_SCALE_XZ,MODEL_SCALE_Y,MODEL_SCALE_XZ);
+siteRoot.name = 'site';
 scene.add(siteRoot);
 
 const garden = buildGarden(siteRoot, scene);
@@ -89,12 +95,13 @@ const kolongShade = (() => {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.filter = 'blur(10px)';
   ctx.fillStyle = '#fff';
-  const sx=canvas.width/(FLOOR.length+2.4), sz=canvas.height/(FLOOR.depth+2.4);
-  for(const [width,depth] of [[2*WING_EDGE,FLOOR.depth],[FLOOR.length,2*ANJUANG.wallZ]]) {
-    ctx.fillRect((canvas.width-width*sx)/2,(canvas.height-depth*sz)/2,width*sx,depth*sz);
+  const size = { x: 2 * WING_END + 3, z: 2 * HALF_DEPTH + 3 };
+  const sx = canvas.width / size.x, sz = canvas.height / size.z;
+  for (const [width, depth] of [[2 * HALL_HALF, 2 * HALF_DEPTH], [2 * WING_END, 2 * WING_HALF_DEPTH]]) {
+    ctx.fillRect((canvas.width - width * sx) / 2, (canvas.height - depth * sz) / 2, width * sx, depth * sz);
   }
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(FLOOR.length + 2.4, FLOOR.depth + 2.4),
+    new THREE.PlaneGeometry(size.x, size.z),
     new THREE.MeshBasicMaterial({
       color: '#000',
       alphaMap: new THREE.CanvasTexture(canvas),
@@ -107,11 +114,11 @@ const kolongShade = (() => {
   );
   mesh.name = 'kolong-shade';
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = topOf(SITE.platform.center[1], SITE.platform.size[1]) + 0.021;
+  mesh.position.y = GROUND_Y + 0.02;
   mesh.raycast = () => {}; // decoration only: never blocks clicks or selection
   return mesh;
 })();
-siteRoot.add(kolongShade);
+scene.add(kolongShade);
 
 type View = 'perspective' | 'front' | 'side' | 'back' | 'interior' | 'kolong' | 'ukiran';
 /** Close-up presets: their own framing, not the whole-house orbit distance. */
@@ -393,10 +400,8 @@ function setCutaway(open: boolean) {
   if (cutaway && !isCloseView(activeView) && !walk.active) {
     const prevDamping = controls.enableDamping;
     controls.enableDamping = false;
-    controls.target.set(0, 3.1 + FLOOR_LIFT, 0);
-    camera.position.set(12.5, 27.5 + FLOOR_LIFT, 21.5);
-    scaleToWorldInPlace(controls.target);
-    scaleToWorldInPlace(camera.position);
+    controls.target.set(0, FLOOR_TOP + 1.2, 0);
+    camera.position.set(12.5*VIEW, FLOOR_TOP + 1.2 + 24.4*VIEW, 21.5*VIEW);
     controls.update();
     controls.enableDamping = prevDamping;
     camera.updateMatrixWorld();
@@ -423,22 +428,24 @@ function setView(view: View) {
     camera.fov = 36;
     camera.updateProjectionMatrix();
     controls.minDistance = 1;
-    controls.maxDistance = 36;
-    controls.target.set(0, 6.68 + FLOOR_LIFT, 5.7+ENTRY_SHIFT);
-    camera.position.set(.75, 7.02 + FLOOR_LIFT, 13.9+ENTRY_SHIFT);
+    controls.maxDistance = 36*VIEW;
+    // Facing the carved porch gable under the porch roof.
+    const gableY = (PORCH_ROOF.eaveY + PORCH_ROOF.tipY) / 2;
+    controls.target.set(0, gableY, PORCH.zMax);
+    camera.position.set(1.2, gableY + .5, PORCH.zMax + 13);
     controls.update();
   } else if (view === 'interior') {
     if (cutaway) setCutaway(false);
     camera.fov = 52;
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
-    controls.maxDistance = 16;
-    const eyeY=HALL_FLOOR_TOP+FLOOR_LIFT+1.64/MODEL_SCALE_Y;
+    controls.maxDistance = 16*VIEW;
+    const eyeY=FLOOR_TOP+EYE_HEIGHT;
     // Start in the central aisle, between the inner support rows, and look down
     // the long axis. The previous pose was only 1.3 m behind the front pillars,
     // so the columns filled most of the visitor's view and made the scaled hall
     // read as a narrow corridor.
-    controls.target.set(8,eyeY-.25/MODEL_SCALE_Y,0);
+    controls.target.set(HALL_HALF-1.5,eyeY-.25,0);
     camera.position.set(0,eyeY,0);
     controls.update();
   } else if (view === 'kolong') {
@@ -446,15 +453,15 @@ function setView(view: View) {
     camera.fov = 52;
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
-    controls.maxDistance = 20;
-    controls.target.set(3.2, 0.45, -0.5);
-    camera.position.set(10.8, 0.75, 8.6);
+    controls.maxDistance = 20*VIEW;
+    controls.target.set(6, GROUND_Y + 1.0, -1);
+    camera.position.set(20, GROUND_Y + 1.3, 16);
     controls.update();
   } else {
     camera.fov = 34;
     camera.updateProjectionMatrix();
-    controls.minDistance = 12;
-    controls.maxDistance = 95;
+    controls.minDistance = 12*VIEW;
+    controls.maxDistance = 95*VIEW;
     const aspect = camera.aspect;
     const distance = Math.min(
       89,
@@ -470,14 +477,10 @@ function setView(view: View) {
             : new THREE.Vector3(-1.38, .20, 1.2);
     const d =
       view === 'side' ? Math.max(32, distance * 0.8) : view === 'perspective' ? distance * 1.16 : distance;
-    controls.target.set(0, 4.7 + FLOOR_LIFT, 0);
-    camera.position.copy(direction.normalize().multiplyScalar(d).add(controls.target));
+    controls.target.set(0, ORBIT_TARGET_Y, 0);
+    camera.position.copy(direction.normalize().multiplyScalar(d*VIEW).add(controls.target));
     controls.update();
   }
-  scaleToWorldInPlace(controls.target);
-  scaleToWorldInPlace(camera.position);
-  controls.minDistance *= MODEL_SCALE_XZ;
-  controls.maxDistance *= MODEL_SCALE_XZ;
   controls.update();
   controls.enableDamping = prevDamping;
   camera.updateMatrixWorld();
@@ -498,7 +501,7 @@ function resize() {
   if(!walk.active && !isCloseView(activeView)) {
     const offset=camera.position.clone().sub(controls.target);
     const length=offset.length();
-    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35*MODEL_SCALE_XZ,95*MODEL_SCALE_XZ)/length));
+    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35*VIEW,95*VIEW)/length));
   }
   camera.aspect = nextAspect;
   camera.updateProjectionMatrix();
@@ -805,6 +808,7 @@ window.addEventListener('keydown', (e) => {
 
 
 let previousTime = performance.now();
+let lastDoorAngle = 0;
 let frameCount = 0;
 let renderPaused = false;
 
@@ -832,7 +836,12 @@ function frame(time: number) {
     el('day-night').setAttribute('aria-pressed',String(night));
     el('light-label').textContent=night?uiText[lang].nightLabel:uiText[lang].dayLabel;
   }
-  for(const light of house.lampLights) light.visible=lampsEnabled;
+  // Switch lamps by intensity: toggling visible would recompile every lit shader.
+  for(const light of house.lampLights) light.intensity=lampsEnabled?light.userData.baseIntensity:0;
+  if(door.angle!==lastDoorAngle) {
+    lastDoorAngle=door.angle;
+    for(const light of house.lampLights) if(light.userData.followsDoor && light instanceof THREE.SpotLight) light.shadow.needsUpdate=true;
+  }
   for(const material of house.lampMaterials) material.emissiveIntensity=lampsEnabled?1.8:0;
   garden.updateNight(nightMix, lampsEnabled);
   const hours=daylight.snapshot().hour;
@@ -853,10 +862,10 @@ requestAnimationFrame(frame);
 const diagnostics = {
   snapshot: () => ({
     ready: true,
-    modelScaleXZ: MODEL_SCALE_XZ,
-    modelScaleY: MODEL_SCALE_Y,
-    floorLift: FLOOR_LIFT*MODEL_SCALE_Y,
-    wallZ: WALL.z*MODEL_SCALE_XZ, doorZ: DOOR.hingeZ*MODEL_SCALE_XZ, entryShift: ENTRY_SHIFT*MODEL_SCALE_XZ,
+    floorTop: FLOOR_TOP,
+    groundY: GROUND_Y,
+    orbitTargetY: ORBIT_TARGET_Y,
+    wallZ: WALL.z, doorZ: DOOR.hingeZ, porchZ: PORCH.zMax,
     ornamentHDLoaded:ornamentSourceStatus.hdLoaded,
     ornamentHDEnabled:ornamentSourceStatus.hdEnabled,
     ornamentHDError:ornamentSourceStatus.hdError,
@@ -873,14 +882,14 @@ const diagnostics = {
       moon: new THREE.Vector3().fromArray(daylight.snapshot().moonDiscPosition).project(camera).toArray(),
     },
     lampsEnabled,
-    kolongClear: KOLONG_CLEAR*MODEL_SCALE_Y,
+    kolongClear: BEAM_BOTTOM,
     lampPositions: house.lampLights.map(l=>new THREE.Vector3().setFromMatrixPosition(l.matrixWorld).toArray()),
     playerHeight: PLAYER_HEIGHT,
     eyeHeight: EYE_HEIGHT,
     scaleVisible:humanScale.visible,
     windows: house.shutters.states.map(s=>({open:s.open, angle:s.angle})),
     doorOpen: door.open,
-    doorAngle: door.angle,
+    doorAngle: Math.abs(door.angle), // swing magnitude; the leaves open inwards (negative angle)
     cutaway,
     roofVisible: house.parts.roof.visible,
     ceilingVisible: house.ceilingGroup.visible,

@@ -198,9 +198,9 @@ try {
     await page.locator('#zoom-out').click();
     await page.locator('#reset-camera').click();
     const reset = await snapshot();
-    // The orbit target follows the raised house (main.ts: 4.7 + FLOOR_LIFT).
+    // The orbit target sits a fixed height above the hall floor (main.ts: ORBIT_TARGET_Y).
     assert.equal(reset.target[0], 0);
-    assert.ok(Math.abs(reset.target[1] - (4.7*reset.modelScaleY + reset.floorLift)) < 1e-6, `target y=${reset.target[1]}`);
+    assert.ok(Math.abs(reset.target[1] - reset.orbitTargetY) < 1e-6, `target y=${reset.target[1]}`);
     assert.equal(reset.target[2], 0);
   });
 
@@ -267,7 +267,7 @@ try {
   // Walk mode. Software WebGL in CI may render only ~1 frame per second, and each frame
   // advances at most 50 ms of walking, so every step waits on a condition, never a duration.
   const walkSnap = () => page.evaluate(() => window.__app.walk.snapshot());
-  const {doorZ,wallZ,modelScaleXZ,modelScaleY}=await snapshot();
+  const {doorZ,wallZ,floorTop,groundY}=await snapshot();
   const teleport = (x, z, yaw = 0) => page.evaluate((p) => window.__app.walk.teleport(...p), [x, z, yaw]);
   async function holdKey(code, condition, arg) {
     await page.keyboard.down(code);
@@ -283,27 +283,29 @@ try {
     await waitForCondition(() => window.__app.snapshot().walking);
     let w = await walkSnap();
     assert.equal(w.active, true);
-    assert.deepEqual([w.x, w.z, w.yaw], [0, 14*modelScaleXZ, 0]); // spawn on the path, facing the house
+    assert.deepEqual([w.x, w.z, w.yaw], [0, 35, 0]); // spawn on the path, facing the house
     assert.equal(await page.locator('#zoom-in').isDisabled(), true);
     assert.equal(await page.locator('#walk-button').getAttribute('aria-pressed'), 'true');
     assert.match(await page.locator('#gesture-hint').textContent(), /W A S D/);
     await capturePng('evidence/final/walk-entrance.png');
 
     await page.locator('canvas').hover();
-    await holdKey('KeyW', (threshold) => window.__app.walk.snapshot().z < threshold, 13.5*modelScaleXZ);
+    await holdKey('KeyW', (threshold) => window.__app.walk.snapshot().z < threshold, 33.75);
     w = await walkSnap();
-    assert.ok(w.z < 13.5*modelScaleXZ && Math.abs(w.x) < 1e-6, 'W walks straight towards the house');
+    assert.ok(w.z < 33.75 && Math.abs(w.x) < 1e-6, 'W walks straight towards the house');
 
-    // From the top step, walking on stops at the closed door leaves (z = 5.26 + 0.08 + 0.3).
-    await teleport(0,doorZ+1.14);
-    await holdKey('KeyW', () => window.__app.walk.snapshot().z < window.__app.snapshot().doorZ+.51);
+    // From the porch, walking on stops at the closed door leaves
+    // (hinge line + half the leaf + collider margin + player radius).
+    const doorStop = doorZ + .03 + .02 + .3;
+    await teleport(0,doorZ+2.5);
+    await holdKey('KeyW', (z) => window.__app.walk.snapshot().z < z, doorStop+.01);
     await page.keyboard.down('KeyW');
     await waitForCondition((f) => window.__app.snapshot().frameCount >= f + 3, (await snapshot()).frameCount, 60000);
     await page.keyboard.up('KeyW');
     w = await walkSnap();
-    assert.ok(Math.abs(w.z - (doorZ+.5)) < 0.01, `stopped at the closed door, z=${w.z}`);
-    // Porch floor 2.045 is floor-relative; the house is raised by floorLift.
-    assert.ok(Math.abs(w.feet - (2.045*modelScaleY + (await snapshot()).floorLift)) < 0.01, `standing on the porch floor, feet=${w.feet}`);
+    assert.ok(Math.abs(w.z - doorStop) < 0.01, `stopped at the closed door, z=${w.z}`);
+    // The porch floor is level with the hall floor; the red threshold rises above both.
+    assert.ok(w.feet > floorTop - 0.01 && w.feet < floorTop + 0.3, `standing at the porch/threshold level, feet=${w.feet}`);
 
     await page.keyboard.press('Escape');
     await waitForCondition(() => !window.__app.snapshot().walking);
@@ -342,17 +344,18 @@ try {
 
       // Walk through the open porch and the level threshold into the main hall.
       await teleport(.25,wallZ+.60);
-      await holdKey('KeyW', () => window.__app.walk.snapshot().indoors);
-      await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 7);
+      // The threshold reaches past the inner wall face, so keep walking until off it.
+      await holdKey('KeyW', (top) => { const w = window.__app.walk.snapshot(); return w.indoors && Math.abs(w.feet - top) < 0.01; }, floorTop);
+      await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 11);
       let w = await walkSnap();
-      assert.ok(w.z < wallZ-.11*modelScaleXZ && w.feet > 2.06*modelScaleY, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
+      assert.ok(w.z < wallZ && Math.abs(w.feet - floorTop) < 0.01, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
       // The interior preset now starts in the centre aisle and faces down the
       // long axis, so the walkthrough screenshot checks the same useful view.
       await teleport(0,0,-Math.PI/2);
       await capturePng('evidence/final/walk-interior.png');
 
       // Stand directly in front of a human-scale vitrine and click its glass.
-      await teleport(2.65*modelScaleXZ,-.9*modelScaleXZ,0);
+      await teleport(2.65*13.5/7.2,-.9*4.5/2.54,0); // museum layout is mapped from the legacy plan
       await page.mouse.click(cx, cy);
       await waitForCondition(() => window.__app.snapshot().selected === 'interior');
 
@@ -440,12 +443,12 @@ try {
     // Without a level hint a teleport lands on the floor; with feet = 0 it lands in the kolong.
     await page.evaluate(() => window.__app.walk.teleport(5, 2, 0));
     let w = await walkSnap();
-    assert.ok(w.indoors && w.feet > 2.4, `teleport without hint lands on the floor, feet=${w.feet}`);
+    assert.ok(w.indoors && Math.abs(w.feet - floorTop) < 0.01, `teleport without hint lands on the floor, feet=${w.feet}`);
     await page.evaluate(() => window.__app.walk.teleport(5, 2, 0, 0));
     await page.locator('canvas').hover();
     await holdKey('KeyW', () => window.__app.walk.snapshot().z < 1.5);
     w = await walkSnap();
-    assert.ok(w.feet < 0.2 && !w.indoors, `walking in the kolong, feet=${w.feet} indoors=${w.indoors}`);
+    assert.ok(w.feet < groundY + 0.05 && !w.indoors, `walking in the kolong, feet=${w.feet} indoors=${w.indoors}`);
     await page.keyboard.press('Escape');
     await waitForCondition(() => !window.__app.snapshot().walking);
     await page.locator('#reset-camera').click();

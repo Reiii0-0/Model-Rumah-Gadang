@@ -1,78 +1,74 @@
 import { Box3, Vector3 } from 'three';
 import type { FurnitureBounds } from '../model/interior';
 import {
-  apronLift, frontBays, supports, WING_EDGE,
   ANJUANG,
+  ANJUANG_EDGE_X,
   ANJUANG_FLOOR_TOP,
+  ANJUANG_RISE,
+  BEAM_BOTTOM,
   COLUMN,
-  FLOOR,
-  FLOOR_LIFT,
+  DOOR,
   FLOOR_TOP,
-  FRONT_OPENING,
-  HALL_FLOOR_TOP,
+  HALF_DEPTH,
+  HALL_HALF,
   INNER_LINING,
-  MODEL_SCALE_XZ,
-  MODEL_SCALE_Y,
-  scaleToModelInPlace,
-  scaleToWorldInPlace,
-  KOLONG_CLEAR,
   PORCH,
-  PORCH_TOP,
+  PORCH_ROOF,
   RANGKIANG,
+  RANGKIANG_BASE_Y,
+  RANGKIANG_SCALE,
+  SHOULDER,
   SITE,
+  LAWN_TOP,
+  SITE_PAVING,
   SKIRT,
   STAIRS,
+  THRESHOLD,
+  THRESHOLD_TOP,
+  TIE_BEAM,
   WALL,
+  WING_END,
+  WING_HALF_DEPTH,
+  anjuangRailSpans,
+  anjuangStepTop,
+  anjuangStepX,
+  inWing,
+  skirtBays,
   stepCenterZ,
   stepTop,
-  skirtBays,
-  topOf,
+  supports,
+  wallTopAt,
 } from '../model/layout';
 import type { Pose } from './controller';
 import { STEP_HEIGHT } from './collision';
 import type { Collidable, WalkWorld } from './types';
 
 /**
- * Dunia jalan Rumah Gadang PDIKM: collider AABB + fungsi tinggi pijakan.
+ * Dunia jalan Rumah Gadang PDIKM: collider AABB + fungsi tinggi pijakan, dalam meter dunia.
  *
  * Tampak atas dapat dilihat pada docs/denah-model.svg, yang diturunkan dari geometri.
  * Tangga berada di +Z. Anjuang menjorok di kedua ujung sumbu X.
  *
- * Kolong (tanah, kaki ~0.07) terbuka di bawah aula dan serambi: tiang dan penyangga
- * serambi menghalangi, dasar balok 2.0 m di atas kepala. Lantai di atasnya tidak bisa
- * dicapai dari bawah karena getGroundHeight hanya memilih permukaan dalam STEP_HEIGHT.
+ * Kolong (tanah = puncak platform) terbuka di bawah aula dan serambi: tiang menghalangi,
+ * dasar balok KOLONG_CLEAR di atas tanah. Lantai di atasnya tidak bisa dicapai dari bawah
+ * karena getGroundHeight hanya memilih permukaan dalam STEP_HEIGHT.
+ *
+ * Rumah, halaman, semak, dan rangkiang memakai ukuran layout.ts dalam meter apa adanya.
  *
  * Murni data (Box3 + fungsi), tanpa mesh dan WebGL, supaya bisa diuji headless.
- * Semua ukuran arsitektur dibaca dari layout.ts, yang juga dipakai house.ts untuk menggambar.
  */
 
-/** Batas dunia: dinding tak terlihat. Kabut mulai di 65 m, jadi tepinya tidak terlihat. */
-const WORLD_HALF = 25;
-/** Tepi luar badan rumah, termasuk tiang sudut fasad dan ukiran kolong. */
-const HOUSE_OUTER = { x: 11.25, z: WALL.z } as const;
-/** Puncak dinding (bawah frieze atas). Cukup di atas kepala dari lantai mana pun. */
-const WALL_TOP = 5.4;
-/** Tiang di dalam rumah dibungkus cincin ukir selebar ini, setinggi dada. */
-const COLUMN_BAND = 0.33;
-/** Pegangan tangga tertinggi (ujung atas pipa pegangan + 0.1), sama dengan house.ts. */
-const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.topRise + 0.1;
-
+/** Batas dunia: tepi site 66 × 66 m (SITE.bounds), dinding tak terlihat. */
+const BOUNDS = SITE.bounds;
+/** Cincin ukir pada tiang di dalam rumah, lebih lebar dari tiangnya. */
+const COLUMN_BAND = 0.36;
+/** Puncak pegangan tangga tertinggi, sama dengan house.ts. */
+const STAIR_RAIL_TOP = stepTop(STAIRS.steps - 1) + STAIRS.rail.height + 0.05;
 
 
 // --- Tangga --------------------------------------------------------------------------
-// Tiap anak tangga adalah permukaan pijakan datar sekaligus collider blok padat. Kaki naik
-// per rise 0.2 m (< STEP_HEIGHT); tinggi mata dihaluskan controller, jadi tetap terasa landai.
 const stairFootEdge = stepCenterZ(0) + STAIRS.depth / 2;
 const stairTopEdge = stepCenterZ(STAIRS.steps - 1) - STAIRS.depth / 2;
-
-/**
- * Bagian rumah di atas lantai dimodelkan relatif terhadap lantai lalu diangkat FLOOR_LIFT
- * (lihat layout.ts); tiang kolong dan tangga tetap di tanah. Semua collider dan tinggi
- * pijakan bagian atas lewat helper ini, sehingga mengikuti geometri yang terangkat.
- */
-export const lifted = (y: number) => y + FLOOR_LIFT;
-/** Salinan kotak yang digeser FLOOR_LIFT, untuk kotak yang diukur di ruang lantai. */
-export const liftedBox = (box: Box3) => box.clone().translate(new Vector3(0, FLOOR_LIFT, 0));
 
 export interface HouseWalkWorld extends WalkWorld {
   /** Titik muncul: di jalan setapak, menghadap rumah. */
@@ -102,115 +98,90 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   };
 
   // --- Batas dunia -------------------------------------------------------------------
-  const w = WORLD_HALF;
-  add('batas belakang', [-w, -1, -w - 1], [w, 4, -w]);
-  add('batas depan', [-w, -1, w], [w, 4, w + 1]);
-  add('batas kiri', [-w - 1, -1, -w], [-w, 4, w]);
-  add('batas kanan', [w, -1, -w], [w + 1, 4, w]);
+  const { halfX: w, zMin, zMax } = BOUNDS;
+  add('batas belakang', [-w, -1, zMin - 1], [w, 10, zMin]);
+  add('batas depan', [-w, -1, zMax], [w, 10, zMax + 1]);
+  add('batas kiri', [-w - 1, -1, zMin], [-w, 10, zMax]);
+  add('batas kanan', [w, -1, zMin], [w + 1, 10, zMax]);
 
-  // --- Halaman -----------------------------------------------------------------------
+  // --- Halaman (satuan site) -----------------------------------------------------------
   const hedge = SITE.shrubs;
-  const hedgeZ: [number, number] = [hedge.zStart - hedge.radius, hedge.zStart + (hedge.perSide - 1) * hedge.zStep + hedge.radius];
-  // Semak digambar dengan goyangan x ±0.16 m; kotaknya mencakup goyangan itu.
-  addMirrored('semak', hedge.x - 0.16 - hedge.radius, hedge.x + 0.16 + hedge.radius, [-1, 0.8], hedgeZ);
+  const hedgeZ: [number, number] = [hedge.zStart - hedge.radius, hedge.zEnd + hedge.radius];
+  // Semak digambar dengan goyangan x ±wobble; kotaknya mencakup goyangan itu.
+  addMirrored('semak', hedge.x - hedge.wobble - hedge.radius, hedge.x + hedge.wobble + hedge.radius, [-1, LAWN_TOP + hedge.height], hedgeZ);
 
-  // Empat Rangkiang (lumbung) di halaman depan: 4 tiang sudut menghalangi, kolong di antaranya
-  // tetap terbuka setinggi RANGKIANG.kolongClear (~2,4 m) agar pengunjung bisa berdiri di bawahnya.
-  const rkHalfP = RANGKIANG.pillar.size / 2;
-  const rkBodyTop = RANGKIANG.kolongClear + RANGKIANG.beamDepth + RANGKIANG.body.height + 0.16;
-  const rkHalfW = RANGKIANG.body.topW / 2;
-  const rkHalfD = RANGKIANG.body.topD / 2;
+  // Empat Rangkiang: 4 tiang sudut menghalangi, kolong di antaranya tetap terbuka.
+  // Ukuran rangkiang dalam satuan model, dikali RANGKIANG_SCALE di atas RANGKIANG_BASE_Y.
+  const rk = (v: number) => v * RANGKIANG_SCALE;
+  const rkY = (v: number) => RANGKIANG_BASE_Y + rk(v);
+  const rkHalfP = rk(RANGKIANG.pillar.size / 2);
+  const rkBodyTop = rkY(RANGKIANG.kolongClear + RANGKIANG.beamDepth + RANGKIANG.body.height + 0.16);
+  const rkHalfW = rk(RANGKIANG.body.topW / 2);
+  const rkHalfD = rk(RANGKIANG.body.topD / 2);
+  const rkZ = RANGKIANG.z;
   for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const px = rx + sx * RANGKIANG.pillar.offsetX;
-        const pz = RANGKIANG.z + sz * RANGKIANG.pillar.offsetZ;
-        add(`tiang rangkiang ${idx + 1} (${sx},${sz})`, [px - rkHalfP, -1, pz - rkHalfP], [px + rkHalfP, RANGKIANG.kolongClear, pz + rkHalfP]);
+        const px = rx + sx * rk(RANGKIANG.pillar.offsetX);
+        const pz = rkZ + sz * rk(RANGKIANG.pillar.offsetZ);
+        add(`tiang rangkiang ${idx + 1} (${sx},${sz})`, [px - rkHalfP, -1, pz - rkHalfP], [px + rkHalfP, rkY(RANGKIANG.kolongClear), pz + rkHalfP]);
       }
     }
-    add(`badan rangkiang ${idx + 1}`, [rx - rkHalfW, RANGKIANG.kolongClear, RANGKIANG.z - rkHalfD], [rx + rkHalfW, rkBodyTop, RANGKIANG.z + rkHalfD]);
+    add(`badan rangkiang ${idx + 1}`, [rx - rkHalfW, rkY(RANGKIANG.kolongClear), rkZ - rkHalfD], [rx + rkHalfW, rkBodyTop, rkZ + rkHalfD]);
   }
 
   // --- Badan rumah -------------------------------------------------------------------
-  // Panggung: slab dari dasar balok sampai puncak lantai. Dari kolong dasarnya (2.0 m) di atas
+  // Panggung: slab dari dasar balok sampai puncak lantai. Dari kolong dasarnya di atas
   // kepala, jadi tidak menghalangi; dari lantai puncaknya = kaki pemain, jadi diabaikan.
-  add('panggung', [-WING_EDGE,KOLONG_CLEAR,-WALL.z],[WING_EDGE,lifted(FLOOR_TOP),WALL.z]);
-  for(const bay of frontBays.filter(b=>b.x>0 && b.wallZ===ANJUANG.wallZ))
-    addMirrored('panggung anjuang',bay.x-bay.width/2,bay.x+bay.width/2,
-      [KOLONG_CLEAR+apronLift(bay.x),lifted(ANJUANG_FLOOR_TOP)],[-ANJUANG.wallZ,ANJUANG.wallZ]);
-  // Lantai serambi: slab papan serambi; di bawahnya terbuka (hanya tiang penyangga).
-  const [landW, landH, landD] = PORCH.landing.size;
-  const [, landY, landZ] = PORCH.landing.center;
-  const porchX = landW / 2;
-  const porchZ: [number, number] = [landZ - landD / 2, landZ + landD / 2];
-  add('lantai serambi', [-porchX, lifted(landY - landH / 2), porchZ[0]], [porchX, lifted(PORCH_TOP), porchZ[1]]);
+  // Panggung anjuang lebih tinggi ANJUANG_RISE: dari aula ia menjadi riser yang menghalangi.
+  add('panggung', [-HALL_HALF, BEAM_BOTTOM, -HALF_DEPTH], [HALL_HALF, FLOOR_TOP, HALF_DEPTH]);
+  addMirrored('panggung anjuang', ANJUANG_EDGE_X, WING_END, [BEAM_BOTTOM + ANJUANG_RISE, ANJUANG_FLOOR_TOP], [-WING_HALF_DEPTH, WING_HALF_DEPTH]);
+  const porchFloorZ: [number, number] = [WALL.z + WALL.thickness / 2, PORCH.zMax];
+  add('lantai serambi', [-PORCH.halfWidth, BEAM_BOTTOM, porchFloorZ[0]], [PORCH.halfWidth, PORCH.top, porchFloorZ[1]]);
 
-  // Kolong: tiang dan tiang penyangga serambi dari tanah sampai dasar balok. Umpak batu
-  // (0.24 m) lebih rendah dari STEP_HEIGHT, jadi cukup batang tiangnya.
+  // Kolong: tiang dari tanah sampai dasar balok. Umpak batu lebih rendah dari STEP_HEIGHT.
   const c = COLUMN.size / 2;
-  for (const {x,z} of supports)
-    add(`tiang kolong ${x},${z}`,[x-c,-1,z-c],[x+c,KOLONG_CLEAR,z+c]);
+  for (const { x, z } of supports)
+    add(`tiang kolong ${x},${z}`, [x - c, -1, z - c], [x + c, BEAM_BOTTOM + (inWing(x) ? ANJUANG_RISE : 0), z + c]);
+  const post = PORCH.post;
+  addMirrored('tiang serambi', post.x - post.size / 2, post.x + post.size / 2, [-1, PORCH_ROOF.eaveY], [post.z - post.size / 2, post.z + post.size / 2]);
+  // Serambi tanpa dinding samping: pagar rendah menutup kedua sisi yang terbuka.
+  addMirrored('pagar sisi serambi', PORCH.rail.x - PORCH.rail.width / 2, PORCH.rail.x + PORCH.rail.width / 2,
+    [PORCH.top, PORCH.top + PORCH.rail.height], [WALL.z, post.z]);
+
+  // Dinding: dari muka lapisan bambu dalam sampai muka luar dinding.
+  const outer = (line: number) => line + WALL.thickness / 2;
+  const hallY: [number, number] = [FLOOR_TOP, wallTopAt(0)];
+  const wingY: [number, number] = [ANJUANG_FLOOR_TOP, wallTopAt(WING_END)];
+  add('dinding belakang', [-HALL_HALF, hallY[0], -outer(WALL.z)], [HALL_HALF, hallY[1], -INNER_LINING.faceZ]);
+  // Dinding depan berlubang selebar daun pintu; ambangnya ditangani tinggi pijakan.
+  add('dinding depan kiri', [-HALL_HALF, hallY[0], INNER_LINING.faceZ], [-DOOR.hingeX, hallY[1], outer(WALL.z)]);
+  add('dinding depan kanan', [DOOR.hingeX, hallY[0], INNER_LINING.faceZ], [HALL_HALF, hallY[1], outer(WALL.z)]);
+  // Dinding bahu di x = ±HALL_HALF, antara dinding anjuang dan fasad, di depan dan belakang.
+  const liningDepth = HALF_DEPTH - INNER_LINING.faceZ;
   for (const side of [-1, 1]) {
-    const px = side * PORCH.pillar.x;
-    add(`penyangga serambi ${side}`, [px - 0.125, -1, PORCH.pillar.z - 0.15], [px + 0.125, lifted(landY - landH / 2), PORCH.pillar.z + 0.15]);
+    const z: [number, number] = side > 0 ? [SHOULDER.zMin, outer(SHOULDER.zMax)] : [-outer(SHOULDER.zMax), -SHOULDER.zMin];
+    addMirrored(`dinding bahu ${side > 0 ? 'depan' : 'belakang'}`, HALL_HALF - liningDepth, outer(HALL_HALF), hallY, z);
   }
+  addMirrored('dinding anjuang depan', HALL_HALF, outer(WING_END), wingY, [INNER_LINING.faceWingZ, outer(WALL.wingZ)]);
+  addMirrored('dinding anjuang belakang', HALL_HALF, outer(WING_END), wingY, [-outer(WALL.wingZ), -INNER_LINING.faceWingZ]);
+  addMirrored('dinding ujung', INNER_LINING.faceEndX, outer(WING_END), wingY, [-WING_HALF_DEPTH, WING_HALF_DEPTH]);
 
-  // Dinding fasad: dari lapisan bambu dalam sampai muka luar dinding. Dinding depan
-  // berlubang selebar FRONT_OPENING; ambang (sill) di lubang itu ditangani tinggi pijakan.
-  const wallOuterZ = WALL.z + WALL.thickness / 2;
-  const liningZ = INNER_LINING.z - 0.015;
-  const wallY: [number, number] = [lifted(FLOOR_TOP), lifted(WALL_TOP)];
-  add('dinding belakang', [-WING_EDGE, wallY[0], -wallOuterZ], [WING_EDGE, wallY[1], -liningZ]);
-  add('dinding depan kiri', [-WING_EDGE, wallY[0], liningZ], [FRONT_OPENING.xMin, wallY[1], wallOuterZ]);
-  add('dinding depan kanan', [FRONT_OPENING.xMax, wallY[0], liningZ], [WING_EDGE, wallY[1], wallOuterZ]);
-  const wingInsideZ=ANJUANG.wallZ-(WALL.z-liningZ);
-  for (const side of [-1,1]) {
-    const bounds=(a:number,b:number):[number,number]=>side>0?[a,b]:[-b,-a];
-    addMirrored('dinding anjuang',WING_EDGE,HOUSE_OUTER.x,wallY,bounds(wingInsideZ,ANJUANG.wallZ+WALL.thickness/2));
-    addMirrored('dinding bahu',WING_EDGE-WALL.thickness/2,WING_EDGE+WALL.thickness/2,wallY,bounds(wingInsideZ,wallOuterZ));
-  }
-  const endInnerX = INNER_LINING.endX - 0.015;
-  addMirrored('dinding ujung', endInnerX, HOUSE_OUTER.x, wallY, [-ANJUANG.wallZ, ANJUANG.wallZ]);
-
-  // Tiang di atas lantai, dengan cincin ukir. Bagian di kolong ditambahkan terpisah di atas.
-  const columnTop = topOf(COLUMN.centerY, COLUMN.height);
+  // Tiang di dalam rumah, dengan cincin ukir, dari lantai sampai balok tarik.
   const h = COLUMN_BAND / 2;
-  for (const {x,z,rise} of supports)
-    add(`tiang ${x},${z}`,[x-h,lifted(FLOOR_TOP),z-h],[x+h,lifted(columnTop+rise),z+h]);
+  for (const { x, z } of supports) {
+    const floor = inWing(x) ? ANJUANG_FLOOR_TOP : FLOOR_TOP;
+    add(`tiang ${x},${z}`, [x - h, floor, z - h], [x + h, TIE_BEAM.top + (inWing(x) ? ANJUANG_RISE : 0), z + h]);
+  }
 
-  // Anjuang: riser + pagar digabung menjadi satu kotak per bentang pagar. Dari aula ia
-  // menghalangi (riser 0.51 m > STEP_HEIGHT); dari anjuang pagarnya yang menghalangi.
-  // Di celah pagar tidak ada collider: undakan tengah ditangani tinggi pijakan.
-  const { riser, rail, step } = ANJUANG;
-  const riserX: [number, number] = [riser.x - riser.width / 2, riser.x + riser.width / 2];
-  const railTop = rail.topY + rail.topHeight / 2;
-  const [spanBack, spanFront] = rail.spans;
-  const anjuangX = step.x + step.size[0] / 2;
-  addMirrored('pagar anjuang belakang', riserX[0], riserX[1], [lifted(FLOOR_TOP), lifted(railTop)], [-ANJUANG.wallZ, spanBack[1]]);
-  addMirrored('pagar anjuang depan', riserX[0], riserX[1], [lifted(FLOOR_TOP), lifted(railTop)], [spanFront[0], ANJUANG.wallZ]);
+  // Pagar anjuang di tepi panggung, dengan celah di atas undakan.
+  const railX: [number, number] = [ANJUANG.rail.x - 0.05, ANJUANG.rail.x + 0.05];
+  for (const [z0, z1] of anjuangRailSpans())
+    addMirrored(`pagar anjuang ${z0 < 0 ? 'belakang' : 'depan'}`, railX[0], railX[1], [ANJUANG_FLOOR_TOP, ANJUANG_FLOOR_TOP + ANJUANG.rail.height], [z0, z1]);
 
   // --- Serambi dan tangga ------------------------------------------------------------
-  // Solid panelled passage sides, including the inner lining and outer ornament.
-  addMirrored(
-    'dinding sisi serambi',
-    PORCH.sideWall.innerX,
-    PORCH.sideWall.outerX,
-    [lifted(FLOOR_TOP), lifted(PORCH.sideWall.topY)],
-    [PORCH.sideWall.zMin, PORCH.sideWall.zMax],
-  );
-  // Tiang dan panel ukir serambi mengapit pintu.
-  const pillar = PORCH.pillar;
-  const panel = PORCH.sidePanel;
-  addMirrored(
-    'tiang serambi',
-    panel.x - panel.size[0] / 2,
-    pillar.x + pillar.size[0] / 2,
-    [lifted(FLOOR_TOP), lifted(topOf(pillar.centerY, pillar.size[1]))],
-    [pillar.z - pillar.size[2] / 2, pillar.z + pillar.size[2] / 2],
-  );
-  // Anak tangga: blok batu padat dari tanah. Dari anak tangga di bawahnya, puncaknya hanya
-  // satu rise (0.2 m < STEP_HEIGHT) di atas kaki, jadi bisa dinaiki; dari kolong di bawah
-  // serambi, blok teratas menutup ruang di bawah tangga.
+  // Anak tangga: blok batu padat dari tanah. Dari anak tangga di bawahnya puncaknya hanya
+  // satu rise di atas kaki, jadi bisa dinaiki; dari kolong blok teratas menutup ruang.
   for (let i = 0; i < STAIRS.steps; i++) {
     const z0 = stepCenterZ(i) - STAIRS.depth / 2;
     add(`anak tangga ${i + 1}`, [-STAIRS.width / 2, -1, z0], [STAIRS.width / 2, stepTop(i), z0 + STAIRS.depth]);
@@ -221,54 +192,51 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
 
   // Ujung skirt ukir menggantung sampai SKIRT.tipY di depan tiap tiang fasad. Hanya jalur
   // selebar lowHalfWidth di tiang itu yang lebih rendah dari kepala; di antara tiang bebas.
-  const skirtTop = lifted(FLOOR.centerY - FLOOR.thickness / 2);
-  for (const sign of [-1,1]) {
-    for(const [a,b] of skirtBays(sign>0)) {
-      const z=sign*(Math.abs((a+b)/2)>WING_EDGE ? ANJUANG.wallZ-.01 : SKIRT.rowZ);
-      const zs=[z+.12*sign,z+.26*sign].sort((a,b)=>a-b);
-      for (const x of [a,b])
-        add(`ujung skirt ${x},${z}`,[x-SKIRT.lowHalfWidth,SKIRT.tipY+apronLift((a+b)/2)-.03,zs[0]],[x+SKIRT.lowHalfWidth,skirtTop,zs[1]]);
+  const skirtZ: [number, number] = [WALL.thickness / 2 + SKIRT.offset - 0.02, WALL.thickness / 2 + SKIRT.offset + 0.12];
+  const tipY: [number, number] = [SKIRT.tipY - 0.03, BEAM_BOTTOM];
+  for (const front of [true, false]) {
+    const s = front ? 1 : -1;
+    const z = [WALL.z + skirtZ[0], WALL.z + skirtZ[1]].map((v) => s * v).sort((a, b) => a - b) as [number, number];
+    for (const x of new Set(skirtBays(front).flat()))
+      add(`ujung skirt ${x},${s}`, [x - SKIRT.lowHalfWidth, tipY[0], z[0]], [x + SKIRT.lowHalfWidth, tipY[1], z[1]]);
+    for (const sign of [-1, 1]) {
+      const x = [HALL_HALF + skirtZ[0], HALL_HALF + skirtZ[1]].map((v) => sign * v).sort((a, b) => a - b) as [number, number];
+      for (const zc of [SHOULDER.zMin, SHOULDER.zMax])
+        add(`ujung skirt bahu ${sign},${s * zc}`, [x[0], tipY[0], s * zc - SKIRT.lowHalfWidth], [x[1], tipY[1], s * zc + SKIRT.lowHalfWidth]);
     }
   }
-  // --- Interior ----------------------------------------------------------------------
-  for (const f of opts.furniture) collidables.push({ name: f.name, enabled: true, box: liftedBox(f.box) });
 
-  const extraSet=new Set(opts.extra ?? []);
+  // --- Interior ----------------------------------------------------------------------
+  for (const f of opts.furniture) collidables.push({ name: f.name, enabled: true, box: f.box.clone() });
   if (opts.extra) collidables.push(...opts.extra);
 
   // --- Tinggi pijakan ----------------------------------------------------------------
-  const insideX = endInnerX;
-  const insideZ = WALL.z - WALL.thickness / 2;
-  const stepZ = step.size[2] / 2;
-
   // Permukaan pijakan di atas tanah, masing-masing persegi panjang datar di bidang XZ.
-  // Anjuang dan undakannya dicerminkan di ±x.
   const surfaces: Surface[] = [];
   const surface = (name: string, x: [number, number], z: [number, number], top: number) => surfaces.push({ name, x, z, top });
-  surface('aula', [-WING_EDGE, WING_EDGE], [-insideZ, insideZ], lifted(HALL_FLOOR_TOP));
+  surface('aula', [-HALL_HALF, HALL_HALF], [-INNER_LINING.faceZ, INNER_LINING.faceZ], FLOOR_TOP);
   for (const s of [-1, 1]) {
     const xs = (a: number, b: number): [number, number] => (s > 0 ? [a, b] : [-b, -a]);
-    for(let i=0;i<5;i++) {
-      const x0=step.x-step.size[0]/2+i*step.size[0]/5;
-      const x1=x0+step.size[0]/5;
-      const top=HALL_FLOOR_TOP+(ANJUANG_FLOOR_TOP-HALL_FLOOR_TOP)*(i+1)/5;
-      surface(`undakan anjuang ${s}-${i+1}`,xs(x0,x1),[-stepZ,stepZ],lifted(top));
+    for (let i = 0; i < ANJUANG.steps.count; i++) {
+      const [x0, x1] = anjuangStepX(i);
+      surface(`undakan anjuang ${s}-${i + 1}`, xs(x0, x1), [-ANJUANG.steps.halfWidth, ANJUANG.steps.halfWidth], anjuangStepTop(i));
     }
-    surface(`anjuang ${s}`, xs(anjuangX, insideX), [-wingInsideZ, wingInsideZ], lifted(ANJUANG_FLOOR_TOP));
+    surface(`anjuang ${s}`, xs(ANJUANG_EDGE_X, INNER_LINING.faceEndX), [-INNER_LINING.faceWingZ, INNER_LINING.faceWingZ], ANJUANG_FLOOR_TOP);
   }
-  // Clear, level connection from porch to hall; the red band stops at the opening.
-  surface('ambang', [FRONT_OPENING.xMin, FRONT_OPENING.xMax], [insideZ, wallOuterZ], lifted(HALL_FLOOR_TOP));
-  surface('serambi', [-porchX, porchX], [wallOuterZ, porchZ[1]], lifted(PORCH_TOP));
+  // Ambang pintu: naik satu langkah rendah, lalu turun lagi ke lantai serambi atau aula.
+  surface('ambang', [-DOOR.hingeX, DOOR.hingeX], [THRESHOLD.zMin, THRESHOLD.zMax], THRESHOLD_TOP);
+  surface('serambi', [-PORCH.halfWidth, PORCH.halfWidth], [WALL.z, PORCH.zMax], PORCH.top);
   for (let i = 0; i < STAIRS.steps; i++) {
     const z0 = stepCenterZ(i) - STAIRS.depth / 2;
     surface(`anak tangga ${i + 1}`, [-STAIRS.width / 2, STAIRS.width / 2], [z0, z0 + STAIRS.depth], stepTop(i));
   }
   for (const [idx, rx] of RANGKIANG.positionsX.entries()) {
+    const { width, depth, topY } = RANGKIANG.pad;
     surface(
       `alas rangkiang ${idx + 1}`,
-      [rx - RANGKIANG.pad.width / 2, rx + RANGKIANG.pad.width / 2],
-      [RANGKIANG.z - RANGKIANG.pad.depth / 2, RANGKIANG.z + RANGKIANG.pad.depth / 2],
-      RANGKIANG.pad.topY
+      [rx - (width / 2) * RANGKIANG_SCALE, rx + (width / 2) * RANGKIANG_SCALE],
+      [RANGKIANG.z - (depth / 2) * RANGKIANG_SCALE, RANGKIANG.z + (depth / 2) * RANGKIANG_SCALE],
+      RANGKIANG_BASE_Y + topY * RANGKIANG_SCALE
     );
   }
 
@@ -283,30 +251,20 @@ export function buildHouseWalkWorld(opts: HouseWalkWorldOptions): HouseWalkWorld
   }
 
   /** Kaki pada lantai rumah, bukan di kolong. */
-  const onFloor = lifted(FLOOR_TOP) - 0.1;
+  const onFloor = FLOOR_TOP - 0.1;
   function isIndoors(x: number, z: number, feet: number): boolean {
-    return feet >= onFloor && Math.abs(x) < insideX && Math.abs(z) < (Math.abs(x)>WING_EDGE ? wingInsideZ : insideZ);
+    if (feet < onFloor) return false;
+    const ax = Math.abs(x), az = Math.abs(z);
+    if (ax <= HALL_HALF) return az < INNER_LINING.faceZ;
+    return ax < INNER_LINING.faceEndX && az < INNER_LINING.faceWingZ;
   }
 
-  const physicalCollidables=collidables.map((collidable)=>{
-    if(extraSet.has(collidable))return collidable;
-    const box=collidable.box.clone();
-    scaleToWorldInPlace(box.min);scaleToWorldInPlace(box.max);
-    return {...collidable,box};
-  });
-  const modelPoint=(x:number,z:number,feet?:number)=>scaleToModelInPlace(new Vector3(x,feet??0,z));
   return {
-    collidables: physicalCollidables,
+    collidables,
     interactables: [],
-    getGroundHeight:(x,z,feet)=>{
-      const p=modelPoint(x,z,feet);
-      return getGroundHeight(p.x,p.z,feet===undefined?undefined:p.y)*MODEL_SCALE_Y;
-    },
-    isIndoors:(x,z,feet)=>{
-      const p=modelPoint(x,z,feet);
-      return isIndoors(p.x,p.z,p.y);
-    },
-    spawn: { x: 0, z: 14*MODEL_SCALE_XZ, yaw: 0, feet: 0 },
+    getGroundHeight,
+    isIndoors,
+    spawn: { x: 0, z: SITE.spawnZ, yaw: 0, feet: 0 },
   };
 }
 
@@ -317,11 +275,14 @@ interface Surface {
   top: number;
 }
 
-/** Tanah, platform batu, dan jalan setapak (lihat main.ts). */
+/** Tanah, teras rumput, dan perkerasan taman (SITE_PAVING, sama dengan garden.ts). */
 function siteHeight(x: number, z: number): number {
-  const inBox = (b: { size: readonly number[]; center: readonly number[] }) =>
-    Math.abs(x - b.center[0]) <= b.size[0] / 2 && Math.abs(z - b.center[2]) <= b.size[2] / 2;
-  if (inBox(SITE.path)) return topOf(SITE.path.center[1], SITE.path.size[1]);
-  if (inBox(SITE.platform)) return topOf(SITE.platform.center[1], SITE.platform.size[1]);
+  let top = -Infinity;
+  for (const p of SITE_PAVING) {
+    if (p.top > top && x >= p.x[0] && x <= p.x[1] && z >= p.z[0] && z <= p.z[1]) top = p.top;
+  }
+  if (top > -Infinity) return top;
+  const { lawn } = SITE;
+  if (Math.abs(x) <= lawn.halfX && z >= lawn.zMin && z <= lawn.zMax) return LAWN_TOP;
   return SITE.groundY;
 }

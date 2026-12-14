@@ -25,14 +25,16 @@ try {
  const sliderBox=await hour.boundingBox();
  await page.mouse.click(sliderBox.x+sliderBox.width*.6,sliderBox.y+sliderBox.height/2);
  await page.waitForFunction(()=>window.__app.snapshot().solar.hour>13 && window.__app.snapshot().solar.hour<16);
- await hour.fill('10');await hour.dispatchEvent('input');
- await page.waitForFunction(()=>Math.abs(window.__app.snapshot().solar.hour-10)<.01);
+ // Shortly after sunrise the sun stands low behind the house, in the front view.
+ await hour.fill('6.6');await hour.dispatchEvent('input');
+ await page.waitForFunction(()=>Math.abs(window.__app.snapshot().solar.hour-6.6)<.01);
  const sunScreen=(await snap()).solarScreen.sun;
  assert.ok(Math.abs(sunScreen[0])<1 && Math.abs(sunScreen[1])<1,`sun projects inside front viewport: ${sunScreen}`);
  await capture('visible-sun');
  await hour.focus();await page.keyboard.press('End');await page.keyboard.press('ArrowLeft');
  await page.waitForFunction(()=>window.__app.snapshot().solar.hour>23.9);
- await hour.fill('22');await hour.dispatchEvent('input');
+ // The full moon rises behind the house as the sun sets in front of it.
+ await hour.fill('18.6');await hour.dispatchEvent('input');
  await page.waitForFunction(()=>window.__app.snapshot().solar.moonVisible);
  const moonScreen=(await snap()).solarScreen.moon;
  assert.ok(Math.abs(moonScreen[0])<1 && Math.abs(moonScreen[1])<1,`moon projects inside front viewport: ${moonScreen}`);
@@ -55,14 +57,14 @@ try {
  await page.locator('.environment-panel summary').click();
  await page.locator('#walk-button').click();
  await page.evaluate(()=>window.__app.walk.teleport(0,window.__app.snapshot().wallZ-.5,-.7));
- const lamps=(await snap()).lampPositions;assert.equal(lamps.length,7);
+ const lamps=(await snap()).lampPositions;assert.equal(lamps.length,11);
  await capture('revised-interior-lit');
  await page.locator('.environment-panel summary').click();await page.locator('#interior-lamps').click();
  assert.equal((await snap()).lampsEnabled,false);
  await page.locator('.environment-panel').evaluate(el=>el.open=false);await capture('revised-interior-unlit');
  await page.evaluate(()=>window.__app.walk.teleport(-3,7.4,-1.1));
  assert.deepEqual((await snap()).lampPositions,lamps);
- checks.push('Seven fixed lamp sources; lamp toggle works; positions independent of visitor');
+ checks.push('Eleven fixed lamp sources; lamp toggle works; positions independent of visitor');
  await page.locator('#day-night').click();await page.waitForFunction(()=>window.__app.snapshot().nightMix<.01);
  await page.locator('.environment-panel').evaluate(el=>el.open=false);
  await capture('revised-entry-side');
@@ -70,12 +72,13 @@ try {
  await page.keyboard.press('KeyE');await page.waitForFunction(()=>window.__app.snapshot().doorAngle>1.4);
  await page.keyboard.down('KeyW');
  try {await page.waitForFunction(()=>window.__app.walk.snapshot().indoors,{},{timeout:60000});} finally {await page.keyboard.up('KeyW');}
- checks.push('Closed porch side walls preserve straight entrance traversal');
+ checks.push('Open porch keeps a straight entrance traversal');
  await page.keyboard.press('Escape');
  for(const [width,height] of [[768,1024],[390,844]]) {
   await page.setViewportSize({width,height});
   await page.waitForFunction(f=>window.__app.snapshot().frameCount>f+1,(await snap()).frameCount,{timeout:60000});
   await page.locator('.environment-panel').evaluate(el=>el.open=true);
+  await page.locator('#solar-hour').fill('6.6');await page.locator('#solar-hour').dispatchEvent('input');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const mobileSun=(await snap()).solarScreen.sun;
   assert.ok(Math.abs(mobileSun[0])<1 && Math.abs(mobileSun[1])<1,'sun inside resized viewport');

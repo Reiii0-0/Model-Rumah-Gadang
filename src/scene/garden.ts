@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { MODEL_SCALE_XZ, SITE, topOf } from '../model/layout';
+import { cappedTubeGeometry } from '../model/tube';
+import {
+  CROSS_PATH, GARDEN_LAMP, KOLONG_PAD, LAWN_TOP, MAIN_PATH, PLANT_SIZE, PLAZA, SIDE_PATH, SITE, STAIR_APRON, pavingNamed, plantScaleAt, type SitePaving,
+} from '../model/layout';
 
 export interface GardenBuild {
   lampMaterials: THREE.MeshStandardMaterial[];
@@ -267,7 +270,7 @@ function createDiamondPathTexture(repeatX: number, repeatY: number) {
  * Tekstur Alun-Alun Tengah PDIKM: pelataran batu abu gelap berbingkai putih
  * dengan motif Bintang Delapan (8-pointed compass star) berwarna krem batu di tengahnya.
  */
-function createStarPlazaTexture() {
+function createStarPlazaTexture(cols: number, rows: number) {
   const size = 1024;
   const c = makeCanvas(size, size);
   const ctx = c.getContext('2d')!;
@@ -277,9 +280,7 @@ function createStarPlazaTexture() {
   ctx.fillStyle = '#4c535b';
   ctx.fillRect(0, 0, size, size);
 
-  // Variasi warna tipis antar-ubin kotak (26 kolom x 16 baris -> kotak persegi 1m x 1m di dunia 10.4x6.4)
-  const cols = 26;
-  const rows = 16;
+  // Variasi warna tipis antar-ubin kotak (cols x rows, sekitar 1 m x 1 m di dunia)
   const cw = size / cols;
   const ch = size / rows;
   for (let r = 0; r < rows; r++) {
@@ -440,7 +441,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   siteRoot.add(garden);
 
   const rng = mulberry32(90210);
-  const platTop = topOf(SITE.platform.center[1], SITE.platform.size[1]); // 0.07
+  const platTop = LAWN_TOP;
 
   // --- Material Dasar Taman ---
   const grassBaseTex = createGrassTexture();
@@ -453,92 +454,77 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
 
   const kolongStoneMat = new THREE.MeshStandardMaterial({ color: '#c6c2b4', roughness: 0.94 });
   const curbMat = new THREE.MeshStandardMaterial({ color: '#e5e3db', roughness: 0.9 });
-  const plazaMat = new THREE.MeshStandardMaterial({ map: createStarPlazaTexture(), roughness: 0.88 });
+  const plazaMat = new THREE.MeshStandardMaterial({
+    map: createStarPlazaTexture(Math.round((2 * PLAZA.halfX) / PLAZA.tile), Math.round((PLAZA.zMax - PLAZA.zMin) / PLAZA.tile)),
+    roughness: 0.88,
+  });
+
+  /** Lempeng perkerasan dari daftar SITE_PAVING: dasarnya sedikit di bawah rumput. */
+  const addPaving = (p: SitePaving, mat: THREE.Material) => {
+    const bottom = platTop - 0.02;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.x[1] - p.x[0], p.top - bottom, p.z[1] - p.z[0]), mat);
+    mesh.name = p.name;
+    mesh.position.set((p.x[0] + p.x[1]) / 2, (p.top + bottom) / 2, (p.z[0] + p.z[1]) / 2);
+    mesh.receiveShadow = true;
+    garden.add(mesh);
+    return mesh;
+  };
+  /**
+   * Tekstur belah ketupat dengan perbandingan panjang/lebar petak yang sama seperti
+   * sebelumnya; `aspect` = panjang satu petak motif dibagi lebar jalan.
+   */
+  const diamondMat = (p: SitePaving, alongX: boolean, aspect: number, roughness: number) => {
+    const length = alongX ? p.x[1] - p.x[0] : p.z[1] - p.z[0];
+    const width = alongX ? p.z[1] - p.z[0] : p.x[1] - p.x[0];
+    const tex = createDiamondPathTexture(1, length / (width * aspect));
+    if (alongX) {
+      tex.center.set(0.5, 0.5);
+      tex.rotation = Math.PI / 2;
+    }
+    return new THREE.MeshStandardMaterial({ map: tex, roughness });
+  };
 
   // 1. Hamparan rumput utama di sekitar kompleks (world-scale)
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(350, 350), groundMaterial);
   ground.name = 'garden-ground';
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
-  ground.position.y = SITE.groundY * siteRoot.scale.y;
+  ground.position.y = SITE.groundY;
   scene.add(ground);
 
-  // 2. Teras taman hijau
-  const parkLawn = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 35), lawnMat);
+  // 2. Teras taman hijau, sampai melewati jalan samping dan jalan belakang
+  const { lawn } = SITE;
+  const parkLawn = new THREE.Mesh(new THREE.BoxGeometry(2 * lawn.halfX, lawn.thickness, lawn.zMax - lawn.zMin), lawnMat);
   parkLawn.name = 'garden-park-lawn';
-  parkLawn.position.set(0, platTop - 0.08, 8.0);
+  parkLawn.position.set(0, platTop - lawn.thickness / 2, (lawn.zMin + lawn.zMax) / 2);
   parkLawn.receiveShadow = true;
   garden.add(parkLawn);
 
-  // 3. Pelataran batu kolong + sambungan tangga masuk
-  const kolongPad = new THREE.Mesh(new THREE.BoxGeometry(24.2, 0.02, 7.0), kolongStoneMat);
-  kolongPad.name = 'kolong-stone-terrace';
-  kolongPad.position.set(0, platTop + 0.008, 0.2);
-  kolongPad.receiveShadow = true;
-  garden.add(kolongPad);
-
-  const stairApron = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.02, 6.2), kolongStoneMat);
-  stairApron.name = 'stair-apron';
-  stairApron.position.set(0, platTop + 0.009, 6.5);
-  stairApron.receiveShadow = true;
-  garden.add(stairApron);
+  // 3. Pelataran batu kolong + apron tangga masuk
+  addPaving(pavingNamed('kolong-stone-terrace'), kolongStoneMat);
+  addPaving(pavingNamed('stair-apron'), kolongStoneMat);
 
   // 4. Alun-Alun Tengah Bintang Delapan
-  const plaza = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.032, 6.4), plazaMat);
-  plaza.name = 'star-plaza';
-  plaza.position.set(0, platTop + 0.018, 12.5);
-  plaza.receiveShadow = true;
-  garden.add(plaza);
+  addPaving(pavingNamed('star-plaza'), plazaMat);
 
   // 5. Jalan Setapak Motif Belah Ketupat Putih
-  const frontPath = new THREE.Mesh(
-    new THREE.BoxGeometry(2.6, 0.03, 9.6),
-    new THREE.MeshStandardMaterial({ map: createDiamondPathTexture(1, 3.6), roughness: 0.9 })
-  );
-  frontPath.name = 'front-diamond-walkway';
-  frontPath.position.set(0, platTop + 0.017, 20.5);
-  frontPath.receiveShadow = true;
-  garden.add(frontPath);
-
-  const crossPathTex = createDiamondPathTexture(1, 4.4);
-  crossPathTex.center.set(0.5, 0.5);
-  crossPathTex.rotation = Math.PI / 2;
-  const crossPathMat = new THREE.MeshStandardMaterial({ map: crossPathTex, roughness: 0.9 });
+  const front = pavingNamed('front-diamond-walkway');
+  addPaving(front, diamondMat(front, false, 1.026, 0.9));
   for (const side of [-1, 1]) {
-    const crossPath = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.028, 1.4), crossPathMat);
-    crossPath.name = `cross-diamond-walkway-${side}`;
-    crossPath.position.set(side * 10.9, platTop + 0.016, 10.0);
-    crossPath.receiveShadow = true;
-    garden.add(crossPath);
+    const cross = pavingNamed(`cross-diamond-walkway-${side}`);
+    addPaving(cross, diamondMat(cross, true, 1.85, 0.9));
+    const sidePath = pavingNamed(`side-walkway-${side}`);
+    addPaving(sidePath, diamondMat(sidePath, false, 3.08, 0.92));
   }
+  const back = pavingNamed('back-walkway');
+  addPaving(back, diamondMat(back, true, 2.77, 0.92));
 
-  const sidePathMat = new THREE.MeshStandardMaterial({
-    map: createDiamondPathTexture(1, 6.5),
-    roughness: 0.92,
-  });
+  // Kanstin putih di tepi depan pelataran kolong, dari apron tangga sampai ujung pelataran
+  const curbHeight = 0.092;
   for (const side of [-1, 1]) {
-    const sidePath = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.024, 24.0), sidePathMat);
-    sidePath.name = `side-walkway-${side}`;
-    sidePath.position.set(side * 16.0, platTop + 0.014, 4.5);
-    sidePath.receiveShadow = true;
-    garden.add(sidePath);
-  }
-
-  const backPathTex = createDiamondPathTexture(1, 10);
-  backPathTex.center.set(0.5, 0.5);
-  backPathTex.rotation = Math.PI / 2;
-  const backPath = new THREE.Mesh(
-    new THREE.BoxGeometry(33.2, 0.024, 1.2),
-    new THREE.MeshStandardMaterial({ map: backPathTex, roughness: 0.92 })
-  );
-  backPath.name = 'back-walkway';
-  backPath.position.set(0, platTop + 0.014, -7.8);
-  backPath.receiveShadow = true;
-  garden.add(backPath);
-
-  for (const side of [-1, 1]) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.04, 0.14), curbMat);
-    curb.position.set(side * 7.6, platTop + 0.02, 3.7);
+    const length = KOLONG_PAD.halfX - STAIR_APRON.halfWidth;
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(length, curbHeight + 0.02, 0.14), curbMat);
+    curb.position.set(side * (STAIR_APRON.halfWidth + length / 2), platTop + curbHeight / 2 - 0.01, KOLONG_PAD.halfZ);
     curb.receiveShadow = true;
     garden.add(curb);
   }
@@ -626,19 +612,20 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   // 6. Barisan Rumput Hias & Bunga Biru-Ungu di tepi jalan setapak & depan kolong (seperti foto referensi!)
   const flowerBorderSpots: [number, number, number][] = [];
   const plainGrassSpots: [number, number, number][] = [];
+  // Ujung tiap baris dipetakan dari ujung baris lama; jarak antar-rumpun tetap seperti semula.
   for (const side of [-1, 1]) {
     // Mengapit jalan masuk depan (belah ketupat)
-    for (let z = 16.0; z <= 24.4; z += 0.55) {
-      flowerBorderSpots.push([side * 1.66, platTop, z]);
-      plainGrassSpots.push([side * 1.98, platTop, z + 0.2]);
+    for (let z = 24.47; z <= 37.59; z += 0.55) {
+      flowerBorderSpots.push([side * 2.72, platTop, z]);
+      plainGrassSpots.push([side * 3.35, platTop, z + 0.31]);
     }
-    // Tepi depan petak rumput dalam sepanjang jalan melintang
-    for (let x = 2.3; x <= 12.6; x += 0.72) {
-      flowerBorderSpots.push([side * x, platTop, 9.05]);
+    // Tepi depan petak rumput dalam, tepat di belakang plaza dan jalan melintang
+    for (let x = 3.99; x <= 21.57; x += 0.72) {
+      flowerBorderSpots.push([side * x, platTop, CROSS_PATH.z - CROSS_PATH.halfWidth - 0.25]);
     }
-    // Tepi belakang petak rumput di dekat kolong rumah
-    for (let x = 2.4; x <= 11.8; x += 0.85) {
-      plainGrassSpots.push([side * x, platTop, 4.05]);
+    // Tepi belakang petak rumput di depan pelataran kolong
+    for (let x = 4.19; x <= 20.29; x += 0.85) {
+      plainGrassSpots.push([side * x, platTop, 6.22]);
     }
   }
   const addGrassInstances = (spots: [number, number, number][], mat: THREE.Material, name: string) => {
@@ -646,7 +633,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     inst.name = name;
     spots.forEach(([x, y, z], i) => {
       dummy.position.set(x + (rng() - 0.5) * 0.14, y, z + (rng() - 0.5) * 0.14);
-      const s = 0.82 + rng() * 0.42;
+      const s = (0.82 + rng() * 0.42) * plantScaleAt(x, z);
       dummy.scale.set(s, s * (0.85 + rng() * 0.35), s);
       dummy.rotation.set(0, rng() * Math.PI, 0);
       dummy.updateMatrix();
@@ -661,21 +648,24 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
 
   // 7. Baris Semak Samping Berdaun (`SITE.shrubs`, selaras dengan collider Walk Mode)
   const sideHedge = SITE.shrubs;
+  const hedgeStep = (sideHedge.zEnd - sideHedge.zStart) / (sideHedge.perSide - 1);
   for (let i = 0; i < sideHedge.perSide * 2; i++) {
     const side = i < sideHedge.perSide ? -1 : 1;
     const j = i % sideHedge.perSide;
-    const sx = side * (sideHedge.x + 0.16 * Math.sin(j));
-    const sz = sideHedge.zStart + j * sideHedge.zStep;
-    pushClusterCloud(greenClusters, sx, 0.38, sz, 0.36, 0.24, 5, 0.68);
+    const sx = side * (sideHedge.x + sideHedge.wobble * Math.sin(j));
+    const sz = sideHedge.zStart + j * hedgeStep;
+    // Rumpun setinggi sekitar SITE.shrubs.height, berjari-jari SITE.shrubs.radius
+    const k = plantScaleAt(sx, sz);
+    pushClusterCloud(greenClusters, sx, platTop + 0.45 * k, sz, (sideHedge.radius - 0.05) * k, 0.2 * k, 5, 0.55 * k);
   }
 
   // 8. Semak Pucuk Merah Realistis (batang kayu + lapisan daun hijau bawah + pucuk merah atas + ring marun)
-  const pucukSpots: [number, number, number][] = [
-    [-5.0, 18.6, 1.05],
-    [5.0, 18.6, 1.05],
-    [-11.2, 18.2, 0.95],
-    [11.2, 18.2, 0.95],
-  ];
+  const pucukSpots = ([
+    [-9.35, 28.53, 1.05],
+    [9.35, 28.53, 1.05],
+    [-19.33, 27.91, 0.95],
+    [19.33, 27.91, 0.95],
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.pucukMerah * plantScaleAt(x, z)] as const);
   for (const [i, [px, pz, sc]] of pucukSpots.entries()) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * sc, 0.08 * sc, 0.42 * sc, 6), trunkMat);
     stem.name = `pucuk-stem-${i}`;
@@ -692,14 +682,14 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   }
 
   // 9. Pohon Hias Bercabang (mirip pohon rindang di kanan depan kolong pada foto referensi!)
-  const ornamentalTrees: [number, number, number, boolean][] = [
-    [6.6, 6.0, 1.05, false],
-    [-6.6, 6.0, 1.0, false],
-    [10.2, 5.6, 0.85, true],
-    [-10.2, 5.6, 0.85, true],
-    [3.8, 5.4, 0.68, false],
-    [-3.8, 5.4, 0.68, false],
-  ];
+  const ornamentalTrees = ([
+    [11.99, 8.45, 1.05, false],
+    [-11.99, 8.45, 1.0, false],
+    [17.74, 8.0, 0.85, true],
+    [-17.74, 8.0, 0.85, true],
+    [6.97, 7.77, 0.68, false],
+    [-6.97, 7.77, 0.68, false],
+  ] as const).map(([x, z, sc, reddish]) => [x, z, sc * PLANT_SIZE.ornamentalTree * plantScaleAt(x, z), reddish] as const);
   for (const [i, [tx, tz, sc, reddish]] of ornamentalTrees.entries()) {
     const tree = new THREE.Group();
     tree.name = `ornamental-tree-${i}`;
@@ -761,16 +751,16 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     }
     rosetteBladeGeo.computeVertexNormals();
   }
-  const rosetteSpots: [number, number, number, boolean][] = [
-    [-3.6, 16.4, 0.95, true],
-    [3.6, 16.4, 0.95, true],
-    [-5.8, 15.8, 1.15, false],
-    [5.8, 15.8, 1.15, false],
-    [-8.4, 6.8, 1.0, false],
-    [8.4, 6.8, 1.0, false],
-    [-4.2, 7.6, 0.85, true],
-    [4.2, 7.6, 0.85, true],
-  ];
+  const rosetteSpots = ([
+    [-6.57, 25.09, 0.95, true],
+    [6.57, 25.09, 0.95, true],
+    [-10.71, 24.16, 1.15, false],
+    [10.71, 24.16, 1.15, false],
+    [-14.86, 9.37, 1.0, false],
+    [14.86, 9.37, 1.0, false],
+    [-7.76, 10.28, 0.85, true],
+    [7.76, 10.28, 0.85, true],
+  ] as const).map(([x, z, sc, variegated]) => [x, z, sc * PLANT_SIZE.rosette * plantScaleAt(x, z), variegated] as const);
   const rosetteMatrices: { regular: THREE.Matrix4[]; variegated: THREE.Matrix4[] } = {
     regular: [],
     variegated: [],
@@ -801,23 +791,24 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
 
   // Rumpun tanaman marun & semak hias rendah di sekitar taman dalam
   for (const [mx, mz] of [
-    [-5.2, 7.2],
-    [5.2, 7.2],
-    [-11.5, 7.4],
-    [11.5, 7.4],
+    [-9.75, 9.82],
+    [9.75, 9.82],
+    [-19.81, 10.05],
+    [19.81, 10.05],
   ]) {
-    pushClusterCloud(maroonClusters, mx, platTop + 0.26, mz, 0.42, 0.18, 6, 0.58);
+    const k = plantScaleAt(mx, mz);
+    pushClusterCloud(maroonClusters, mx, platTop + 0.26 * k, mz, 0.42 * k, 0.18 * k, 6, 0.58 * k);
   }
 
   // 11. Pohon Pinus / Cemara Realistis (daun jarum rimbun bertingkat, pucuk lancip, 1 InstancedMesh)
   const frondGeo = new THREE.PlaneGeometry(1, 1);
   frondGeo.translate(0, 0.5, 0);
-  const cemaraSpots: [number, number, number][] = [
-    [-17.6, -2.5, 1.15],
-    [17.6, -2.0, 1.08],
-    [-17.6, 4.8, 0.96],
-    [17.6, 5.2, 0.98],
-  ];
+  const cemaraSpots = ([
+    [-29.4, -4.43, 1.15],
+    [29.4, -3.54, 1.08],
+    [-29.4, 7.08, 0.96],
+    [29.4, 7.54, 0.98],
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.cemara * plantScaleAt(x, z)] as const);
   const pineFrondMatrices: THREE.Matrix4[] = [];
   const frondDummy = new THREE.Object3D();
   frondDummy.rotation.order = 'YXZ';
@@ -860,12 +851,12 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   garden.add(pineFrondsInst);
 
   // 12. Pepohonan Rindang Latar Belakang (batang bercabang + awan daun alpha-cutout)
-  const backTreeSpots: [number, number, number][] = [
-    [-13.5, -11.5, 1.2],
-    [-7.5, -13.0, 1.35],
-    [7.5, -13.2, 1.3],
-    [13.8, -11.5, 1.15],
-  ];
+  const backTreeSpots = ([
+    [-23.01, -16.57, 1.2],
+    [-13.42, -18.63, 1.35],
+    [13.42, -18.9, 1.3],
+    [23.49, -16.57, 1.15],
+  ] as const).map(([x, z, sc]) => [x, z, sc * PLANT_SIZE.backTree * plantScaleAt(x, z)] as const);
   for (const [i, [tx, tz, sc]] of backTreeSpots.entries()) {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.3 * sc, 2.8 * sc, 7), trunkMat);
     trunk.name = `back-tree-trunk-${i}`;
@@ -915,7 +906,10 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
   const nightLights: { light: THREE.PointLight; baseIntensity: number }[] = [];
   const glowSprites: { sprite: THREE.Sprite; baseOpacity: number }[] = [];
 
-  /** Tambah tiang lampu taman melengkung dengan PointLight nyata dan halo cahaya hangat (tanpa kerucut). */
+  /**
+   * Tambah tiang lampu taman melengkung dengan PointLight nyata dan halo cahaya hangat (tanpa kerucut).
+   * (armDirX, armDirZ) adalah arah lengan; kepala lampu menggantung di atas jalan terdekat.
+   */
   function addLampPost(
     name: string,
     x: number,
@@ -943,7 +937,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
       new THREE.Vector3(armDirX * 0.34, height * 1.03, armDirZ * 0.34),
       new THREE.Vector3(armDirX * 0.72, height, armDirZ * 0.72),
     ]);
-    const pole = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.042, 6, false), poleMat);
+    const pole = new THREE.Mesh(cappedTubeGeometry(curve, 20, 0.042, 6), poleMat);
     pole.castShadow = true;
     group.add(pole);
 
@@ -951,21 +945,24 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     const hy = height - 0.03;
     const hz = armDirZ * 0.76;
 
-    // Tudung lampu atas + kaca pemancar bawah
+    // Tudung lampu atas + kaca pemancar bawah, memanjang searah lengan
+    const headYaw = -Math.atan2(armDirZ, armDirX);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.18), darkMetalMat);
     cap.position.set(hx, hy + 0.04, hz);
+    cap.rotation.y = headYaw;
     group.add(cap);
 
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.15), lampHeadMat);
     head.position.set(hx, hy - 0.01, hz);
+    head.rotation.y = headYaw;
     group.add(head);
 
     // PointLight nyata (opsional saat intensity > 0 agar shader tetap ringan di WebGL software)
     if (intensity > 0) {
-      const light = new THREE.PointLight('#ffcf86', 0, distance * MODEL_SCALE_XZ, 1.65);
+      const light = new THREE.PointLight('#ffcf86', 0, distance, GARDEN_LAMP.decay);
       light.position.set(hx, hy - 0.18, hz);
       group.add(light);
-      nightLights.push({ light, baseIntensity: intensity * MODEL_SCALE_XZ * MODEL_SCALE_XZ });
+      nightLights.push({ light, baseIntensity: intensity });
     }
 
     // Halo cahaya hangat pada bola lampu
@@ -986,25 +983,37 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     garden.add(group);
   }
 
-  // 2 Lampu Depan Utama (2 PointLight terang jangkauan luas + halo cahaya)
-  addLampPost('front-lamp-left', -5.45, 15.1, 3.65, 1, -0.25, 28, 26);
-  addLampPost('front-lamp-right', 5.45, 15.1, 3.65, -1, -0.25, 28, 26);
+  const { height: lampH, frontIntensity, frontDistance } = GARDEN_LAMP;
+  // 2 Lampu Depan Utama di sudut depan plaza, lengan ke arah plaza (2 PointLight + halo cahaya)
+  addLampPost('front-lamp-left', -10.15, 22.82, lampH, 1, 0, frontIntensity, frontDistance);
+  addLampPost('front-lamp-right', 10.15, 22.82, lampH, -1, 0, frontIntensity, frontDistance);
 
   // 4 Lampu Taman Samping (tiang lampu + kepala emisif + halo cahaya terang tanpa menambah PointLight berat)
-  addLampPost('side-lamp-front-left', -13.0, 9.2, 3.3, 0.7, 0.5, 0, 0);
-  addLampPost('side-lamp-front-right', 13.0, 9.2, 3.3, -0.7, 0.5, 0, 0);
-  addLampPost('side-lamp-mid-left', -13.8, 1.4, 3.3, 0.9, 0.15, 0, 0);
-  addLampPost('side-lamp-mid-right', 13.8, 1.4, 3.3, -0.9, 0.15, 0, 0);
+  // Depan: di belakang jalan melintang, lengan ke arah jalan melintang.
+  const crossLampZ = CROSS_PATH.z - CROSS_PATH.halfWidth - 0.45;
+  addLampPost('side-lamp-front-left', -22.21, crossLampZ, lampH, 0, 1, 0, 0);
+  addLampPost('side-lamp-front-right', 22.21, crossLampZ, lampH, 0, 1, 0, 0);
+  // Tengah: antara baris semak dan jalan samping, lengan ke arah jalan samping.
+  const sideLampX = SIDE_PATH.x - SIDE_PATH.halfWidth - 0.45;
+  addLampPost('side-lamp-mid-left', -sideLampX, 2.48, lampH, -1, 0, 0, 0);
+  addLampPost('side-lamp-mid-right', sideLampX, 2.48, lampH, 1, 0, 0, 0);
 
   // Deretan Lampu Bollard Pendek di tepi jalan setapak belah ketupat (persis seperti foto referensi!)
   const bollardSpots: [number, number][] = [];
+  // Jarak antar-bollard jalan samping; bagian jalan samping yang diperpanjang memakai jarak yang sama.
+  const sideBollardStep = 7.05;
   for (const side of [-1, 1]) {
     // Sepanjang jalan masuk depan
-    for (const z of [16.6, 19.0, 21.4, 23.8]) bollardSpots.push([side * 1.44, z]);
-    // Sepanjang jalan melintang depan
-    for (const x of [5.8, 8.8, 11.8]) bollardSpots.push([side * x, 9.22]);
-    // Sepanjang jalur samping kiri & kanan
-    for (const z of [-4.2, 0.2, 4.8]) bollardSpots.push([side * 15.1, z]);
+    for (const z of [25.4, 29.15, 32.9, 36.65]) bollardSpots.push([side * (MAIN_PATH.halfWidth + 0.28), z]);
+    // Sepanjang tepi belakang jalan melintang depan
+    for (const x of [10.7, 15.5, 20.3]) bollardSpots.push([side * x, CROSS_PATH.z - CROSS_PATH.halfWidth - 0.08]);
+    // Sepanjang jalur samping kiri & kanan, sampai sejajar ujung jalan utama
+    // Bollard yang jatuh di persimpangan jalan melintang digeser ke tepi depan jalan itu.
+    const crossFront = CROSS_PATH.z + CROSS_PATH.halfWidth;
+    for (let z = -6.7; z < SIDE_PATH.zMax; z += sideBollardStep) {
+      const atCrossing = Math.abs(z - CROSS_PATH.z) < CROSS_PATH.halfWidth + 0.3;
+      bollardSpots.push([side * (SIDE_PATH.x - SIDE_PATH.halfWidth - 0.3), atCrossing ? crossFront + 0.3 : z]);
+    }
   }
   const bollardBodyGeo = new THREE.BoxGeometry(0.11, 0.28, 0.11);
   const bollardGlassGeo = new THREE.BoxGeometry(0.1, 0.12, 0.1);

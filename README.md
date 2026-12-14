@@ -174,7 +174,7 @@ Masuk ke direktori akar proyek, lalu jalankan perintah berikut:
 
 2. **Pencahayaan, bayangan, dan material PBR ([`src/main.ts`](./src/main.ts), [`src/model/materials.ts`](./src/model/materials.ts)):**
    - Cahaya lingkungan, matahari terarah, bayangan, dan pengendalian eksposur `ACESFilmicToneMapping`.
-   - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Lintasan benda langit dibuat bergaya agar tampak pada kamera, bukan simulasi astronomis.
+   - Panel **Cahaya & skala** memiliki slider 24 jam dan siklus demonstrasi matahari–bulan yang terlihat. Matahari terbit di belakang rumah (−z) pukul 06.00, melintas pada busur yang condong 20° dari zenit, dan terbenam di depan rumah pukul 18.00, dengan laju tetap 15° per jam. Bulan purnama berada di seberang matahari. Cakram matahari dan bulan digambar pada bola langit yang mengikuti kamera, sehingga ukurannya tetap dan tidak hilang saat kamera diperbesar atau diperkecil. Ini model sederhana, bukan simulasi astronomis.
    - Tujuh lampu interior tetap di chandelier dan armatur plafon, dengan tombol nyala/mati.
    - Kolong tidak diberi lampu. Bidang gelap lembut di bawah rumah menjadi *ambient occlusion* palsu, karena cahaya langit menerangi tanah kolong sama terangnya dengan halaman.
 
@@ -263,12 +263,29 @@ Rumah dinaikkan agar pengunjung setinggi 175 cm bisa berjalan di bawahnya. Semua
 |---|---|---|
 | `KOLONG_CLEAR` | 2,0 m | Dasar balok dari tanah. **Asumsi desain, bukan survei.** |
 | `BEAM_DEPTH` | 0,15 m | Tinggi balok induk di bawah lantai. **Asumsi desain.** |
-| `FLOOR_LIFT` | ≈0,39 m | Selisih yang menaikkan semua bagian di atas lantai |
-| Lantai aula / serambi | 2,46 / 2,435 m | Sebelumnya 2,07 / 2,045 m |
-| Tangga | 12 anak tangga | Jumlahnya dihitung dari tinggi serambi |
-| Skirt ukir | ujung 1,5 m di tiang, puncak 2,15 m | Lengkung mengikuti tepi depan, belakang, bahu dan ujung. Lengkung sayap ikut berundak. |
+| `SLAB_THICKNESS` | 0,15 m | Tebal lantai di atas balok induk |
+| Lantai aula / serambi | 2,3 m dari tanah | Serambi rata dengan lantai aula; ambang merah 0,25 m |
+| Lantai anjuang | +0,5 m | Tiga undakan dari aula |
+| Tangga | 14 anak tangga × ±0,164 m, injakan 0,3 m | Jumlahnya dihitung dari tinggi serambi; dua rise tetap di bawah batas langkah mode jalan 0,35 m |
+| Skirt ukir | ujung 1,85 m dari tanah | Lengkung mengikuti tepi depan, belakang, bahu dan ujung |
 
-Bagian di atas lantai (atap, badan, jendela, ukiran, serambi, interior) dimodelkan dalam koordinat relatif lantai lalu diangkat sekali sebesar `FLOOR_LIFT` di `house.ts`. Tiang, balok, dan tangga memakai koordinat absolut dari tanah. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, dan collider.
+Semua ukuran rumah dalam meter dan diukur dari muka pelataran batu kolong (`GROUND_Y`); tidak ada lagi pengali skala atau pengangkatan lantai. Mengubah grid tiang, tebal lantai, atau tinggi serambi di `layout.ts` ikut menggeser balok, skirt, tangga, lampu, dan collider.
+
+Halaman, taman, dan rangkiang juga dalam meter. Posisinya dipindahkan dari satuan site lama dengan `remapSite`. Fungsi ini memetakan secara piecewise-linear di antara garis jalan dan rumah, sehingga tiap tanaman tetap di petaknya. Ukuran benda ditulis langsung dalam meter:
+
+| Bagian | Ukuran |
+|---|---|
+| Site | 66 × 66 m (x ±33, z −20 … 46) |
+| Plaza bintang delapan | 19,5 × 12 m (z 12 → 24), ubin ±1 m |
+| Jalan utama | lebar 4 m, z 24 → 39 |
+| Jalan melintang, samping, belakang | lebar 2,5 m. Tepi belakang jalan melintang segaris dengan sisi plaza yang menyentuh apron tangga (z = 12). Jalan samping di x = ±27 (6 m di luar sayap), dari tepi jalan belakang sampai z = 39. Perkerasan hanya bersinggungan di tepinya, tidak saling menimpa |
+| Pelataran batu kolong / apron tangga | tapak rumah + 1 m / lebar 4,5 m dari pelataran kolong ke plaza |
+| Tiang lampu taman | 4 m; lengan menghadap jalan terdekat |
+| Rangkiang | `RANGKIANG_SCALE` 1,6: puncak ±7,6 m, kolong ±1,7 m; di depan jalan melintang (z = 17,1) |
+| Tanaman di dalam lingkar jalan | diperbesar 5% (`INNER_PLANT_SCALE`) |
+| Pohon | hias 3,7–5,8 m, cemara 9,7–11,6 m, latar 13–15 m (`PLANT_SIZE`) |
+
+Jalankan `node scripts/check-site.mjs` untuk memeriksa sambungan tangga–apron–plaza–jalan utama, jalan samping, rangkiang, dan posisi tanaman, bollard, serta tiang lampu terhadap jalan, rumah, dan rangkiang.
 
 ## Sumber foto referensi
 
@@ -296,7 +313,7 @@ Foto referensi disimpan di [`references/photos/`](./references/photos/) dengan m
 
 - Atlas awal adalah **interpretasi digital berbantuan AI berukuran 1254 × 1254 px**, dibuat dari foto ukiran PDIKM. Foto asli tetap dapat dipilih sebagai pembanding. Rincian dan batas penggunaan ada di [`references/generated/README.md`](./references/generated/README.md).
 - Pilih **Ukiran** pada kontrol kamera, atau buka `/?view=ukiran`, untuk memeriksa singkok di atas serambi. Dalam **Cahaya & skala**, tombol **Tekstur HD (AI) / foto** mengganti warna dan alur bersama. Geser jam untuk memeriksa respons kayu. Bidang serambi memiliki satu deret petak dan bidang ujung memiliki tiga. Muka papan dan kayu tepinya membagi geometri yang sama. Peta alur mengikuti batas motif dengan kedalaman visual perkiraan. [Peta riset](./references/riset-motif-pdikm.md) · [Generator dan atribusi](./references/generated/README.md) · [Hasil render lokal](./evidence/ukiran-koto-piliang/).
-- Model memakai konversi sumbu terpisah agar konsisten dengan denah dan siluet foto: badan utama berukuran 56 × 12,7 m, sedangkan seluruh bangunan diskalakan vertikal mengikuti rasio bentang puncak terhadap tinggi sekitar 1,9:1, sehingga puncak model sekitar 29,5 m. Figur pengunjung tetap 1,75 m dengan mata 1,64 m. Dimensi tinggi adalah estimasi dari proporsi foto, bukan hasil survei PDIKM; nilai 12,85 pada sketsa sebelumnya adalah tinggi blockout sebelum kalibrasi. [Catatan riset ukuran dan interior](./references/research-scale-interior.md).
+- Model dibangun langsung dalam meter: kisi tiang 3 m, badan 42 × 9 m (aula 27 m dan dua sayap anjuang 7,5 m), dinding 3,3 m, dan puncak atap 14 m (panjang rumah dibagi `ROOF_RATIO` 3). Figur pengunjung tetap 1,75 m dengan mata 1,64 m. Dimensi tersebut adalah rancangan kelompok berbasis proporsi foto, bukan hasil survei PDIKM. [Catatan riset ukuran dan interior](./references/research-scale-interior.md).
 - Slider 24 jam mengendalikan lintasan matahari dan bulan bergaya. Tujuh armatur interior berada tetap di bangunan. Tata ruang sebagian interior dan sisi belakang/samping masih rekonstruksi berdasarkan foto.
 
 ### Pemeriksaan yang tercatat
@@ -339,6 +356,10 @@ Denah yang tersedia mencakup lantai pamer utama. Posisi ruang pamer bawah yang d
 Sketsa kelompok memberi 37 jendela dengan pembagian 8 pada badan depan, 9 pada badan belakang, 12 di sisi panjang kedua sayap, dan 8 pada bahu serta muka ujung. Tinggi dan lebar setiap bukaan sama, 1,25 × 0,54 m. Empat petak utama dan tiga petak sayap membentuk tujuh bukaan per sisi serambi. Di belakang, satu bukaan tambahan menempati sumbu tengah. Tiga posisi tiang di tiap tepi sayap berakhir makin tinggi menuju ujung. Panjang petaknya 1,6 + 1,6 + 0,8 m, dengan setengah petak terakhir menjorok melewati tiang terakhir. Dua penopang serambi dihitung terpisah dari 48 tiang badan.
 
 Denah kelompok memberi ukuran badan utama 56 × 12,7 m. Nilai itu menetapkan panjang dan kedalaman, bukan elevasi. Untuk menghindari siluet mendatar, tinggi seluruh bangunan mengikuti rasio bentang gonjong/tinggi sekitar 1,9:1 yang dibaca dari foto referensi. Dengan bentang 56 m, puncak model diperkirakan 29,5 m; sumbu Y memakai faktor sekitar 2,29. Ini estimasi visual, bukan hasil survei. Tinggi 12,85 m pada diagram elevasi awal berasal dari blockout dan tidak dipakai sebagai ukuran dunia. Modul tiang horizontal menjadi 4 m; figur pengunjung tetap 1,75 m dengan mata 1,64 m. Ukuran detail seperti lantai, tangga, dan pintu ikut skala vertikal model, sehingga perlu ditinjau ulang jika kelompok memperoleh ukuran lapangan.
+
+### Skala meter, Desember 2026
+
+Kalibrasi 6 Desember di atas diganti oleh model meter. Seluruh rumah kini memakai ukuran meter langsung tanpa pengali sumbu. Badan 42 × 9 m disusun dari kisi 3 m: sembilan ruang aula dan dua setengah ruang tiap sayap. Lantai berada 2,3 m di atas tanah, dengan kolong bebas 2 m di bawah balok. Dinding setinggi 3,3 m, dan plafon miring naik 1,2 m ke bubungan. Ketiga atap mengikuti `ROOF_RATIO` 3, sehingga puncak berada 14 m di atas platform. Serambi berukuran 3 × 3 m dan tidak berdinding samping. Pintu serambi membuka ke dalam. Tangga setinggi 2,3 m. Jumlah dan pembagian 37 jendela tetap sama; ukuran jendela 0,8 × 1,4 m. Lampu ruangan menempel di balok tarik dan bubungan, dengan ujung bawah minimal 2,1 m di atas lantai. Perabot museum lama dipetakan ke ukuran aula baru tanpa diubah bentuknya.
 
 Astuti mendeskripsikan anjuang bertangga dan arah buka jendela dalam laporan kunjungan PDIKM. Foto udara dan tampak serong dari kelompok menjadi rujukan bentuk pertemuan sayap dengan aula. Jumlah jendela, grid tiang, selisih elevasi, dan sudut ayun 78° mengikuti rancangan kelompok. [Astuti, *Culture and History in West Sumatera*, hlm. 52–56](https://repo.unespadang.ac.id/id/eprint/162/3/contents.pdf#page=59).
 
