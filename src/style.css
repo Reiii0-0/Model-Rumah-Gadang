@@ -573,7 +573,7 @@ body.sidebar-collapsed .sidebar {
     radial-gradient(ellipse at 50% 34%, rgba(255, 252, 244, 0.82) 0%, rgba(255, 252, 244, 0) 48%),
     linear-gradient(145deg, #eee9de 0%, var(--bg-stage) 58%, #d2c9b7 100%);
   overflow: hidden;
-  min-height: 680px;
+  min-height: 520px;
   height: calc(100svh - 74px);
 }
 
@@ -642,29 +642,29 @@ body.sidebar-collapsed .sidebar {
 /* Orbit / Walk mode switch: the most prominent control on the stage */
 .mode-switch {
   display: inline-flex;
-  gap: 4px;
+  gap: 2px;
   padding: 4px;
   background: var(--marawa-black);
-  border: 2px solid var(--marawa-gold);
-  border-radius: 12px;
+  border: 1px solid var(--marawa-gold);
+  border-radius: 8px;
   box-shadow: 0 10px 24px rgba(28, 24, 21, 0.22);
 }
 
 .mode-switch button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 8px;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 12px;
+  border-radius: 4px;
   color: #f4efe4;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .mode-switch button svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -708,7 +708,9 @@ body.sidebar-collapsed .sidebar {
 }
 
 .panel-fold {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 30px;
   min-height: 30px;
   border-radius: 6px;
@@ -898,7 +900,7 @@ body.sidebar-collapsed .sidebar {
   position: absolute;
   bottom: 110px;
   z-index: 4;
-  width: 340px;
+  width: min(340px, calc(50% - 32px));
   display: grid;
   grid-template-rows: repeat(3, 34px);
   row-gap: 6px;
@@ -935,6 +937,30 @@ body.sidebar-collapsed .sidebar {
 
 .panel-row .panel-title {
   margin-right: auto;
+}
+
+.panel-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--marawa-red);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Minimised: only the title row stays */
+.stage-panel.folded {
+  width: auto;
+  min-width: 170px;
+  grid-template-rows: auto;
+  padding: 6px 10px;
+}
+
+.stage-panel.folded > .panel-row + .panel-row,
+.stage-panel.folded .lamp-auto {
+  display: none;
 }
 
 #solar-time {
@@ -1269,6 +1295,10 @@ body.night .stage::before {
   .intro h1 {
     font-size: 22px;
   }
+  /* The stage is too narrow for the watermark between the two panels */
+  .stage::before {
+    display: none;
+  }
   .sidebar {
     padding: 16px 18px;
   }
@@ -1337,15 +1367,6 @@ body.night .stage::before {
   .lamp-panel {
     right: 16px;
   }
-  .panel-fold {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .stage-panel.folded > .panel-row + .panel-row,
-  .stage-panel.folded .lamp-auto {
-    display: none;
-  }
   .stage::before {
     display: none;
   }
@@ -1410,8 +1431,8 @@ body.night .stage::before {
     right: 12px;
   }
   .mode-switch button {
-    padding: 0 10px;
-    font-size: 13px;
+    padding: 0 9px;
+    font-size: 11.5px;
   }
   .view-switch button {
     padding: 6px 8px;

@@ -411,7 +411,8 @@ document.querySelectorAll<HTMLButtonElement>('.panel-fold').forEach((button) =>
   button.addEventListener('click', () => {
     const panel = button.closest<HTMLElement>('.stage-panel')!;
     const open = panel.classList.contains('folded');
-    if (open) for (const other of document.querySelectorAll<HTMLElement>('.stage-panel')) if (other !== panel) setPanelOpen(other, false);
+    // Narrow screens keep one panel open at a time; wide screens fold each panel on its own.
+    if (open && narrowScreen.matches) for (const other of document.querySelectorAll<HTMLElement>('.stage-panel')) if (other !== panel) setPanelOpen(other, false);
     setPanelOpen(panel, open);
   })
 );
@@ -771,6 +772,12 @@ new ResizeObserver(resize).observe(viewport);
 resize();
 setView((params.get('view') as View) || 'perspective');
 if (params.get('cutaway') === '1') setCutaway(true);
+// First visit opens in motion: the camera tour and the day cycle both run, unless motion is reduced.
+if (!reducedMotion.matches) {
+  if (!params.has('view')) toggleTour();
+  daylight.setRunning(true);
+  syncTimeUi();
+}
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -1166,6 +1173,8 @@ const diagnostics = {
     lampsEnabled: LAMP_KINDS.some((k) => lampLevel[k] > 0),
     lampAuto,
     lampLevels: { ...lampLevel },
+    lampIntensity: Object.fromEntries(LAMP_KINDS.map((k) => [k, house.lampLights
+      .filter((l) => l.userData.lampGroup === k).reduce((sum, l) => sum + l.intensity, 0)])),
     programs: renderer.info.programs?.length ?? 0,
     kolongClear: BEAM_BOTTOM,
     lampPositions: house.lampLights.map(l=>new THREE.Vector3().setFromMatrixPosition(l.matrixWorld).toArray()),
