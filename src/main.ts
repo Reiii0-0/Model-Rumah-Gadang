@@ -7,7 +7,7 @@ import type { ModelPhase } from './model/house';
 import { createDaylight } from './scene/daylight';
 import { buildGarden } from './scene/garden';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { ANJUANG_EDGE_X,BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,PORCH,PORCH_ROOF,STAIRS,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
+import { ANJUANG_EDGE_X,BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,HOUSE_LENGTH,PORCH,PORCH_ROOF,STAIRS,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -91,6 +91,8 @@ siteRoot.name = 'site';
 scene.add(siteRoot);
 
 const garden = buildGarden(siteRoot, scene);
+/** Highest roof point, for the dimension line in the reference dialog. */
+const roofTop = new THREE.Box3().setFromObject(house.parts.roof).max.y;
 
 // Fake ambient occlusion under the raised floor: a soft dark patch on the platform. The sky
 // fill (hemisphere) otherwise lights the kolong ground as brightly as the open yard.
@@ -162,6 +164,7 @@ const walk = new WalkMode({
   toggleDoor: () => toggleDoor(),
   selectFromObject,
   acceptKey: isAppShortcut,
+  allowDebug: params.has('debug'),
 });
 
 const originalMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
@@ -347,6 +350,29 @@ function updateToolbarLabels() {
   el('exposure-label').textContent = t.exposureLabel;
 }
 
+const narrowScreen = matchMedia('(max-width: 900px)');
+/** Hint row under the toolbar: keys as <kbd>, one row for the active mode. */
+function renderHint() {
+  const t = uiText[lang];
+  const items = walk.active ? t.walkHint : narrowScreen.matches ? t.gestureHintShort : t.gestureHint;
+  const hint = el('gesture-hint');
+  hint.replaceChildren();
+  items.forEach((item, i) => {
+    if (i) hint.append(' · ');
+    const span = document.createElement('span');
+    span.className = 'hint-item';
+    item.keys.forEach((key, j) => {
+      if (j) span.append(item.keys.length > 2 ? ' ' : ' / ');
+      const kbd = document.createElement('kbd');
+      kbd.textContent = key;
+      span.append(kbd);
+    });
+    span.append(`${item.keys.length ? ' ' : ''}${item.text}`);
+    hint.append(span);
+  });
+}
+narrowScreen.addEventListener('change', renderHint);
+
 function updateTextureLabel() {
   const hd = ornamentSourceStatus.hdEnabled;
   const t = uiText[lang];
@@ -422,7 +448,14 @@ function setLanguage(nextLang: Lang) {
   el('proverb-title').textContent = `“${t.proverbTitle}”`;
   el('proverb-sub').textContent = t.proverbSub;
   el('caption-left').textContent = t.captionLeft;
-  el('gesture-hint').textContent = walk.active ? t.walkHint : t.gestureHint;
+  el('tools-label').textContent = t.toolsLabel;
+  const fmt = (v: number) => v.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+  el('ref-dimensions').textContent = t.dimensions
+    .replace('{L}', fmt(HOUSE_LENGTH))
+    .replace('{D}', fmt(2 * HALF_DEPTH))
+    .replace('{F}', fmt(FLOOR_TOP - GROUND_Y))
+    .replace('{P}', fmt(roofTop - GROUND_Y));
+  renderHint();
 
   el('help-category').textContent = t.helpCategory;
   el('help-title').textContent = t.helpTitle;
@@ -708,7 +741,7 @@ function syncWalkUi() {
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', String(active));
   });
-  el('gesture-hint').textContent = on ? uiText[lang].walkHint : uiText[lang].gestureHint;
+  renderHint();
   updateToolbarLabels();
   updateViewLabels();
 }

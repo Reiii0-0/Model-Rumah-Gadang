@@ -116,10 +116,6 @@
 
       <div id="walk-hud" class="walk-hud" role="status" aria-live="polite" hidden></div>
 
-      <div class="scene-caption">
-        <span id="caption-left">REKONSTRUKSI PROSEDURAL THREE.JS</span>
-        <span id="assumption-label">Fasad dan proporsi mengacu pada foto dokumentasi PDIKM</span>
-      </div>
 
       <section id="time-panel" class="stage-panel time-panel" aria-labelledby="time-title">
         <div class="panel-row">
@@ -155,7 +151,8 @@
         </div>
       </section>
       <div class="toolbar">
-        <div class="tool-group">
+        <div class="tool-group" role="group" aria-labelledby="tools-label">
+          <span id="tools-label" class="tool-label">TAMPILAN</span>
           <button id="door-button" aria-pressed="false" type="button">
             <span class="tool-icon" aria-hidden="true">
               <svg viewBox="0 0 18 18"><rect x="3.2" y="2.5" width="11.6" height="13" rx="1" /><path d="M9 2.5v13M7.2 9h.5m2.6 0h.5" /></svg>
@@ -172,6 +169,8 @@
             </span>
             <span id="cutaway-label">Buka atap</span>
           </button>
+        </div>
+        <div class="tool-group">
           <button id="tour-button" aria-pressed="false" type="button">
             <span class="tool-icon" aria-hidden="true">
               <svg viewBox="0 0 18 18"><path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" /><path d="M13.2 2.4v2.8h-2.8" /></svg>
@@ -212,7 +211,7 @@
         </div>
       </div>
 
-      <p id="gesture-hint" class="gesture-hint">Geser untuk memutar kamera · Gulir untuk zoom · Klik bagian rumah untuk membaca detail · Tekan L untuk Baso Minang</p>
+      <p id="gesture-hint" class="gesture-hint"></p>
     </section>
   </main>
 
@@ -241,6 +240,8 @@
     <h2 id="ref-title">Rujukan Visual Rumah Gadang PDIKM</h2>
     <p id="ref-intro">Seluruh geometri mengacu pada satu bangunan fisik yang sama: Rumah Gadang Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau (PDIKM) di Kelurahan Silaing Bawah, Padang Panjang.</p>
     <div id="reference-gallery"></div>
+    <p class="reference-caption"><strong id="caption-left">REKONSTRUKSI PROSEDURAL THREE.JS</strong> <span id="assumption-label">Fasad dan proporsi mengacu pada foto dokumentasi PDIKM</span></p>
+    <p id="ref-dimensions"></p>
     <p id="ref-material">Panel badan memakai detail foto Pemkot. Pada singkok, mode HD memadukan foto dengan sulur atlas AI.</p>
     <p><a id="ref-plan" href="./references/denah-model.svg" target="_blank" rel="noopener">Denah lantai pamer utama dan jalur masuk (ukuran perkiraan) ↗</a></p>
     <p id="ref-disclosure" class="reference-disclosure">Siluet atap gonjong, fasad depan, ukiran serambi, dan ruang pamer dalam mengacu langsung pada foto di atas. Ukuran metrik presisi, fasad belakang, serta mekanisme ayun engsel pintu merupakan pendekatan prosedural.</p>

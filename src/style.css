@@ -535,7 +535,7 @@ a {
 .stage::before {
   content: 'PDIKM  ·  PADANG PANJANG  ·  SUMATERA BARAT';
   position: absolute;
-  top: 20px;
+  bottom: 124px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
@@ -668,25 +668,6 @@ a {
   color: #faf7f0;
 }
 
-.scene-caption {
-  position: absolute;
-  bottom: 122px;
-  left: 26px;
-  right: 26px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
-  color: var(--ink-muted);
-  pointer-events: none;
-}
-
-.scene-caption span:last-child {
-  letter-spacing: 0.01em;
-}
-
 /* Bottom Architectural Control Dock */
 .toolbar {
   position: absolute;
@@ -710,7 +691,17 @@ a {
 }
 
 .tool-group + .tool-group {
-  padding-left: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.tool-label {
+  align-self: center;
+  margin-right: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
 }
 
 .tool-group button {
@@ -951,14 +942,38 @@ a {
 
 .gesture-hint {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 10px;
-  text-align: center;
-  font-size: 9.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 40px);
   margin: 0;
+  padding: 3px 12px;
+  border: 1px solid #c9baa0;
+  border-radius: 999px;
+  background: #f6f1e6ed;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.hint-item {
+  white-space: nowrap;
+}
+
+.gesture-hint kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-card);
+  font: 700 10px/1.5 var(--font-sans);
+  color: var(--ink);
+  text-align: center;
 }
 
 /* Walk Mode (first-person) */
@@ -1110,6 +1125,13 @@ dialog a {
   font-size: 10px;
 }
 
+.reference-caption strong {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+
 .reference-disclosure {
   background: var(--bg-panel);
   padding: 12px 14px;
@@ -1121,9 +1143,8 @@ body.night .stage {
   background: #141f26;
 }
 
-body.night .scene-caption,
-body.night .gesture-hint {
-  color: #c2cbc6;
+body.night .stage::before {
+  color: rgba(194, 203, 198, 0.55);
 }
 
 /* Clean Screenshot Capture Mode */
@@ -1131,7 +1152,6 @@ body.night .gesture-hint {
 .capture .topbar,
 .capture .sidebar,
 .capture .stage-heading,
-.capture .scene-caption,
 .capture .toolbar,
 .capture .stage-panel,
 .capture .walk-hud,
@@ -1200,9 +1220,6 @@ body.night .gesture-hint {
     row-gap: 4px;
     left: 14px;
     right: 14px;
-  }
-  .scene-caption {
-    bottom: 152px;
   }
   #viewport {
     bottom: 132px;
@@ -1298,14 +1315,6 @@ body.night .gesture-hint {
   .tool-icon svg {
     width: 13px;
     height: 13px;
-  }
-  .scene-caption {
-    bottom: 158px;
-    left: 16px;
-    right: 16px;
-    font-size: 7.5px;
-    gap: 4px;
-    flex-direction: column;
   }
   .gesture-hint {
     font-size: 8px;
