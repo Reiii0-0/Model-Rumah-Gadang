@@ -33,7 +33,7 @@ const snapshot = () => page.evaluate(() => window.__app.snapshot());
 const distance = (s) => Math.hypot(...s.camera.map((v, i) => v - s.target[i]));
 const delta = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
-async function waitForCondition(fn, arg = undefined, timeout = 20000) {
+async function waitForCondition(fn, arg = undefined, timeout = 60000) {
   await page.waitForFunction(fn, arg, { timeout });
 }
 
@@ -43,7 +43,7 @@ async function capturePng(filePath, fullPage = false) {
     window.__app.renderNow();
   });
   try {
-    await page.screenshot({ path: filePath, fullPage, animations: 'disabled', timeout: 60000 });
+    await page.screenshot({ path: filePath, fullPage, animations: 'disabled', timeout: 240000 });
   } finally {
     await page.evaluate(() => window.__app.setPaused(false));
   }
@@ -55,12 +55,16 @@ async function check(name, fn) {
     results.push({ name, status: 'pass' });
     console.log('PASS', name);
   } catch (e) {
-    results.push({ name, status: 'fail', error: e.message });
+    // Name the failing line: several checks share the same wait helpers and messages.
+    const at = e.stack?.split('\n').find((l) => l.includes('test-browser.mjs'))?.trim() ?? '';
+    results.push({ name, status: 'fail', error: `${e.message} ${at}`.trim() });
     console.error('FAIL', name, e.stack ?? e.message);
   }
 }
 
 function monitor(p) {
+  // Software WebGL renders a frame every few seconds, and Playwright's click/tap checks wait on frames.
+  p.setDefaultTimeout(90000);
   p.on('pageerror', (e) => {
     errors.push(e.message);
     console.error('BROWSER', e.message);
@@ -79,7 +83,7 @@ function monitor(p) {
 
 async function ready(p) {
   try {
-    await p.waitForFunction(() => window.__app?.snapshot().frameCount > 5, {}, { timeout: 25000 });
+    await p.waitForFunction(() => window.__app?.snapshot().frameCount > 5, {}, { timeout: 120000 });
   } catch (e) {
     await p.screenshot({ path: join(outputDir, 'startup-error.png'), timeout: 60000 }).catch(() => {});
     console.error(errors);
@@ -356,7 +360,7 @@ try {
   async function holdKey(code, condition, arg) {
     await page.keyboard.down(code);
     try {
-      await waitForCondition(condition, arg, 120000);
+      await waitForCondition(condition, arg, 300000);
     } finally {
       await page.keyboard.up(code);
     }

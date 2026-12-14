@@ -15,7 +15,7 @@ try {
  assert.equal((await snap()).solar.running,true);assert.equal((await snap()).touring,true);
  await page.locator('#tour-button').click();await page.locator('#solar-cycle').click();
  checks.push('First load starts the camera tour and the day cycle');
- const capture=async name=>{await page.evaluate(()=>{window.__app.setPaused(true);window.__app.renderNow()});await page.screenshot({path:`evidence/final/${name}.png`,timeout:60000});await page.evaluate(()=>window.__app.setPaused(false));};
+ const capture=async name=>{await page.evaluate(()=>{window.__app.setPaused(true);window.__app.renderNow()});await page.screenshot({path:`evidence/final/${name}.png`,timeout:240000});await page.evaluate(()=>window.__app.setPaused(false));};
  await page.waitForFunction(()=>window.__app.snapshot().ornamentHDLoaded);
  assert.equal((await snap()).ornamentHDError,'');
  await page.evaluate(()=>window.__app.screenshotView('front'));
