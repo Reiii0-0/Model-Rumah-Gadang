@@ -67,6 +67,12 @@ export function buildInterior(
     emissiveIntensity: 0.65,
     roughness: 0.25,
   });
+  // One glowing material per lamp group, so each group can be dimmed on its own.
+  lampGlass.userData.lampGroup = 'gantung';
+  const tubeGlass = lampGlass.clone();
+  tubeGlass.userData.lampGroup = 'tabung';
+  const lanternGlass = lampGlass.clone();
+  lanternGlass.userData.lampGroup = 'taman';
   const vitrineGlass = new THREE.MeshStandardMaterial({
     color: '#dce8e6',
     transparent: true,
@@ -273,8 +279,9 @@ export function buildInterior(
   //    have a range that ends above the kolong ground and inside the walls; the fixed
   //    downlights cast static shadows (rendered once) so the floor blocks them from the kolong.
   /** Record a lamp: its intensity is restored from baseIntensity when lamps are switched on. */
-  const addLamp = (light: THREE.Light, parent: THREE.Object3D) => {
+  const addLamp = (light: THREE.Light, parent: THREE.Object3D, lampGroup: 'gantung' | 'tabung' | 'taman') => {
     light.userData.baseIntensity = light.intensity;
+    light.userData.lampGroup = lampGroup;
     lampLights.push(light); parent.add(light);
     return light;
   };
@@ -307,7 +314,7 @@ export function buildInterior(
     }
     const light = new THREE.PointLight('#ffe0b1', intensity, distance, 2);
     light.position.set(x, hub, z); light.name = `${name}-source`;
-    addLamp(light, group);
+    addLamp(light, group, 'gantung');
   }
   // Hall chandeliers straight below the tie beams at x = ±4.5, ±10.5.
   for (const x of LAMPS.chandelierX) chandelier(`chandelier-${x}`, x, 0, tieBeamBottomAt(x), chandelierHubY(x), FLOOR_TOP, LAMPS.chandelierDistance, 45);
@@ -324,19 +331,19 @@ export function buildInterior(
     bulb.position.set(x, bottom + .08, 0); group.add(bulb);
     const light = new THREE.PointLight('#ffe0b1', 20, LAMPS.wingDistance, 2);
     light.position.set(x, bottom + .08, 0); light.name = `wing-pendant-source-${sign}`;
-    addLamp(light, group);
+    addLamp(light, group, 'gantung');
   }
 
   // Tube fixtures fixed under the tie beams (Inside_the_PDIKM.JPG), the housing running along z.
   for (const x of LAMPS.tubeX) for (const z of LAMPS.tubeZ) {
     const y = tieBeamBottomAt(x);
     box(group, `tube-housing-${x}-${z}`, [.16, .08, 1.3], [x, y - .04, z], creamShelf);
-    box(group, `tube-diffuser-${x}-${z}`, [.09, .035, 1.18], [x, y - .0975, z], lampGlass);
+    box(group, `tube-diffuser-${x}-${z}`, [.09, .035, 1.18], [x, y - .0975, z], tubeGlass);
     const light = new THREE.SpotLight('#fff1d8', 55, 6, Math.PI * .44, .65, 2);
     light.position.set(x, y - .12, z); light.target.position.set(x, FLOOR_TOP, z);
     light.name = `tube-source-${x}-${z}`;
     staticShadow(light);
-    addLamp(light, group); group.add(light.target);
+    addLamp(light, group, 'tabung'); group.add(light.target);
   }
 
   // Porch lantern hanging from the porch roof ridge over the middle of the porch. It casts a
@@ -352,13 +359,13 @@ export function buildInterior(
     cage.position.set(0, bottom + height / 2, z); lantern.add(cage);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(.22, .14, 6), darkBronze);
     roof.position.set(0, bottom + height + .07, z); lantern.add(roof);
-    const glow = new THREE.Mesh(new THREE.CylinderGeometry(.12, .09, height - .08, 6), lampGlass);
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(.12, .09, height - .08, 6), lanternGlass);
     glow.position.set(0, bottom + height / 2, z); lantern.add(glow);
     const light = new THREE.SpotLight('#ffd9a0', 30, 6, Math.PI * .45, .6, 2);
     light.position.set(0, bottom + .05, z); light.target.position.set(0, PORCH.top, z);
     light.name = 'porch-lantern-source'; light.userData.followsDoor = true;
     staticShadow(light);
-    addLamp(light, group); group.add(light.target);
+    addLamp(light, group, 'taman'); group.add(light.target);
   }
 
   // 6. Inauguration Plaque on Carved Green-and-Red Minang Stand (prasasti peresmian PDIKM in foreground)
@@ -1391,7 +1398,7 @@ registerMuseumItem(dailyLifeVitrine, 'museumSpices', [
     ceilingGroup,
     furniture,
     lampLights,
-    lampMaterials: [lampGlass],
+    lampMaterials: [lampGlass, tubeGlass, lanternGlass],
     museumItems,
   };
 }

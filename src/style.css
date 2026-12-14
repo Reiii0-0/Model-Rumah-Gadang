@@ -776,32 +776,170 @@ a {
   stroke-linecap: round;
 }
 
-.icon-moon {
-  display: none;
-}
-
-body.night .icon-sun {
-  display: none;
-}
-
-body.night .icon-moon {
-  display: block;
-}
-
 .exposure-control {
-  padding-left: 10px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink-secondary);
 }
 
 .exposure-control input[type="range"] {
-  width: 74px;
+  flex: 1;
+  min-width: 0;
   accent-color: var(--marawa-red);
   cursor: pointer;
+}
+
+/* Settings menu (Detail HD, exposure) above the toolbar's gear button */
+.tool-group.settings {
+  position: relative;
+}
+
+.settings-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 6;
+  width: 260px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid #c9baa0;
+  border-radius: 8px;
+  box-shadow: 0 16px 34px rgba(38, 29, 22, 0.18);
+}
+
+.settings-menu[hidden] {
+  display: none;
+}
+
+.settings-menu small {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* Bottom panels: Waktu (left) and Lampu (right), same size and shape */
+.stage-panel {
+  position: absolute;
+  bottom: 110px;
+  z-index: 4;
+  width: 340px;
+  display: grid;
+  grid-template-rows: repeat(3, 34px);
+  row-gap: 6px;
+  padding: 10px 12px;
+  background: #f6f1e6ed;
+  border: 1px solid #c9baa0;
+  border-radius: 8px;
+  color: var(--ink);
+  box-shadow: 0 10px 24px rgba(38, 29, 22, 0.1);
+}
+
+.time-panel {
+  left: 24px;
+}
+
+.lamp-panel {
+  right: 24px;
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.panel-row .panel-title {
+  margin-right: auto;
+}
+
+#solar-time {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--marawa-red);
+}
+
+#solar-hour {
+  width: 100%;
+  accent-color: var(--marawa-red);
+  cursor: ew-resize;
+}
+
+.chip,
+.lamp-switch {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #c9baa0;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip:hover,
+.lamp-switch:hover {
+  border-color: var(--marawa-red);
+  color: var(--marawa-red);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--marawa-gold-soft);
+  border-color: var(--marawa-gold);
+  color: var(--ink);
+}
+
+.chip-cycle {
+  margin-left: auto;
+}
+
+.chip-cycle[aria-pressed="true"] {
+  background: var(--marawa-black);
+  border-color: var(--marawa-black);
+  color: #faf7f0;
+}
+
+.lamp-row .lamp-group {
+  min-width: 78px;
+  margin-right: 4px;
+}
+
+.lamp-switch[aria-pressed="true"] {
+  background: var(--marawa-black);
+  border-color: var(--marawa-black);
+  color: #faf7f0;
+}
+
+.lamp-group[aria-pressed="true"] {
+  background: var(--marawa-red);
+  border-color: var(--marawa-red);
+}
+
+.lamp-group[aria-pressed="mixed"] {
+  border-color: var(--marawa-red);
+  color: var(--marawa-red);
+  background: repeating-linear-gradient(135deg, var(--bg-card) 0 5px, rgba(122, 35, 29, 0.12) 5px 10px);
+}
+
+.lamp-auto[aria-pressed="true"] {
+  background: var(--marawa-gold);
+  border-color: var(--marawa-gold);
+  color: var(--marawa-black);
 }
 
 .exposure-control output {
@@ -995,6 +1133,7 @@ body.night .gesture-hint {
 .capture .stage-heading,
 .capture .scene-caption,
 .capture .toolbar,
+.capture .stage-panel,
 .capture .walk-hud,
 .capture .gesture-hint {
   display: none;
@@ -1051,20 +1190,11 @@ body.night .gesture-hint {
     padding: 6px 8px;
     font-size: 10px;
   }
-  .exposure-control {
-    padding-left: 8px;
-  }
-  .exposure-control input[type="range"] {
-    width: 58px;
-  }
 }
 
 @media (max-width: 900px) {
   .lang-caption {
     display: none;
-  }
-  .exposure-control {
-    padding: 0 4px;
   }
   .toolbar {
     row-gap: 4px;
@@ -1169,14 +1299,6 @@ body.night .gesture-hint {
     width: 13px;
     height: 13px;
   }
-  .exposure-control {
-    width: 100%;
-    justify-content: center;
-    padding: 2px 0;
-  }
-  .exposure-control input[type="range"] {
-    width: 96px;
-  }
   .scene-caption {
     bottom: 158px;
     left: 16px;
@@ -1227,20 +1349,6 @@ body.night .gesture-hint {
     animation-duration: 0.01ms !important;
   }
 }
-
-.environment-panel {position:absolute;left:24px;bottom:150px;z-index:5;max-width:270px;background:#f6f1e6ed;border:1px solid #c9baa0;border-radius:7px;padding:9px 12px;color:#302b27;font-size:12px;}
-.environment-panel summary {cursor:pointer;font-weight:650;min-height:32px;}
-.environment-panel output {margin-left:12px;font-variant-numeric:tabular-nums;}
-.environment-options {display:grid;gap:8px;padding-top:10px;}
-.environment-options button {min-height:40px;border:1px solid #b7a88c;border-radius:4px;background:#eee6d7;color:#302b27;cursor:pointer;}
-.environment-options button[aria-pressed="true"] {background:#7f281e;color:white;}
-.environment-options small {line-height:1.5;}
-@media(max-width:700px){.environment-panel{left:12px;bottom:190px;max-width:215px;padding:6px 9px;font-size:11px;}}
-
-#solar-hour {width:100%;min-height:32px;accent-color:#852e23;cursor:ew-resize;}
-.solar-ticks {display:flex;justify-content:space-between;font-size:10px;margin-top:-10px;}
-
-.environment-options {max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;}
 
 .part-section-heading {
 	display: block;

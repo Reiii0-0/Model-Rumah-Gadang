@@ -7,8 +7,11 @@ import {
 export interface GardenBuild {
   lampMaterials: THREE.MeshStandardMaterial[];
   groundMaterial: THREE.MeshStandardMaterial;
-  /** Perbarui intensitas cahaya lampu taman & efek sinar berdasarkan transisi siang–malam. */
-  updateNight: (nightMix: number, enabled: boolean) => void;
+  /**
+   * Terangkan lampu taman (tiang) dan lampu jalan (bollard) dengan tingkat 0–1. Lampu diatur
+   * lewat intensitas, bukan `visible`, agar jumlah lampu tetap dan shader tidak dikompilasi ulang.
+   */
+  updateLamps: (taman: number, jalan: number) => void;
 }
 
 function makeCanvas(w: number, h: number) {
@@ -901,10 +904,14 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     emissiveIntensity: 0.2,
     roughness: 0.2,
   });
+  // Kaca bollard memakai material sendiri agar bisa dinyalakan terpisah dari tiang lampu.
+  const bollardGlassMat = lampHeadMat.clone();
   const glowTex = createGlowTexture();
 
   const nightLights: { light: THREE.PointLight; baseIntensity: number }[] = [];
-  const glowSprites: { sprite: THREE.Sprite; baseOpacity: number }[] = [];
+  type Glow = { sprite: THREE.Sprite; baseOpacity: number };
+  const postGlows: Glow[] = [];
+  const bollardGlows: Glow[] = [];
 
   /**
    * Tambah tiang lampu taman melengkung dengan PointLight nyata dan halo cahaya hangat (tanpa kerucut).
@@ -978,7 +985,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     sprite.position.set(hx, hy - 0.06, hz);
     sprite.scale.set(1.45, 1.45, 1);
     group.add(sprite);
-    glowSprites.push({ sprite, baseOpacity: 0.92 });
+    postGlows.push({ sprite, baseOpacity: 0.92 });
 
     garden.add(group);
   }
@@ -1029,7 +1036,7 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     body.castShadow = true;
     b.add(body);
 
-    const glass = new THREE.Mesh(bollardGlassGeo, lampHeadMat);
+    const glass = new THREE.Mesh(bollardGlassGeo, bollardGlassMat);
     glass.position.y = 0.34;
     b.add(glass);
 
@@ -1049,24 +1056,24 @@ export function buildGarden(siteRoot: THREE.Group, scene: THREE.Scene): GardenBu
     glow.position.y = 0.34;
     glow.scale.set(0.68, 0.68, 1);
     b.add(glow);
-    glowSprites.push({ sprite: glow, baseOpacity: 0.78 });
+    bollardGlows.push({ sprite: glow, baseOpacity: 0.78 });
 
     garden.add(b);
   }
 
-  function updateNight(nightMix: number, enabled: boolean) {
-    // Mulai menyala halus saat senja (nightMix > 0.15) dan terang penuh saat malam
-    const glowFactor = enabled ? THREE.MathUtils.smoothstep(nightMix, 0.12, 0.72) : 0;
-    lampHeadMat.emissiveIntensity = glowFactor > 0.01 ? 0.3 + glowFactor * 3.2 : 0;
-    for (const { light, baseIntensity } of nightLights) {
-      light.visible = glowFactor > 0.01;
-      light.intensity = baseIntensity * glowFactor;
+  const glow = (material: THREE.MeshStandardMaterial, sprites: Glow[], level: number) => {
+    material.emissiveIntensity = level > 0.01 ? 0.3 + level * 3.2 : 0;
+    for (const { sprite, baseOpacity } of sprites) {
+      sprite.visible = level > 0.01; // sprite bukan lampu: menyembunyikannya tidak mengompilasi shader
+      sprite.material.opacity = baseOpacity * level;
     }
-    for (const { sprite, baseOpacity } of glowSprites) {
-      sprite.visible = glowFactor > 0.01;
-      sprite.material.opacity = baseOpacity * glowFactor;
-    }
+  };
+
+  function updateLamps(taman: number, jalan: number) {
+    glow(lampHeadMat, postGlows, taman);
+    for (const { light, baseIntensity } of nightLights) light.intensity = baseIntensity * taman;
+    glow(bollardGlassMat, bollardGlows, jalan);
   }
 
-  return { lampMaterials: [], groundMaterial, updateNight };
+  return { lampMaterials: [lampHeadMat, bollardGlassMat], groundMaterial, updateLamps };
 }

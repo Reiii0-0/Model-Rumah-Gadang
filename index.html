@@ -121,29 +121,41 @@
         <span id="assumption-label">Fasad dan proporsi mengacu pada foto dokumentasi PDIKM</span>
       </div>
 
-      <details class="environment-panel">
-        <summary><span id="environment-title">Cahaya &amp; skala</span> <output id="solar-time">10:00</output></summary>
-        <div class="environment-options">
-          <label for="solar-hour"><span id="solar-hour-label">Waktu (00–24 jam)</span></label>
-          <input id="solar-hour" type="range" min="0" max="24" step="0.05" value="10" aria-describedby="solar-time" />
-          <div class="solar-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-          <button id="solar-cycle" type="button" aria-pressed="false">Siklus matahari–bulan</button>
-          <button id="interior-lamps" type="button" aria-pressed="true">Lampu ruangan</button>
-          <button id="texture-hd" type="button" aria-pressed="true">Detail HD / foto</button>
-          <small id="texture-status">Badan dari foto Pemkot. Sulur singkok HD dibantu AI.</small>
-          <button id="human-scale" type="button" aria-pressed="false">Acuan manusia 175 cm</button>
-          <small>Siklus demonstrasi 4 menit. Denah 56 × 12,7 m; puncak sekitar 29,5 m mengikuti rasio foto. Pengunjung 175 cm; mata 164 cm. Tinggi adalah estimasi visual, bukan hasil survei lapangan.</small>
+      <section id="time-panel" class="stage-panel time-panel" aria-labelledby="time-title">
+        <div class="panel-row">
+          <h2 id="time-title" class="panel-title">Waktu</h2>
+          <output id="solar-time" for="solar-hour">10:00</output>
         </div>
-      </details>
+        <div class="panel-row">
+          <input id="solar-hour" type="range" min="0" max="24" step="0.05" value="10" aria-label="Waktu (00–24 jam)" aria-describedby="solar-time" />
+        </div>
+        <div id="time-presets" class="panel-row chip-row" role="group" aria-label="Waktu cepat">
+          <button class="chip" type="button" data-hour="7" aria-pressed="false">Pagi</button>
+          <button class="chip" type="button" data-hour="12" aria-pressed="false">Siang</button>
+          <button class="chip" type="button" data-hour="17.75" aria-pressed="false">Senja</button>
+          <button class="chip" type="button" data-hour="20" aria-pressed="false">Malam</button>
+          <button id="solar-cycle" class="chip chip-cycle" type="button" aria-pressed="false">▶ Siklus</button>
+        </div>
+      </section>
+
+      <section id="lamp-panel" class="stage-panel lamp-panel" aria-labelledby="lamp-title">
+        <div class="panel-row">
+          <h2 id="lamp-title" class="panel-title">Lampu</h2>
+          <button id="lamp-auto" class="lamp-switch lamp-auto" type="button" aria-pressed="true">Otomatis</button>
+        </div>
+        <div class="panel-row lamp-row">
+          <button id="lamp-indoor" class="lamp-switch lamp-group" type="button" data-lamp-group="indoor" aria-pressed="true">Dalam</button>
+          <button class="lamp-switch" type="button" data-lamp="gantung" aria-pressed="true">Gantung</button>
+          <button class="lamp-switch" type="button" data-lamp="tabung" aria-pressed="true">Tabung</button>
+        </div>
+        <div class="panel-row lamp-row">
+          <button id="lamp-outdoor" class="lamp-switch lamp-group" type="button" data-lamp-group="outdoor" aria-pressed="true">Luar</button>
+          <button class="lamp-switch" type="button" data-lamp="taman" aria-pressed="true">Taman</button>
+          <button class="lamp-switch" type="button" data-lamp="jalan" aria-pressed="true">Jalan</button>
+        </div>
+      </section>
       <div class="toolbar">
         <div class="tool-group">
-          <button id="day-night" aria-pressed="false" type="button">
-            <span class="tool-icon" aria-hidden="true">
-              <svg class="icon-sun" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.4" /><path d="M9 2v2.1M9 13.9V16M2 9h2.1M13.9 9H16M4.1 4.1l1.5 1.5M12.4 12.4l1.5 1.5M13.9 4.1l-1.5 1.5M5.6 12.4l-1.5 1.5" /></svg>
-              <svg class="icon-moon" viewBox="0 0 18 18"><path d="M14.2 11.4A5.8 5.8 0 0 1 6.6 3.8a5.8 5.8 0 1 0 7.6 7.6Z" /></svg>
-            </span>
-            <span id="light-label">Siang</span>
-          </button>
           <button id="door-button" aria-pressed="false" type="button">
             <span class="tool-icon" aria-hidden="true">
               <svg viewBox="0 0 18 18"><rect x="3.2" y="2.5" width="11.6" height="13" rx="1" /><path d="M9 2.5v13M7.2 9h.5m2.6 0h.5" /></svg>
@@ -181,11 +193,23 @@
             <span id="reset-label">Reset</span>
           </button>
         </div>
-        <label class="exposure-control" for="exposure">
-          <span id="exposure-label">Eksposur</span>
-          <input id="exposure" type="range" min="0.5" max="1.8" step="0.05" value="1.1" />
-          <output id="exposure-value">1.10</output>
-        </label>
+        <div class="tool-group settings">
+          <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="Pengaturan">
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.4" /><path d="M9 1.8v2.1M9 14.1v2.1M1.8 9h2.1M14.1 9h2.1M3.9 3.9l1.5 1.5M12.6 12.6l1.5 1.5M14.1 3.9l-1.5 1.5M5.4 12.6l-1.5 1.5" /></svg>
+            </span>
+          </button>
+          <div id="settings-menu" class="settings-menu" role="group" aria-labelledby="settings-title" hidden>
+            <p id="settings-title" class="panel-title">Pengaturan</p>
+            <button id="texture-hd" class="lamp-switch" type="button" aria-pressed="true">Detail HD / foto</button>
+            <small id="texture-status">Badan dari foto Pemkot. Sulur singkok HD dibantu AI.</small>
+            <label class="exposure-control" for="exposure">
+              <span id="exposure-label">Eksposur</span>
+              <input id="exposure" type="range" min="0.5" max="1.8" step="0.05" value="1.1" />
+              <output id="exposure-value" for="exposure">1.10</output>
+            </label>
+          </div>
+        </div>
       </div>
 
       <p id="gesture-hint" class="gesture-hint">Geser untuk memutar kamera · Gulir untuk zoom · Klik bagian rumah untuk membaca detail · Tekan L untuk Baso Minang</p>

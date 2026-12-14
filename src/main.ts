@@ -6,7 +6,6 @@ import { buildHouse } from './model/house';
 import type { ModelPhase } from './model/house';
 import { createDaylight } from './scene/daylight';
 import { buildGarden } from './scene/garden';
-import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
 import { ANJUANG_EDGE_X,BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,PORCH,PORCH_ROOF,STAIRS,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
 import { WalkMode } from './walk/walkMode';
@@ -70,8 +69,16 @@ controls.autoRotateSpeed = 1.0;
 
 const daylight = createDaylight(scene);
 const {sun,hemi} = daylight;
-const humanScale = createHumanScale();humanScale.position.y = GROUND_Y;scene.add(humanScale);
-let lampsEnabled=true;
+/** Lamp kinds, each switched by intensity (lights) and emissive (glass); never by `visible`. */
+type LampKind = 'gantung' | 'tabung' | 'taman' | 'jalan';
+const LAMP_KINDS: LampKind[] = ['gantung', 'tabung', 'taman', 'jalan'];
+const LAMP_GROUPS = { indoor: ['gantung', 'tabung'], outdoor: ['taman', 'jalan'] } as const satisfies Record<string, readonly LampKind[]>;
+const lampOn: Record<LampKind, boolean> = { gantung: true, tabung: true, taman: true, jalan: true };
+const lampLevel: Record<LampKind, number> = { gantung: 0, tabung: 0, taman: 0, jalan: 0 };
+/** Automatic: every lamp follows the time of day, on from dusk to night. */
+let lampAuto = true;
+/** Quick time chips in the Waktu panel (hours). */
+const TIME_PRESETS = [7, 12, 17.75, 20] as const;
 let lightPresetTarget: number | null = 10;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -333,7 +340,6 @@ function updateWindowLabel() {
 function updateToolbarLabels() {
   updateWindowLabel();
   const t = uiText[lang];
-  el('light-label').textContent = night ? t.nightLabel : t.dayLabel;
   el('door-label').textContent = door.open ? t.doorCloseLabel : t.doorOpenLabel;
   el('cutaway-label').textContent = cutaway ? t.cutawayCloseLabel : t.cutawayOpenLabel;
   el('tour-label').textContent = touring ? t.tourStopLabel : t.tourStartLabel;
@@ -343,13 +349,31 @@ function updateToolbarLabels() {
 
 function updateTextureLabel() {
   const hd = ornamentSourceStatus.hdEnabled;
-  const minang = lang === 'min';
-  el('texture-hd').textContent = 'Detail HD / foto';
+  const t = uiText[lang];
+  el('texture-hd').textContent = t.textureHd;
   el('texture-hd').setAttribute('aria-pressed', String(hd));
-  if (hd) {
-    el('texture-status').textContent = minang ? 'Badan mamakai foto Pemkot. Sulur singkok HD dibantu AI.' : 'Badan dari foto Pemkot. Sulur singkok HD dibantu AI.';
-  } else {
-    el('texture-status').textContent = minang ? 'Potongan foto PDIKM' : 'Cuplikan foto PDIKM';
+  el('texture-status').textContent = hd ? t.textureStatusHd : t.textureStatusBasic;
+}
+
+function syncTimeUi() {
+  const t = uiText[lang];
+  const running = daylight.snapshot().running;
+  document.querySelectorAll<HTMLButtonElement>('#time-presets [data-hour]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(!running && lightPresetTarget === Number(b.dataset.hour)));
+  });
+  const cycle = el('solar-cycle');
+  cycle.setAttribute('aria-pressed', String(running));
+  cycle.textContent = running ? t.cycleStop : t.cycleStart;
+}
+
+function syncLampUi() {
+  el('lamp-auto').setAttribute('aria-pressed', String(lampAuto));
+  document.querySelectorAll<HTMLButtonElement>('[data-lamp]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(lampOn[b.dataset.lamp as LampKind]));
+  });
+  for (const [group, kinds] of Object.entries(LAMP_GROUPS)) {
+    const on = kinds.filter((k) => lampOn[k]).length;
+    el(`lamp-${group}`).setAttribute('aria-pressed', on === kinds.length ? 'true' : on === 0 ? 'false' : 'mixed');
   }
 }
 
@@ -358,11 +382,24 @@ function setLanguage(nextLang: Lang) {
   const t = uiText[lang];
   document.documentElement.lang = lang === 'min' ? 'min' : 'id';
   const isMin = lang === 'min';
-  el('environment-title').textContent=isMin?'Cahayo & skala':'Cahaya & skala';
-  el('solar-hour-label').textContent=isMin?'Waktu (00–24 jam)':'Waktu (00–24 jam)';
-  el('solar-cycle').textContent=isMin?'Siklus matohari–bulan':'Siklus matahari–bulan';
-  el('interior-lamps').textContent=isMin?'Lampu ruangan':'Lampu ruangan';
-  el('human-scale').textContent=isMin?'Acuan urang 175 cm':'Acuan manusia 175 cm';
+  el('time-title').textContent = t.timeTitle;
+  el('solar-hour').setAttribute('aria-label', t.timeSlider);
+  el('time-presets').setAttribute('aria-label', t.timePresetGroup);
+  document.querySelectorAll<HTMLButtonElement>('#time-presets [data-hour]').forEach((b) => {
+    b.textContent = t.timePresets[Number(b.dataset.hour) as (typeof TIME_PRESETS)[number]];
+  });
+  el('solar-cycle').title = t.cycleTitle;
+  el('lamp-title').textContent = t.lampTitle;
+  el('lamp-auto').textContent = t.lampAuto;
+  el('lamp-auto').title = t.lampAutoTitle;
+  el('lamp-indoor').textContent = t.lampIndoor;
+  el('lamp-outdoor').textContent = t.lampOutdoor;
+  document.querySelectorAll<HTMLButtonElement>('[data-lamp]').forEach((b) => {
+    b.textContent = t.lampNames[b.dataset.lamp as LampKind];
+  });
+  el('settings-button').setAttribute('aria-label', t.settingsLabel);
+  el('settings-button').title = t.settingsLabel;
+  el('settings-title').textContent = t.settingsLabel;
   el('lang-toggle').setAttribute('aria-pressed', String(isMin));
   el('lang-pill-id').classList.toggle('active', !isMin);
   el('lang-pill-min').classList.toggle('active', isMin);
@@ -409,6 +446,7 @@ function setLanguage(nextLang: Lang) {
   updateToolbarLabels();
   renderReferenceGallery();
   updateTextureLabel();
+  syncTimeUi();
 }
 
 function toggleLanguage() {
@@ -710,14 +748,17 @@ function toggleDoor(): string | null {
   return refused;
 }
 
-function toggleNight() {
+/** Move the sun to a fixed hour (time chips); the frame loop eases toward it. */
+function goToHour(hour: number) {
   daylight.setRunning(false);
-  el('solar-cycle').setAttribute('aria-pressed','false');
-  night = !night;
-  lightPresetTarget=night?22:10;
-  document.body.classList.toggle('night', night);
-  el('day-night').setAttribute('aria-pressed', String(night));
-  el('light-label').textContent = night ? uiText[lang].nightLabel : uiText[lang].dayLabel;
+  lightPresetTarget = hour;
+  syncTimeUi();
+}
+
+/** N: alternate between the Siang and Malam chips. */
+function toggleNight() {
+  const goNight = lightPresetTarget === 20 ? false : lightPresetTarget === 12 ? true : nightMix <= 0.5;
+  goToHour(goNight ? 20 : 12);
 }
 
 function toggleTour() {
@@ -748,24 +789,53 @@ document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) =>
 );
 el('lang-toggle').addEventListener('click', toggleLanguage);
 el('reset-camera').addEventListener('click', () => setView('perspective'));
-el('day-night').addEventListener('click', toggleNight);
 el<HTMLInputElement>('solar-hour').addEventListener('input',(event)=>{
   daylight.setRunning(false);lightPresetTarget=null;
   daylight.setHour(Number((event.target as HTMLInputElement).value));
   nightMix = daylight.update(0);
-  el('solar-cycle').setAttribute('aria-pressed','false');
+  syncTimeUi();
 });
+document.querySelectorAll<HTMLButtonElement>('#time-presets [data-hour]').forEach((b) =>
+  b.addEventListener('click', () => goToHour(Number(b.dataset.hour)))
+);
 el('solar-cycle').addEventListener('click',()=>{
   const running=!daylight.snapshot().running;daylight.setRunning(running);lightPresetTarget=null;
-  el('solar-cycle').setAttribute('aria-pressed',String(running));
+  syncTimeUi();
 });
-reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){daylight.setRunning(false);el('solar-cycle').setAttribute('aria-pressed','false');}});
+reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){daylight.setRunning(false);syncTimeUi();}});
+el('lamp-auto').addEventListener('click', () => {
+  lampAuto = !lampAuto;
+  syncLampUi();
+});
+document.querySelectorAll<HTMLButtonElement>('[data-lamp]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const kind = b.dataset.lamp as LampKind;
+    lampAuto = false;
+    lampOn[kind] = !lampOn[kind];
+    syncLampUi();
+  })
+);
+for (const [group, kinds] of Object.entries(LAMP_GROUPS)) {
+  el(`lamp-${group}`).addEventListener('click', () => {
+    const on = !kinds.every((k) => lampOn[k]);
+    lampAuto = false;
+    for (const k of kinds) lampOn[k] = on;
+    syncLampUi();
+  });
+}
+const settingsMenu = el('settings-menu');
+function setSettingsOpen(open: boolean) {
+  settingsMenu.hidden = !open;
+  el('settings-button').setAttribute('aria-expanded', String(open));
+}
+el('settings-button').addEventListener('click', () => setSettingsOpen(settingsMenu.hidden !== false));
+document.addEventListener('pointerdown', (e) => {
+  if (!settingsMenu.hidden && !(e.target instanceof Node && el('settings-button').parentElement!.contains(e.target))) setSettingsOpen(false);
+});
 el('texture-hd').addEventListener('click',()=>{
   const enabled=!ornamentSourceStatus.hdEnabled;setHDTexture(enabled);
   updateTextureLabel();
 });
-el('interior-lamps').addEventListener('click',()=>{lampsEnabled=!lampsEnabled;el('interior-lamps').setAttribute('aria-pressed',String(lampsEnabled));});
-el('human-scale').addEventListener('click',()=>{humanScale.visible=!humanScale.visible;el('human-scale').setAttribute('aria-pressed',String(humanScale.visible));});
 el('window-button').addEventListener('click',()=>{
   house.shutters.toggle();
   updateWindowLabel();
@@ -805,6 +875,11 @@ for (const name of ['help', 'references']) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !settingsMenu.hidden) {
+    setSettingsOpen(false);
+    el('settings-button').focus();
+    return;
+  }
   if (!isAppShortcut(e)) return;
   const key = e.key.toLowerCase();
   if (walk.active) {
@@ -869,20 +944,24 @@ function frame(time: number) {
     daylight.setHour(Math.abs(diff)<.01?targetHour:skyState.hour+diff*(1-Math.exp(-5*dt)));
   }
   nightMix=daylight.update(dt);
-  if(skyState.running || lightPresetTarget===null) {
-    night=nightMix>.5;
-    document.body.classList.toggle('night',night);
-    el('day-night').setAttribute('aria-pressed',String(night));
-    el('light-label').textContent=night?uiText[lang].nightLabel:uiText[lang].dayLabel;
+  if (night !== nightMix > .5) {
+    night = nightMix > .5;
+    document.body.classList.toggle('night', night);
   }
-  // Switch lamps by intensity: toggling visible would recompile every lit shader.
-  for(const light of house.lampLights) light.intensity=lampsEnabled?light.userData.baseIntensity:0;
+  // Lamps by intensity and emissive: toggling visible would recompile every lit shader.
+  const autoLevel = THREE.MathUtils.smoothstep(nightMix, 0.12, 0.72);
+  for (const k of LAMP_KINDS) lampLevel[k] = lampAuto ? autoLevel : lampOn[k] ? 1 : 0;
+  if (lampAuto && LAMP_KINDS.some((k) => lampOn[k] !== autoLevel > 0.5)) {
+    for (const k of LAMP_KINDS) lampOn[k] = autoLevel > 0.5;
+    syncLampUi();
+  }
+  for (const light of house.lampLights) light.intensity = light.userData.baseIntensity * lampLevel[light.userData.lampGroup as LampKind];
   if(door.angle!==lastDoorAngle) {
     lastDoorAngle=door.angle;
     for(const light of house.lampLights) if(light.userData.followsDoor && light instanceof THREE.SpotLight) light.shadow.needsUpdate=true;
   }
-  for(const material of house.lampMaterials) material.emissiveIntensity=lampsEnabled?1.8:0;
-  garden.updateNight(nightMix, lampsEnabled);
+  for (const material of house.lampMaterials) material.emissiveIntensity = 1.8 * lampLevel[material.userData.lampGroup as LampKind];
+  garden.updateLamps(lampLevel.taman, lampLevel.jalan);
   const hours=daylight.snapshot().hour;
   if(document.activeElement!==el('solar-hour')) el<HTMLInputElement>('solar-hour').value=String(hours);
   el('solar-time').textContent=`${String(Math.floor(hours)).padStart(2,'0')}:${String(Math.floor(hours%1*60)).padStart(2,'0')}`;
@@ -922,12 +1001,14 @@ const diagnostics = {
       sun: new THREE.Vector3().fromArray(daylight.snapshot().sunDiscPosition).project(camera).toArray(),
       moon: new THREE.Vector3().fromArray(daylight.snapshot().moonDiscPosition).project(camera).toArray(),
     },
-    lampsEnabled,
+    lampsEnabled: LAMP_KINDS.some((k) => lampLevel[k] > 0),
+    lampAuto,
+    lampLevels: { ...lampLevel },
+    programs: renderer.info.programs?.length ?? 0,
     kolongClear: BEAM_BOTTOM,
     lampPositions: house.lampLights.map(l=>new THREE.Vector3().setFromMatrixPosition(l.matrixWorld).toArray()),
     playerHeight: PLAYER_HEIGHT,
     eyeHeight: EYE_HEIGHT,
-    scaleVisible:humanScale.visible,
     windows: house.shutters.states.map(s=>({open:s.open, angle:s.angle})),
     doorOpen: door.open,
     doorAngle: Math.abs(door.angle), // swing magnitude; the leaves open inwards (negative angle)
