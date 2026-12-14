@@ -77,11 +77,28 @@ async function ready(p) {
   }
 }
 
+/** The page opens with the camera tour and the day cycle running; the checks need a still scene. */
+async function stopIntroMotion(p) {
+  const s = await p.evaluate(() => window.__app.snapshot());
+  assert.equal(s.touring, true, 'camera tour runs on first load');
+  assert.equal(s.solar.running, true, 'day cycle runs on first load');
+  await p.locator('#tour-button').click();
+  // On phones the Waktu panel starts folded, so press the cycle button directly.
+  await p.locator('#solar-cycle').evaluate((b) => b.click());
+  await p.locator('#solar-hour').evaluate((input) => {
+    input.value = '10';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await p.waitForFunction(() => Math.abs(window.__app.snapshot().solar.hour - 10) < 0.01);
+  await p.locator('#reset-camera').click();
+}
+
 try {
   page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
   monitor(page);
   await page.goto('http://127.0.0.1:4173');
   await ready(page);
+  await stopIntroMotion(page);
 
   await check('WebGL context, nine architectural parts + sixteen museum items, antialias and shadow map', async () => {
     const s = await snapshot();
@@ -99,19 +116,26 @@ try {
 
   await check('All nine architectural part buttons and museum exhibit buttons select, highlight and describe their component', async () => {
     for (const id of ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior', 'rangkiang', 'museumSongket']) {
+      await page.locator(id.startsWith('museum') ? '#tab-museum' : '#tab-architecture').click();
       await page.locator(`[data-part="${id}"]`).click();
       assert.equal((await snapshot()).selected, id);
       assert.ok((await page.locator('#detail-description').textContent()).length > 40);
     }
     await page.locator('#clear-selection').click();
     assert.equal((await snapshot()).selected, null);
+    // Focusing interior or museum parts opens the roof; close it for the next checks.
+    if ((await snapshot()).cutaway) await page.locator('#cutaway-button').click();
+    await page.locator('#tab-architecture').click();
+    await page.locator('#reset-camera').click();
   });
 
   await check('Bilingual translation toggle switches between Bahasa Indonesia (ID) and Baso Minang (MIN)', async () => {
     assert.equal((await snapshot()).lang, 'id');
     await page.locator('#lang-toggle').click();
     assert.equal((await snapshot()).lang, 'min');
-    assert.equal(await page.locator('#parts-heading').textContent(), 'Bagian Bangunan Adat');
+    assert.equal(await page.locator('#mode-walk-label').textContent(), 'Bajalan');
+    assert.equal(await page.locator('#time-presets [data-hour="17.75"]').textContent(), 'Sanjo');
+    assert.equal(await page.locator('#tab-architecture .tab-name').textContent(), 'Arsitektur');
     await page.locator('[data-part="stairs"]').click();
     assert.equal(await page.locator('#detail-title').textContent(), 'Janjang Naiak');
     assert.ok((await page.locator('#detail-description').textContent()).includes('Janjang batu'));
@@ -119,7 +143,23 @@ try {
     await page.keyboard.press('l');
     assert.equal((await snapshot()).lang, 'id');
     assert.equal(await page.locator('#detail-title').textContent(), 'Tangga Masuk');
+    assert.equal(await page.locator('#mode-walk-label').textContent(), 'Jalan');
+    assert.equal(await page.locator('#time-presets [data-hour="17.75"]').textContent(), 'Senja');
     await page.locator('#clear-selection').click();
+  });
+
+  await check('Sidebar tabs split architecture and museum parts, keyboard and selection follow', async () => {
+    assert.equal(await page.locator('#tab-architecture').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#parts-list [data-part="roof"]').isVisible(), true);
+    assert.equal(await page.locator('#parts-list [data-part="museumSongket"]').count(), 0);
+    await page.locator('#tab-museum').click();
+    assert.equal(await page.locator('#tab-museum').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#parts-list [data-part="museumSongket"]').isVisible(), true);
+    assert.match(await page.locator('#tab-museum .tab-count').textContent(), /16/);
+    await page.locator('#tab-museum').focus();
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.locator('#tab-architecture').getAttribute('aria-selected'), 'true');
+    await page.locator('#reset-camera').click();
   });
 
   await check('Raycaster selection with a real mouse click on the stairs', async () => {
@@ -221,7 +261,7 @@ try {
 
   await check('Night mode changes ambient, sun color/intensity and scene', async () => {
     const before = await snapshot();
-    await page.locator('#day-night').click();
+    await page.locator('#time-presets [data-hour="20"]').click();
     await waitForCondition(() => window.__app.snapshot().nightMix > 0.95);
     const s = await snapshot();
     assert.equal(s.night, true);
@@ -232,14 +272,48 @@ try {
     await capturePng('evidence/final/night.png');
   });
 
+  await check('Lamp groups switch by intensity only: eleven lamps, no shader recompiles', async () => {
+    let s = await snapshot();
+    assert.equal(s.lampAuto, true);
+    assert.equal(s.lampPositions.length, 11);
+    assert.ok(s.lampIntensity.gantung > 0, 'auto lamps on at night');
+    const programs = s.programs;
+    await page.locator('#lamp-indoor').click();
+    s = await snapshot();
+    assert.equal(s.lampAuto, false);
+    assert.equal(await page.locator('#lamp-auto').getAttribute('aria-pressed'), 'false');
+    await waitForCondition(() => window.__app.snapshot().lampIntensity.gantung === 0);
+    s = await snapshot();
+    assert.equal(s.lampIntensity.tabung, 0);
+    assert.ok(s.lampIntensity.taman > 0, 'outdoor group untouched');
+    assert.equal(await page.locator('#lamp-indoor').getAttribute('aria-pressed'), 'false');
+    await page.locator('[data-lamp="gantung"]').click();
+    await waitForCondition(() => window.__app.snapshot().lampIntensity.gantung > 0);
+    assert.equal(await page.locator('#lamp-indoor').getAttribute('aria-pressed'), 'mixed');
+    await page.locator('#lamp-outdoor').click();
+    await waitForCondition(() => window.__app.snapshot().lampLevels.jalan === 0);
+    s = await snapshot();
+    assert.equal(s.lampIntensity.taman, 0);
+    assert.equal(s.lampPositions.length, 11);
+    await waitForCondition((f) => window.__app.snapshot().frameCount >= f + 2, s.frameCount);
+    assert.equal((await snapshot()).programs, programs, 'lamp toggles must not compile new shaders');
+    await page.locator('#lamp-auto').click();
+    await waitForCondition(() => window.__app.snapshot().lampIntensity.tabung > 0);
+    assert.equal((await snapshot()).lampAuto, true);
+  });
+
   await check('Exposure slider changes the renderer, keyboard accessible', async () => {
+    await page.locator('#settings-button').click();
+    assert.equal(await page.locator('#settings-button').getAttribute('aria-expanded'), 'true');
     await page.locator('#exposure').focus();
     await page.keyboard.press('Home');
     for (let i = 0; i < 18; i++) await page.keyboard.press('ArrowRight');
     assert.ok(Math.abs((await snapshot()).exposure - 1.4) < 0.01);
     await page.keyboard.press('Home');
     for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
-    await page.locator('#day-night').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#settings-menu').isHidden(), true);
+    await page.keyboard.press('n');
     await waitForCondition(() => window.__app.snapshot().nightMix < 0.05);
   });
 
@@ -279,14 +353,17 @@ try {
   }
 
   await check('Walk mode: J/button enters first person, WASD moves, closed door blocks, Esc restores orbit', async () => {
-    await page.locator('#walk-button').click();
+    await page.locator('#mode-walk').click();
     await waitForCondition(() => window.__app.snapshot().walking);
     let w = await walkSnap();
     assert.equal(w.active, true);
     assert.deepEqual([w.x, w.z, w.yaw], [0, 35, 0]); // spawn on the path, facing the house
     assert.equal(await page.locator('#zoom-in').isDisabled(), true);
-    assert.equal(await page.locator('#walk-button').getAttribute('aria-pressed'), 'true');
-    assert.match(await page.locator('#gesture-hint').textContent(), /W A S D/);
+    assert.equal(await page.locator('#mode-walk').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#mode-orbit').getAttribute('aria-pressed'), 'false');
+    assert.ok(await page.locator('#gesture-hint kbd').count() > 0);
+    assert.match(await page.locator('#gesture-hint').textContent(), /W\s*A\s*S\s*D/);
+    assert.match(await page.locator('#context-label').textContent(), /Jalan/);
     await capturePng('evidence/final/walk-entrance.png');
 
     await page.locator('canvas').hover();
@@ -314,6 +391,7 @@ try {
     assert.ok(distance(s) > 12, 'orbit camera restored');
     assert.equal(await page.locator('#zoom-in').isDisabled(), false);
     assert.equal(await page.locator('#walk-hud').isHidden(), true);
+    assert.equal(await page.locator('#mode-orbit').getAttribute('aria-pressed'), 'true');
 
     await page.keyboard.press('KeyJ');
     await waitForCondition(() => window.__app.snapshot().walking);
@@ -359,12 +437,10 @@ try {
       await page.mouse.click(cx, cy);
       await waitForCondition(() => window.__app.snapshot().selected === 'interior');
 
+      // The collider debug view is only available with ?debug in the URL.
       await page.keyboard.press('Backquote');
-      await waitForCondition(() => document.querySelector('#walk-hud').textContent.includes('collider aktif'));
-      assert.equal((await walkSnap()).debug, true);
-      await capturePng('evidence/final/walk-debug.png');
+      assert.equal((await walkSnap()).debug, false);
     } finally {
-      if ((await walkSnap()).debug) await page.keyboard.press('Backquote');
       if ((await snapshot()).walking) {
         await page.keyboard.press('Escape');
         await waitForCondition(() => !window.__app.snapshot().walking);
@@ -388,12 +464,12 @@ try {
 
     await page.keyboard.press('KeyL');
     await waitForCondition(() => window.__app.snapshot().lang === 'min');
-    assert.equal(await page.locator('#walk-label').textContent(), 'Baranti bajalan');
-    assert.match(await page.locator('#view-label').textContent(), /Bajalan/);
+    assert.equal(await page.locator('#mode-walk').getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('#context-label').textContent(), /Bajalan/);
     await page.keyboard.press('KeyL');
     await waitForCondition(() => window.__app.snapshot().lang === 'id');
 
-    await page.locator('#walk-button').click();
+    await page.locator('#mode-orbit').click();
     await waitForCondition(() => !window.__app.snapshot().walking);
     assert.equal((await snapshot()).view, 'interior');
     await page.locator('#reset-camera').click();
@@ -402,7 +478,7 @@ try {
   await check('Entrance regression: centre click, E, continuous straight aisle, calibrated FOV and real carving texture', async () => {
     await waitForCondition(() => window.__app.snapshot().ornamentPhotoLoaded);
     assert.equal((await snapshot()).ornamentPhotoError, '');
-    await page.locator('#walk-button').click();
+    await page.locator('#mode-walk').click();
     await page.keyboard.press('KeyE');
     assert.equal((await snapshot()).doorOpen, false, 'E cannot open a distant door');
     await teleport(0,doorZ+1.34);
@@ -472,14 +548,14 @@ try {
     assert.ok((await response.text()).includes('CC BY-SA'));
   });
 
-  await check('Seven camera presets, cutaway view, and full model screenshots', async () => {
+  await check('Eight camera presets, cutaway view, and full model screenshots', async () => {
     await page.evaluate(() => document.body.classList.add('capture'));
     try {
       await waitForCondition(
         (prev) => window.__app.snapshot().frameCount >= prev + 2,
         (await snapshot()).frameCount
       );
-      for (const view of ['front', 'side', 'back', 'perspective', 'interior', 'kolong', 'ukiran']) {
+      for (const view of ['front', 'side', 'back', 'perspective', 'masuk', 'interior', 'kolong', 'ukiran']) {
         await page.evaluate((v) => window.__app.screenshotView(v), view);
         await capturePng(`evidence/final/${view}.png`);
       }
@@ -527,13 +603,15 @@ try {
   monitor(page);
   await page.goto('http://127.0.0.1:4173');
   await ready(page);
+  await stopIntroMotion(page);
 
   const client = await mobile.newCDPSession(page);
   const touch = async (type, points) => client.send('Input.dispatchTouchEvent', { type, touchPoints: points });
 
   await check('Phone 390×844: responsive layout, tap selection and touch UI', async () => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.equal(await page.locator('#walk-button').isVisible(), false, 'walk mode needs a keyboard');
+    assert.equal(await page.locator('#mode-walk').isDisabled(), true, 'walk mode needs a keyboard');
+    assert.equal(await page.locator('#mode-walk-note').isVisible(), true);
     await page.locator('[data-part="roof"]').tap();
     assert.equal((await snapshot()).selected, 'roof');
     await page.locator('#clear-selection').tap();

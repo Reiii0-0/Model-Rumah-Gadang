@@ -100,6 +100,7 @@ a {
 
 /* Top Navigation Bar */
 .topbar {
+  position: relative;
   height: 69px;
   display: flex;
   align-items: center;
@@ -155,14 +156,16 @@ a {
   min-height: 36px;
   padding: 4px 12px 4px 6px;
   border-radius: 999px;
-  background: var(--marawa-black);
-  color: #f7f3eb;
+  background: transparent;
+  border: 1px solid #c9baa0;
+  color: var(--ink-secondary);
   font-size: 11px;
   font-weight: 600;
 }
 
 .lang-toggle:hover {
-  background: var(--marawa-red);
+  border-color: var(--marawa-red);
+  color: var(--marawa-red);
 }
 
 .lang-code {
@@ -170,25 +173,50 @@ a {
   border-radius: 999px;
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: #c9bfb0;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .lang-code.active {
-  background: var(--marawa-gold);
-  color: var(--marawa-black);
+  background: var(--marawa-gold-soft);
+  color: var(--ink);
   font-weight: 700;
 }
 
 .lang-divider {
-  color: #6e655b;
+  color: var(--line-strong);
   font-size: 10px;
 }
 
 .lang-caption {
   font-size: 11px;
-  color: #f4efe4;
+  color: inherit;
   padding-left: 2px;
+}
+
+/* Context label: mode · preset or walk area · selected part */
+.context-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  max-width: min(46vw, 560px);
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-pill strong {
+  color: var(--marawa-red);
+  font-weight: 700;
 }
 
 .nav-btn {
@@ -224,10 +252,22 @@ a {
   display: grid;
   grid-template-columns: 348px minmax(0, 1fr);
   min-height: calc(100svh - 74px);
+  transition: grid-template-columns 240ms var(--ease-out);
+}
+
+body.sidebar-collapsed .workspace {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+body.sidebar-collapsed .sidebar {
+  visibility: hidden;
+  padding-inline: 0;
 }
 
 .sidebar {
-  padding: 18px 24px 16px;
+  min-width: 0;
+  overflow-x: hidden;
+  padding: 18px 24px 0;
   background: var(--bg-paper);
   display: flex;
   flex-direction: column;
@@ -247,18 +287,11 @@ a {
   border-radius: 2px;
 }
 
-.arch-lineage {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  font-weight: 700;
-  color: var(--marawa-red);
-  margin: 0 0 8px;
-}
-
 .intro h1 {
   font-family: var(--font-serif);
-  font-size: 32px;
-  line-height: 1.06;
+  font-size: 26px;
+  white-space: nowrap;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   font-weight: 600;
   margin: 0 0 6px;
@@ -277,38 +310,49 @@ a {
   margin: 0 0 10px;
 }
 
-.intro-copy {
-  font-size: 12px;
-  line-height: 1.62;
-  color: var(--ink-secondary);
-  margin: 0 0 16px;
-  max-width: 60ch;
-}
-
-/* Architectural Parts 2-Column Bento Grid */
-.parts-header {
+/* Part list tabs: Arsitektur | Koleksi museum */
+.part-tabs {
   display: flex;
+  gap: 4px;
+  margin: 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.part-tabs [role="tab"] {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.parts-section h2 {
-  font-size: 11px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  margin: 0;
-  color: var(--ink);
+  color: var(--ink-muted);
 }
 
-.parts-badge {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  background: var(--bg-panel);
-  padding: 2px 9px;
+.part-tabs [role="tab"]:hover {
+  color: var(--marawa-red);
+}
+
+.part-tabs [role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--marawa-red);
+}
+
+.tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
   border-radius: 999px;
+  background: var(--bg-panel);
+  font-size: 10px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+[aria-selected="true"] .tab-count {
+  background: var(--marawa-gold-soft);
 }
 
 .parts-list {
@@ -368,7 +412,6 @@ a {
 }
 
 .part-button:hover .part-arrow {
-  transform: translate(1px, -1px);
   stroke: var(--marawa-red);
 }
 
@@ -389,13 +432,17 @@ a {
   stroke: var(--marawa-gold);
 }
 
-/* Carved Detail Monograph Card */
+/* Detail card: stays in view at the bottom of the scrolling sidebar */
 .detail-card {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   margin-top: 14px;
   padding: 14px 15px;
   background: var(--bg-panel);
-  border-left: 4px solid var(--marawa-red);
-  border-radius: 4px;
+  border-top: 3px solid var(--marawa-red);
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 -10px 18px rgba(38, 29, 22, 0.08);
 }
 
 .detail-category {
@@ -455,8 +502,34 @@ a {
 }
 
 .sidebar-footer {
-  margin: auto 0 0;
+  margin: auto 0 16px;
   padding-top: 14px;
+}
+
+/* Fold tab on the stage's left edge, which is the sidebar's right edge */
+.sidebar-toggle {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 6;
+  width: 22px;
+  height: 56px;
+  transform: translateY(-50%);
+  border: 1px solid #c9baa0;
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--bg-card);
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sidebar-toggle:hover {
+  color: var(--marawa-red);
+}
+
+.sidebar-toggle:active {
+  transform: translateY(-50%) scale(0.97);
 }
 
 .proverb-box {
@@ -500,14 +573,14 @@ a {
     radial-gradient(ellipse at 50% 34%, rgba(255, 252, 244, 0.82) 0%, rgba(255, 252, 244, 0) 48%),
     linear-gradient(145deg, #eee9de 0%, var(--bg-stage) 58%, #d2c9b7 100%);
   overflow: hidden;
-  min-height: 680px;
+  min-height: 520px;
   height: calc(100svh - 74px);
 }
 
 .stage::before {
   content: 'PDIKM  ·  PADANG PANJANG  ·  SUMATERA BARAT';
   position: absolute;
-  top: 20px;
+  bottom: 124px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 1;
@@ -556,47 +629,106 @@ a {
   right: 24px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  font-weight: 700;
-  z-index: 2;
+  align-items: flex-start;
+  gap: 16px;
+  z-index: 3;
   pointer-events: none;
+}
+
+.stage-heading > * {
+  pointer-events: auto;
+}
+
+/* Orbit / Walk mode switch: the most prominent control on the stage */
+.mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--marawa-black);
+  border: 1px solid var(--marawa-gold);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(28, 24, 21, 0.22);
+}
+
+.mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: #f4efe4;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mode-switch button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mode-switch button:hover {
+  background: rgba(184, 137, 46, 0.22);
+}
+
+.mode-switch button[aria-pressed="true"] {
+  background: var(--marawa-gold);
+  color: var(--marawa-black);
+}
+
+.mode-switch button:focus-visible {
+  outline-color: var(--marawa-gold);
+}
+
+/* Touch-first devices: walking is desktop only, the button says so */
+.mode-note {
+  flex-basis: 100%;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.mode-switch button:has(.mode-note:not([hidden])) {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0;
+  max-width: 116px;
+  padding-block: 4px;
+}
+
+.mode-switch button:disabled {
+  opacity: 0.55;
+}
+
+.panel-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 6px;
+  font-size: 13px;
   color: var(--ink-secondary);
 }
 
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  background: var(--bg-card);
-  border-radius: 4px;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--marawa-red);
-}
-
-.view-badge {
-  padding: 5px 10px;
-  background: var(--bg-card);
-  border-radius: 4px;
+.panel-fold[aria-expanded="true"] {
+  transform: rotate(180deg);
 }
 
 .view-switch {
-  position: absolute;
-  right: 24px;
-  top: 56px;
-  z-index: 3;
   display: flex;
   gap: 2px;
   padding: 4px;
-  background: var(--bg-card);
-  border-radius: 5px;
+  background: #f6f1e6ed;
+  border: 1px solid #c9baa0;
+  border-radius: 8px;
 }
 
 .view-switch button {
@@ -616,25 +748,6 @@ a {
 .view-switch button.active {
   background: var(--marawa-red);
   color: #faf7f0;
-}
-
-.scene-caption {
-  position: absolute;
-  bottom: 122px;
-  left: 26px;
-  right: 26px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
-  color: var(--ink-muted);
-  pointer-events: none;
-}
-
-.scene-caption span:last-child {
-  letter-spacing: 0.01em;
 }
 
 /* Bottom Architectural Control Dock */
@@ -660,7 +773,17 @@ a {
 }
 
 .tool-group + .tool-group {
-  padding-left: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.tool-label {
+  align-self: center;
+  margin-right: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
 }
 
 .tool-group button {
@@ -726,32 +849,194 @@ a {
   stroke-linecap: round;
 }
 
-.icon-moon {
-  display: none;
-}
-
-body.night .icon-sun {
-  display: none;
-}
-
-body.night .icon-moon {
-  display: block;
-}
-
 .exposure-control {
-  padding-left: 10px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink-secondary);
 }
 
 .exposure-control input[type="range"] {
-  width: 74px;
+  flex: 1;
+  min-width: 0;
   accent-color: var(--marawa-red);
   cursor: pointer;
+}
+
+/* Settings menu (Detail HD, exposure) above the toolbar's gear button */
+.tool-group.settings {
+  position: relative;
+}
+
+.settings-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 6;
+  width: 260px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid #c9baa0;
+  border-radius: 8px;
+  box-shadow: 0 16px 34px rgba(38, 29, 22, 0.18);
+}
+
+.settings-menu[hidden] {
+  display: none;
+}
+
+.settings-menu small {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* Bottom panels: Waktu (left) and Lampu (right), same size and shape */
+.stage-panel {
+  position: absolute;
+  bottom: 110px;
+  z-index: 4;
+  width: min(340px, calc(50% - 32px));
+  display: grid;
+  grid-template-rows: repeat(3, 34px);
+  row-gap: 6px;
+  padding: 10px 12px;
+  background: #f6f1e6ed;
+  border: 1px solid #c9baa0;
+  border-radius: 8px;
+  color: var(--ink);
+  box-shadow: 0 10px 24px rgba(38, 29, 22, 0.1);
+}
+
+.time-panel {
+  left: 24px;
+}
+
+.lamp-panel {
+  right: 24px;
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.panel-row .panel-title {
+  margin-right: auto;
+}
+
+.panel-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--marawa-red);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Minimised: only the title row stays */
+.stage-panel.folded {
+  width: auto;
+  min-width: 170px;
+  grid-template-rows: auto;
+  padding: 6px 10px;
+}
+
+.stage-panel.folded > .panel-row + .panel-row,
+.stage-panel.folded .lamp-auto {
+  display: none;
+}
+
+#solar-time {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--marawa-red);
+}
+
+#solar-hour {
+  width: 100%;
+  accent-color: var(--marawa-red);
+  cursor: ew-resize;
+}
+
+.chip,
+.lamp-switch {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #c9baa0;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip:hover,
+.lamp-switch:hover {
+  border-color: var(--marawa-red);
+  color: var(--marawa-red);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--marawa-gold-soft);
+  border-color: var(--marawa-gold);
+  color: var(--ink);
+}
+
+.chip-cycle {
+  margin-left: auto;
+}
+
+.chip-cycle[aria-pressed="true"] {
+  background: var(--marawa-black);
+  border-color: var(--marawa-black);
+  color: #faf7f0;
+}
+
+.lamp-row .lamp-group {
+  min-width: 78px;
+  margin-right: 4px;
+}
+
+.lamp-switch[aria-pressed="true"] {
+  background: var(--marawa-black);
+  border-color: var(--marawa-black);
+  color: #faf7f0;
+}
+
+.lamp-group[aria-pressed="true"] {
+  background: var(--marawa-red);
+  border-color: var(--marawa-red);
+}
+
+.lamp-group[aria-pressed="mixed"] {
+  border-color: var(--marawa-red);
+  color: var(--marawa-red);
+  background: repeating-linear-gradient(135deg, var(--bg-card) 0 5px, rgba(122, 35, 29, 0.12) 5px 10px);
+}
+
+.lamp-auto[aria-pressed="true"] {
+  background: var(--marawa-gold);
+  border-color: var(--marawa-gold);
+  color: var(--marawa-black);
 }
 
 .exposure-control output {
@@ -763,20 +1048,44 @@ body.night .icon-moon {
 
 .gesture-hint {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 10px;
-  text-align: center;
-  font-size: 9.5px;
-  font-weight: 500;
-  color: var(--ink-muted);
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 40px);
   margin: 0;
+  padding: 3px 12px;
+  border: 1px solid #c9baa0;
+  border-radius: 999px;
+  background: #f6f1e6ed;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.hint-item {
+  white-space: nowrap;
+}
+
+.gesture-hint kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-card);
+  font: 700 10px/1.5 var(--font-sans);
+  color: var(--ink);
+  text-align: center;
 }
 
 /* Walk Mode (first-person) */
 .walk-hud {
   position: absolute;
-  top: 58px;
+  top: 88px;
   left: 24px;
   max-width: min(46ch, calc(100% - 48px));
   padding: 8px 12px;
@@ -805,12 +1114,6 @@ body.walking #viewport canvas.dragging {
   cursor: grabbing;
 }
 
-/* Walking needs a keyboard; touch-first devices keep the orbit viewer only. */
-@media (pointer: coarse) {
-  #walk-button {
-    display: none;
-  }
-}
 
 /* Modal Dialogs */
 dialog {
@@ -922,6 +1225,13 @@ dialog a {
   font-size: 10px;
 }
 
+.reference-caption strong {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+
 .reference-disclosure {
   background: var(--bg-panel);
   padding: 12px 14px;
@@ -933,13 +1243,8 @@ body.night .stage {
   background: #141f26;
 }
 
-body.night .scene-caption,
-body.night .gesture-hint {
-  color: #c2cbc6;
-}
-
-body.night .status-dot {
-  background: var(--marawa-gold);
+body.night .stage::before {
+  color: rgba(194, 203, 198, 0.55);
 }
 
 /* Clean Screenshot Capture Mode */
@@ -947,9 +1252,9 @@ body.night .status-dot {
 .capture .topbar,
 .capture .sidebar,
 .capture .stage-heading,
-.capture .view-switch,
-.capture .scene-caption,
 .capture .toolbar,
+.capture .sidebar-toggle,
+.capture .stage-panel,
 .capture .walk-hud,
 .capture .gesture-hint {
   display: none;
@@ -977,9 +1282,6 @@ body.night .status-dot {
   .sidebar {
     padding: 24px 28px;
   }
-  .intro h1 {
-    font-size: 36px;
-  }
   .toolbar {
     left: 10%;
     right: 10%;
@@ -990,11 +1292,15 @@ body.night .status-dot {
   .workspace {
     grid-template-columns: 290px minmax(0, 1fr);
   }
+  .intro h1 {
+    font-size: 22px;
+  }
+  /* The stage is too narrow for the watermark between the two panels */
+  .stage::before {
+    display: none;
+  }
   .sidebar {
     padding: 16px 18px;
-  }
-  .intro h1 {
-    font-size: 27px;
   }
   .toolbar {
     gap: 6px;
@@ -1006,41 +1312,63 @@ body.night .status-dot {
     padding: 6px 8px;
     font-size: 10px;
   }
-  .exposure-control {
-    padding-left: 8px;
-  }
-  .exposure-control input[type="range"] {
-    width: 58px;
-  }
 }
 
 @media (max-width: 900px) {
   .lang-caption {
     display: none;
   }
-  .exposure-control {
-    padding: 0 4px;
-  }
   .toolbar {
     row-gap: 4px;
     left: 14px;
     right: 14px;
   }
-  .scene-caption {
-    bottom: 152px;
-  }
   #viewport {
     bottom: 132px;
   }
+  .context-pill {
+    display: none;
+  }
+  .gesture-hint {
+    font-size: 10px;
+  }
+  /* Presets scroll sideways instead of wrapping */
   .stage-heading {
     left: 16px;
     right: 16px;
+    gap: 8px;
+  }
+  .mode-switch {
+    flex: none;
   }
   .view-switch {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .view-switch button {
+    flex: none;
+  }
+  /* Waktu and Lampu fold to their title row; one is open at a time */
+  .stage-panel {
+    bottom: 140px;
+    width: calc(50% - 22px);
+    grid-template-rows: auto;
+    padding: 6px 10px;
+  }
+  .stage-panel:not(.folded) {
+    z-index: 5;
+    width: min(340px, calc(100% - 32px));
+    grid-template-rows: repeat(3, 34px);
+  }
+  .time-panel {
+    left: 16px;
+  }
+  .lamp-panel {
     right: 16px;
   }
-  .gesture-hint {
-    font-size: 8.5px;
+  .stage::before {
+    display: none;
   }
 }
 
@@ -1079,6 +1407,9 @@ body.night .status-dot {
   .nav-btn svg {
     display: none;
   }
+  .sidebar-toggle {
+    display: none;
+  }
   .workspace {
     display: flex;
     flex-direction: column;
@@ -1095,15 +1426,28 @@ body.night .status-dot {
     padding: 20px 16px;
   }
   .stage-heading {
-    font-size: 8.5px;
-    top: 14px;
+    top: 12px;
+    left: 12px;
+    right: 12px;
   }
-  .view-switch {
-    top: 48px;
+  .mode-switch button {
+    padding: 0 9px;
+    font-size: 11.5px;
   }
   .view-switch button {
     padding: 6px 8px;
     font-size: 10px;
+  }
+  .stage-panel {
+    bottom: 156px;
+    left: auto;
+    right: auto;
+  }
+  .time-panel {
+    left: 12px;
+  }
+  .lamp-panel {
+    right: 12px;
   }
   .toolbar {
     bottom: 36px;
@@ -1127,22 +1471,6 @@ body.night .status-dot {
   .tool-icon svg {
     width: 13px;
     height: 13px;
-  }
-  .exposure-control {
-    width: 100%;
-    justify-content: center;
-    padding: 2px 0;
-  }
-  .exposure-control input[type="range"] {
-    width: 96px;
-  }
-  .scene-caption {
-    bottom: 158px;
-    left: 16px;
-    right: 16px;
-    font-size: 7.5px;
-    gap: 4px;
-    flex-direction: column;
   }
   .gesture-hint {
     font-size: 8px;
@@ -1185,32 +1513,4 @@ body.night .status-dot {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-}
-
-.environment-panel {position:absolute;left:24px;bottom:150px;z-index:5;max-width:270px;background:#f6f1e6ed;border:1px solid #c9baa0;border-radius:7px;padding:9px 12px;color:#302b27;font-size:12px;}
-.environment-panel summary {cursor:pointer;font-weight:650;min-height:32px;}
-.environment-panel output {margin-left:12px;font-variant-numeric:tabular-nums;}
-.environment-options {display:grid;gap:8px;padding-top:10px;}
-.environment-options button {min-height:40px;border:1px solid #b7a88c;border-radius:4px;background:#eee6d7;color:#302b27;cursor:pointer;}
-.environment-options button[aria-pressed="true"] {background:#7f281e;color:white;}
-.environment-options small {line-height:1.5;}
-@media(max-width:700px){.environment-panel{left:12px;bottom:190px;max-width:215px;padding:6px 9px;font-size:11px;}}
-
-#solar-hour {width:100%;min-height:32px;accent-color:#852e23;cursor:ew-resize;}
-.solar-ticks {display:flex;justify-content:space-between;font-size:10px;margin-top:-10px;}
-
-.environment-options {max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;}
-
-.part-section-heading {
-	display: block;
-	width: 100%;
-	grid-column: 1 / -1;
-	margin: 1.25rem 0 0.4rem;
-	padding-top: 0.9rem;
-	border-top: 1px solid rgba(127, 127, 127, 0.3);
-	font-size: 0.72rem;
-	font-weight: 700;
-	letter-spacing: 0.1em;
-	line-height: 1.4;
-	text-transform: uppercase;
 }

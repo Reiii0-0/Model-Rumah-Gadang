@@ -26,6 +26,7 @@
         <small id="brand-sub">PUSAT DOKUMENTASI MINANGKABAU</small>
       </span>
     </a>
+    <p id="context-label" class="context-pill" aria-live="polite"><strong>Orbit</strong> · Perspektif ¾</p>
     <nav class="topnav" aria-label="Utilitas dan bahasa">
       <button id="lang-toggle" class="lang-toggle" type="button" aria-pressed="false" title="Alihkan Bahasa Indonesia / Baso Minang (L)">
         <span class="lang-code active" id="lang-pill-id">ID</span>
@@ -45,21 +46,19 @@
   </header>
 
   <main class="workspace">
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar">
       <div class="ukiran-border" aria-hidden="true"></div>
       <div class="intro">
-        <p id="intro-kicker" class="arch-lineage">ARSITEKTUR BAANJUANG · KOTO PILIANG</p>
         <h1>Rumah Gadang <span>PDIKM</span></h1>
         <p id="location-label" class="location">Padang Panjang · Sumatera Barat</p>
-        <p id="intro-copy" class="intro-copy">Amati konstruksi atap gonjong, ragam ukiran kayu, serta tata ruang dalam Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau.</p>
       </div>
 
-      <section class="parts-section" aria-labelledby="parts-heading">
-        <div class="parts-header">
-          <h2 id="parts-heading">Komponen Arsitektur</h2>
-          <span id="parts-count" class="parts-badge">9 Elemen</span>
+      <section class="parts-section">
+        <div id="part-tabs" class="part-tabs" role="tablist" aria-label="Daftar komponen">
+          <button id="tab-architecture" role="tab" type="button" aria-selected="true" aria-controls="parts-list"><span class="tab-name">Arsitektur</span> <span class="tab-count"></span></button>
+          <button id="tab-museum" role="tab" type="button" aria-selected="false" aria-controls="parts-list" tabindex="-1"><span class="tab-name">Koleksi museum</span> <span class="tab-count"></span></button>
         </div>
-        <div id="parts-list" class="parts-list"></div>
+        <div id="parts-list" class="parts-list" role="tabpanel" aria-labelledby="tab-architecture"></div>
       </section>
 
       <section class="detail-card" aria-live="polite">
@@ -83,12 +82,29 @@
     </aside>
 
     <section class="stage" aria-label="Penampil model 3D">
+      <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Lipat panel samping" title="Lipat panel samping">⟨</button>
       <div class="stage-heading">
-        <div class="status-pill">
-          <span class="status-dot"></span>
-          <span id="scene-status">MENYUSUN GEOMETRI</span>
+        <div id="mode-switch" class="mode-switch" role="group" aria-label="Mode tampilan">
+          <button id="mode-orbit" type="button" aria-pressed="true" title="Orbit">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" /><path d="M13.2 2.4v2.8h-2.8" /></svg>
+            <span id="mode-orbit-label">Orbit</span>
+          </button>
+          <button id="mode-walk" type="button" aria-pressed="false" title="Mode jalan (J)">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="10.2" cy="3.1" r="1.5" /><path d="M9.6 6.2 8 10.4l2.6 1.7.5 3.9M9.6 6.2l2.2 2.9 2.4.7M8 10.4l-1.7 5.2M9.2 7.1 6.6 8.3 5.7 10.8" /></svg>
+            <span id="mode-walk-label">Jalan</span>
+            <small id="mode-walk-note" class="mode-note" hidden>khusus desktop</small>
+          </button>
         </div>
-        <span id="view-label" class="view-badge">Perspektif ¾</span>
+        <div class="view-switch" role="group" aria-label="Sudut pandang">
+          <button data-view="perspective" class="active" aria-pressed="true" type="button">¾</button>
+          <button data-view="front" aria-pressed="false" type="button">Depan</button>
+          <button data-view="side" aria-pressed="false" type="button">Samping</button>
+          <button data-view="back" aria-pressed="false" type="button">Belakang</button>
+          <button data-view="masuk" aria-pressed="false" type="button">Masuk</button>
+          <button data-view="ukiran" aria-pressed="false" type="button">Ukiran</button>
+          <button data-view="interior" aria-pressed="false" type="button">Dalam</button>
+          <button data-view="kolong" aria-pressed="false" type="button">Kolong</button>
+        </div>
       </div>
 
       <div id="viewport">
@@ -100,44 +116,47 @@
 
       <div id="walk-hud" class="walk-hud" role="status" aria-live="polite" hidden></div>
 
-      <div class="view-switch" role="group" aria-label="Sudut pandang">
-        <button data-view="perspective" class="active" aria-pressed="true" type="button">¾</button>
-        <button data-view="front" aria-pressed="false" type="button">Depan</button>
-        <button data-view="side" aria-pressed="false" type="button">Samping</button>
-        <button data-view="back" aria-pressed="false" type="button">Belakang</button>
-        <button data-view="ukiran" aria-pressed="false" type="button">Ukiran</button>
-        <button data-view="interior" aria-pressed="false" type="button">Dalam</button>
-        <button data-view="kolong" aria-pressed="false" type="button">Kolong</button>
-      </div>
 
-      <div class="scene-caption">
-        <span id="caption-left">REKONSTRUKSI PROSEDURAL THREE.JS</span>
-        <span id="assumption-label">Fasad dan proporsi mengacu pada foto dokumentasi PDIKM</span>
-      </div>
-
-      <details class="environment-panel">
-        <summary><span id="environment-title">Cahaya &amp; skala</span> <output id="solar-time">10:00</output></summary>
-        <div class="environment-options">
-          <label for="solar-hour"><span id="solar-hour-label">Waktu (00–24 jam)</span></label>
-          <input id="solar-hour" type="range" min="0" max="24" step="0.05" value="10" aria-describedby="solar-time" />
-          <div class="solar-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-          <button id="solar-cycle" type="button" aria-pressed="false">Siklus matahari–bulan</button>
-          <button id="interior-lamps" type="button" aria-pressed="true">Lampu ruangan</button>
-          <button id="texture-hd" type="button" aria-pressed="true">Detail HD / foto</button>
-          <small id="texture-status">Badan dari foto Pemkot. Sulur singkok HD dibantu AI.</small>
-          <button id="human-scale" type="button" aria-pressed="false">Acuan manusia 175 cm</button>
-          <small>Siklus demonstrasi 4 menit. Denah 56 × 12,7 m; puncak sekitar 29,5 m mengikuti rasio foto. Pengunjung 175 cm; mata 164 cm. Tinggi adalah estimasi visual, bukan hasil survei lapangan.</small>
+      <section id="time-panel" class="stage-panel time-panel" aria-labelledby="time-title">
+        <div class="panel-row">
+          <svg class="panel-icon" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M9 1.6v1.8M9 14.6v1.8M1.6 9h1.8M14.6 9h1.8M3.8 3.8l1.3 1.3M12.9 12.9l1.3 1.3M3.8 14.2l1.3-1.3M12.9 5.1l1.3-1.3" /></svg>
+          <h2 id="time-title" class="panel-title">Waktu</h2>
+          <output id="solar-time" for="solar-hour">10:00</output>
+          <button class="panel-fold" type="button" aria-expanded="true" aria-controls="time-panel" aria-label="Buka atau tutup panel">▾</button>
         </div>
-      </details>
+        <div class="panel-row">
+          <input id="solar-hour" type="range" min="0" max="24" step="0.05" value="10" aria-label="Waktu (00–24 jam)" aria-describedby="solar-time" />
+        </div>
+        <div id="time-presets" class="panel-row chip-row" role="group" aria-label="Waktu cepat">
+          <button class="chip" type="button" data-hour="7" aria-pressed="false">Pagi</button>
+          <button class="chip" type="button" data-hour="12" aria-pressed="false">Siang</button>
+          <button class="chip" type="button" data-hour="17.75" aria-pressed="false">Senja</button>
+          <button class="chip" type="button" data-hour="20" aria-pressed="false">Malam</button>
+          <button id="solar-cycle" class="chip chip-cycle" type="button" aria-pressed="false">▶ Siklus</button>
+        </div>
+      </section>
+
+      <section id="lamp-panel" class="stage-panel lamp-panel" aria-labelledby="lamp-title">
+        <div class="panel-row">
+          <svg class="panel-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.4 12.2c0-1.6-2.2-2.6-2.2-5.2a4.8 4.8 0 0 1 9.6 0c0 2.6-2.2 3.6-2.2 5.2Z" /><path d="M6.8 14.3h4.4M7.6 16.3h2.8" /></svg>
+          <h2 id="lamp-title" class="panel-title">Lampu</h2>
+          <button id="lamp-auto" class="lamp-switch lamp-auto" type="button" aria-pressed="true">Otomatis</button>
+          <button class="panel-fold" type="button" aria-expanded="true" aria-controls="lamp-panel" aria-label="Buka atau tutup panel">▾</button>
+        </div>
+        <div class="panel-row lamp-row">
+          <button id="lamp-indoor" class="lamp-switch lamp-group" type="button" data-lamp-group="indoor" aria-pressed="true">Dalam</button>
+          <button class="lamp-switch" type="button" data-lamp="gantung" aria-pressed="true">Gantung</button>
+          <button class="lamp-switch" type="button" data-lamp="tabung" aria-pressed="true">Tabung</button>
+        </div>
+        <div class="panel-row lamp-row">
+          <button id="lamp-outdoor" class="lamp-switch lamp-group" type="button" data-lamp-group="outdoor" aria-pressed="true">Luar</button>
+          <button class="lamp-switch" type="button" data-lamp="taman" aria-pressed="true">Taman</button>
+          <button class="lamp-switch" type="button" data-lamp="jalan" aria-pressed="true">Jalan</button>
+        </div>
+      </section>
       <div class="toolbar">
-        <div class="tool-group">
-          <button id="day-night" aria-pressed="false" type="button">
-            <span class="tool-icon" aria-hidden="true">
-              <svg class="icon-sun" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.4" /><path d="M9 2v2.1M9 13.9V16M2 9h2.1M13.9 9H16M4.1 4.1l1.5 1.5M12.4 12.4l1.5 1.5M13.9 4.1l-1.5 1.5M5.6 12.4l-1.5 1.5" /></svg>
-              <svg class="icon-moon" viewBox="0 0 18 18"><path d="M14.2 11.4A5.8 5.8 0 0 1 6.6 3.8a5.8 5.8 0 1 0 7.6 7.6Z" /></svg>
-            </span>
-            <span id="light-label">Siang</span>
-          </button>
+        <div class="tool-group" role="group" aria-labelledby="tools-label">
+          <span id="tools-label" class="tool-label">TAMPILAN</span>
           <button id="door-button" aria-pressed="false" type="button">
             <span class="tool-icon" aria-hidden="true">
               <svg viewBox="0 0 18 18"><rect x="3.2" y="2.5" width="11.6" height="13" rx="1" /><path d="M9 2.5v13M7.2 9h.5m2.6 0h.5" /></svg>
@@ -154,17 +173,13 @@
             </span>
             <span id="cutaway-label">Buka atap</span>
           </button>
+        </div>
+        <div class="tool-group">
           <button id="tour-button" aria-pressed="false" type="button">
             <span class="tool-icon" aria-hidden="true">
               <svg viewBox="0 0 18 18"><path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" /><path d="M13.2 2.4v2.8h-2.8" /></svg>
             </span>
             <span id="tour-label">Tur kamera</span>
-          </button>
-          <button id="walk-button" aria-pressed="false" title="Mode jalan (J)" type="button">
-            <span class="tool-icon" aria-hidden="true">
-              <svg viewBox="0 0 18 18"><circle cx="10.2" cy="3.1" r="1.5" /><path d="M9.6 6.2 8 10.4l2.6 1.7.5 3.9M9.6 6.2l2.2 2.9 2.4.7M8 10.4l-1.7 5.2M9.2 7.1 6.6 8.3 5.7 10.8" /></svg>
-            </span>
-            <span id="walk-label">Jalan</span>
           </button>
         </div>
         <div class="tool-group">
@@ -181,14 +196,26 @@
             <span id="reset-label">Reset</span>
           </button>
         </div>
-        <label class="exposure-control" for="exposure">
-          <span id="exposure-label">Eksposur</span>
-          <input id="exposure" type="range" min="0.5" max="1.8" step="0.05" value="1.1" />
-          <output id="exposure-value">1.10</output>
-        </label>
+        <div class="tool-group settings">
+          <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="Pengaturan">
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.4" /><path d="M9 1.8v2.1M9 14.1v2.1M1.8 9h2.1M14.1 9h2.1M3.9 3.9l1.5 1.5M12.6 12.6l1.5 1.5M14.1 3.9l-1.5 1.5M5.4 12.6l-1.5 1.5" /></svg>
+            </span>
+          </button>
+          <div id="settings-menu" class="settings-menu" role="group" aria-labelledby="settings-title" hidden>
+            <p id="settings-title" class="panel-title">Pengaturan</p>
+            <button id="texture-hd" class="lamp-switch" type="button" aria-pressed="true">Detail HD / foto</button>
+            <small id="texture-status">Badan dari foto Pemkot. Sulur singkok HD dibantu AI.</small>
+            <label class="exposure-control" for="exposure">
+              <span id="exposure-label">Eksposur</span>
+              <input id="exposure" type="range" min="0.5" max="1.8" step="0.05" value="1.1" />
+              <output id="exposure-value" for="exposure">1.10</output>
+            </label>
+          </div>
+        </div>
       </div>
 
-      <p id="gesture-hint" class="gesture-hint">Geser untuk memutar kamera · Gulir untuk zoom · Klik bagian rumah untuk membaca detail · Tekan L untuk Baso Minang</p>
+      <p id="gesture-hint" class="gesture-hint"></p>
     </section>
   </main>
 
@@ -196,6 +223,7 @@
     <button class="dialog-close" aria-label="Tutup panduan" type="button">×</button>
     <p id="help-category" class="dialog-category">NAVIGASI &amp; KONTROL INTERAKTIF</p>
     <h2 id="help-title">Panduan Pengamatan Model 3D</h2>
+    <p id="help-intro">Amati konstruksi atap gonjong, ragam ukiran kayu, serta tata ruang dalam Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau.</p>
     <dl id="help-list">
       <dt>Putar Kamera 360°</dt>
       <dd>Geser dengan tombol kiri mouse atau satu jari pada layar sentuh.</dd>
@@ -217,6 +245,8 @@
     <h2 id="ref-title">Rujukan Visual Rumah Gadang PDIKM</h2>
     <p id="ref-intro">Seluruh geometri mengacu pada satu bangunan fisik yang sama: Rumah Gadang Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau (PDIKM) di Kelurahan Silaing Bawah, Padang Panjang.</p>
     <div id="reference-gallery"></div>
+    <p class="reference-caption"><strong id="caption-left">REKONSTRUKSI PROSEDURAL THREE.JS</strong> <span id="assumption-label">Fasad dan proporsi mengacu pada foto dokumentasi PDIKM</span></p>
+    <p id="ref-dimensions"></p>
     <p id="ref-material">Panel badan memakai detail foto Pemkot. Pada singkok, mode HD memadukan foto dengan sulur atlas AI.</p>
     <p><a id="ref-plan" href="./references/denah-model.svg" target="_blank" rel="noopener">Denah lantai pamer utama dan jalur masuk (ukuran perkiraan) ↗</a></p>
     <p id="ref-disclosure" class="reference-disclosure">Siluet atap gonjong, fasad depan, ukiran serambi, dan ruang pamer dalam mengacu langsung pada foto di atas. Ukuran metrik presisi, fasad belakang, serta mekanisme ayun engsel pintu merupakan pendekatan prosedural.</p>

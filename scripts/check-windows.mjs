@@ -36,10 +36,10 @@ try {
   assert.equal(await button.getAttribute('aria-pressed'),'mixed');
   await button.click();await settled(true);
   await capture('interior','interior');
-  await page.locator('#day-night').click();
+  await page.locator('#time-presets [data-hour="20"]').click();
   await page.waitForFunction(()=>window.__app.snapshot().nightMix>.99);
   await capture('perspective','night');
-  await page.locator('#day-night').click();
+  await page.locator('#time-presets [data-hour="12"]').click();
   await page.waitForFunction(()=>window.__app.snapshot().nightMix<.01);
   await page.emulateMedia({reducedMotion:'reduce'});
   for(const width of [768,390]) {

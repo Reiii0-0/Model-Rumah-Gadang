@@ -46,6 +46,8 @@ export interface WalkModeOptions {
   selectFromObject(obj: Object3D | null, instance?:number, point?:import('three').Vector3): void;
   /** false = tombol ini bukan untuk walk mode (dialog terbuka, mengetik di input, dll.). */
   acceptKey(e: KeyboardEvent): boolean;
+  /** Overlay debug (tombol `) hanya aktif bila halaman dibuka dengan ?debug. */
+  allowDebug?: boolean;
 }
 
 /**
@@ -126,7 +128,7 @@ export class WalkMode {
       onClick: (x, y) => this.click(x, y),
       onHover: (x, y) => (this.hover = { x, y }),
       onKeyDown: (code) => {
-        if (code === DEBUG_KEY) this.debug.toggle();
+        if (code === DEBUG_KEY && this.o.allowDebug) this.debug.toggle();
         if (code === 'KeyE') this.interactDoor();
       },
       acceptKey: this.o.acceptKey,
