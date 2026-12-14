@@ -1,4 +1,4 @@
-# Lindungi konfigurasi CI/CD dan Firebase agar perubahan workflow selalu melalui review pemilik repo
+# Request code-owner review for GitHub configuration and Firebase Hosting settings.
 /.github/ @Reiii0-0
 /firebase.json @Reiii0-0
 /.firebaserc @Reiii0-0

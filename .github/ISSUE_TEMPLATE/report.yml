@@ -1,0 +1,20 @@
+name: Report a problem or correction
+description: Report an app bug or a correction to the model, documentation, or source attribution.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What needs to change?
+      description: Name the affected view, building feature, or file. Describe what you found and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps or sources
+      description: For app bugs, include the steps, browser, and device. For factual corrections, link to the relevant source and identify the PDIKM feature it documents.
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots or logs
+      description: Attach any supporting screenshots or logs with private information removed.

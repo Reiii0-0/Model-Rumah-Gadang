@@ -102,6 +102,6 @@ try {
   label(0,stairEnd+2,'Biru: jendela   ·   Cokelat: perabot   ·   Garis merah: akses',.45);
   const pad=2, minX=-L.WALL.endX-pad, minZ=-L.WALL.z-2.5, w=2*(L.WALL.endX+pad), h=stairEnd+3-minZ;
   await mkdir('docs',{recursive:true});
-  await writeFile('docs/denah-model.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minZ} ${w} ${h}" width="${Math.round(w*22)}" height="${Math.round(h*22)}" role="img"><title>Lantai pamer utama PDIKM dan jalur masuk, ukuran rekonstruksi</title><rect x="${minX}" y="${minZ}" width="${w}" height="${h}" fill="#fcf8f1"/>${zones.join('\n')}</svg>\n`);
+  await writeFile('docs/model-floor-plan.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minZ} ${w} ${h}" width="${Math.round(w*22)}" height="${Math.round(h*22)}" role="img"><title>Lantai pamer utama PDIKM dan jalur masuk, ukuran rekonstruksi</title><rect x="${minX}" y="${minZ}" width="${w}" height="${h}" fill="#fcf8f1"/>${zones.join('\n')}</svg>\n`);
   console.log(`PASS: 48 tiang, ${openings} bukaan, ${2*openings} daun, panel fasad, anjuang dan jalur masuk. Denah model tersimpan.`);
 } finally {await server.close();}

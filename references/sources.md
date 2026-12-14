@@ -1,129 +1,133 @@
-# Sumber foto — satu objek PDIKM, Padang Panjang
+# Photo sources for the PDIKM building, Padang Panjang
 
-Tanggal akses: **3 November 2026**. Seluruh foto asli; tidak ada foto AI. Foto ini berasal dari internet dan **bukan hasil pemotretan kelompok**. Persetujuan objek oleh dosen belum diperoleh.
+**Accessed November 3, 2026.** The original photographs listed here are not AI-generated. They were found online and were **not taken by the student group**. Instructor approval of the subject had not yet been obtained when this record was written.
 
-Objek rekonstruksi: bangunan utama Rumah Gadang Pusat Dokumentasi dan Informasi Kebudayaan Minangkabau (PDIKM), Padang Panjang, Sumatera Barat. Rangkiang terpisah di halaman yang tampak dalam sebagian foto tidak termasuk model. Identitas dicocokkan melalui nama/kategori sumber, enam gonjong utama, serambi tengah, pola fasad, dan bangunan halaman yang sama.
+The reconstruction subject is the main Rumah Gadang building of the Minangkabau Documentation and Cultural Information Center (PDIKM) in Padang Panjang, West Sumatra. The rangkiang are modeled as a separate group on the site; they are not treated as part of the main building structure. The building was matched using source names/categories, its six main gonjong, central porch, facade pattern, and the surrounding buildings visible in the reference photographs.
 
-Foto utama: `pdikm-official.jpg`. Foto berbeda tahun dan kondisi cahaya; warna mengutamakan foto utama. Foto lain menjelaskan bentuk dan detail, bukan bukti perubahan waktu model.
+The primary photograph is `pdikm-official.jpg`. The images were taken in different years and lighting conditions; color is based primarily on this reference. Other photographs help explain shape and detail, not changes to the modeled building over time.
 
-## pdikm-official.jpg
-- Halaman asli: https://commons.wikimedia.org/wiki/File:Rumah_Gadang_Minangkabau_PDIKM,_Padang_Panjang.jpg
-- URL berkas: https://upload.wikimedia.org/wikipedia/commons/6/68/Rumah_Gadang_Minangkabau_PDIKM%2C_Padang_Panjang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-- Fotografer/lembaga: Official Website of The Ministry of Education and Culture
-- Kredit/sumber pada halaman: kebudayaan.kemdikbud.go.id
-- Tanggal foto yang dicantumkan: 2006-03-16
-- Lisensi pada halaman berkas: **Public domain**
-- URL lisensi: https://commons.wikimedia.org/wiki/Template:PD-IDGov
-- Tanggal akses: 2026-11-03
-- Sudut: Depan; siluet enam gonjong utama dan serambi. Referensi utama.
-- Perubahan berkas referensi: tidak ada; byte asli disimpan. Pratinjau aplikasi/presentasi dapat diperkecil tanpa mengubah isi.
+## `pdikm-official.jpg`
+
+- Original page: <https://commons.wikimedia.org/wiki/File:Rumah_Gadang_Minangkabau_PDIKM,_Padang_Panjang.jpg>
+- File URL: <https://upload.wikimedia.org/wikipedia/commons/6/68/Rumah_Gadang_Minangkabau_PDIKM%2C_Padang_Panjang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original>
+- Photographer/institution: Official Website of The Ministry of Education and Culture
+- Credit/source on page: kebudayaan.kemdikbud.go.id
+- Listed photograph date: 2006-03-16
+- License listed on file page: **Public domain**
+- License URL: <https://commons.wikimedia.org/wiki/Template:PD-IDGov>
+- Accessed: 2026-11-03
+- View: Front; six-gonjong silhouette and central porch. Primary reference.
+- Reference file changes: none; original bytes retained. Application and presentation previews may be resized without changing the original.
 - SHA-256: `3c7a93e7820f2a7aea9d2d1a2c8cd66f0b6b8aef844a289207d26dfa0f42da54`
 
-## pdikm-center.jpg
-- Halaman asli: https://commons.wikimedia.org/wiki/File:Minangkabau_Center.JPG
-- URL berkas: https://upload.wikimedia.org/wikipedia/commons/8/88/Minangkabau_Center.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-- Fotografer/lembaga: Detlef Langer
-- Kredit/sumber pada halaman: Own work
-- Tanggal foto yang dicantumkan: 10 March 2010, 13:33:36 (according to Exif data)
-- Lisensi pada halaman berkas: **CC BY-SA 3.0**
-- URL lisensi: https://creativecommons.org/licenses/by-sa/3.0
-- Tanggal akses: 2026-11-03
-- Sudut: Sudut dekat sepanjang fasad; atap, sambungan, panel ukiran dan kolong. Bukan foto belakang.
-- Perubahan berkas referensi: tidak ada; byte asli disimpan. Pratinjau aplikasi/presentasi dapat diperkecil tanpa mengubah isi.
+## `pdikm-center.jpg`
+
+- Original page: <https://commons.wikimedia.org/wiki/File:Minangkabau_Center.JPG>
+- File URL: <https://upload.wikimedia.org/wikipedia/commons/8/88/Minangkabau_Center.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original>
+- Photographer/institution: Detlef Langer
+- Credit/source on page: Own work
+- Listed photograph date: 10 March 2010, 13:33:36 (according to EXIF data)
+- License listed on file page: **CC BY-SA 3.0**
+- License URL: <https://creativecommons.org/licenses/by-sa/3.0>
+- Accessed: 2026-11-03
+- View: Close oblique angle along the facade; roof, joints, carving panels, and undercroft. Not a rear view.
+- Reference file changes: none; original bytes retained. Application and presentation previews may be resized without changing the original.
 - SHA-256: `35b6edaf2d3183f98a02070b72a935a57d1fc39f82b82751e5737b9b22d27f31`
 
-## pdikm-view-2.jpg
-- Halaman asli: https://commons.wikimedia.org/wiki/File:Pdikm_padangpanjang_2.jpg
-- URL berkas: https://upload.wikimedia.org/wikipedia/commons/0/09/Pdikm_padangpanjang_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-- Fotografer/lembaga: Official Website of Padangpanjang Indonesia's City
-- Kredit/sumber pada halaman: padangpanjang.go.id
-- Tanggal foto yang dicantumkan: 2014-02-10 10:47:54
-- Lisensi pada halaman berkas: **Public domain**
-- URL lisensi: https://commons.wikimedia.org/wiki/Template:PD-IDGov
-- Tanggal akses: 2026-11-03
-- Sudut: Sudut tiga perempat depan dari halaman; sebagian terhalang pengunjung.
-- Perubahan berkas referensi: tidak ada; byte asli disimpan. Pratinjau aplikasi/presentasi dapat diperkecil tanpa mengubah isi.
+## `pdikm-view-2.jpg`
+
+- Original page: <https://commons.wikimedia.org/wiki/File:Pdikm_padangpanjang_2.jpg>
+- File URL: <https://upload.wikimedia.org/wikipedia/commons/0/09/Pdikm_padangpanjang_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original>
+- Photographer/institution: Official Website of Padangpanjang Indonesia's City
+- Credit/source on page: padangpanjang.go.id
+- Listed photograph date: 2014-02-10 10:47:54
+- License listed on file page: **Public domain**
+- License URL: <https://commons.wikimedia.org/wiki/Template:PD-IDGov>
+- Accessed: 2026-11-03
+- View: Front three-quarter angle from the yard; partly obscured by visitors.
+- Reference file changes: none; original bytes retained. Application and presentation previews may be resized without changing the original.
 - SHA-256: `b12548f363518f04b6f10ee30dfc76a3a521c86e94e5fb8e99b61914b8a4a366`
 
-## pdikm-view-3.jpg
-- Halaman asli: https://commons.wikimedia.org/wiki/File:Pdikm_padangpanjang_3.jpg
-- URL berkas: https://upload.wikimedia.org/wikipedia/commons/6/65/Pdikm_padangpanjang_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-- Fotografer/lembaga: Official Website of Padangpanjang Indonesia's City
-- Kredit/sumber pada halaman: padangpanjang.go.id
-- Tanggal foto yang dicantumkan: 2014-02-10 10:49:32
-- Lisensi pada halaman berkas: **Public domain**
-- URL lisensi: https://commons.wikimedia.org/wiki/Template:PD-IDGov
-- Tanggal akses: 2026-11-03
-- Sudut: Sudut depan serambi dan sayap kanan; atap, tangga, panel.
-- Perubahan berkas referensi: tidak ada; byte asli disimpan. Pratinjau aplikasi/presentasi dapat diperkecil tanpa mengubah isi.
+## `pdikm-view-3.jpg`
+
+- Original page: <https://commons.wikimedia.org/wiki/File:Pdikm_padangpanjang_3.jpg>
+- File URL: <https://upload.wikimedia.org/wikipedia/commons/6/65/Pdikm_padangpanjang_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original>
+- Photographer/institution: Official Website of Padangpanjang Indonesia's City
+- Credit/source on page: padangpanjang.go.id
+- Listed photograph date: 2014-02-10 10:49:32
+- License listed on file page: **Public domain**
+- License URL: <https://commons.wikimedia.org/wiki/Template:PD-IDGov>
+- Accessed: 2026-11-03
+- View: Front porch and right wing at an angle; roof, stairs, and panels.
+- Reference file changes: none; original bytes retained. Application and presentation previews may be resized without changing the original.
 - SHA-256: `55b224ff8154b73e5651ba6c327968353c0d50cf2cb91233fadc417751f8ea54`
 
-## pdikm-carving.jpg
-- Halaman asli: https://commons.wikimedia.org/wiki/File:Rumitnya_Ukiran_Minang.jpg
-- URL berkas: https://upload.wikimedia.org/wikipedia/commons/9/9d/Rumitnya_Ukiran_Minang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-- Fotografer/lembaga: Official Website of Padangpanjang Indonesia's City
-- Kredit/sumber pada halaman: padangpanjang.go.id
-- Tanggal foto yang dicantumkan: 2016-08-29
-- Lisensi pada halaman berkas: **Public domain**
-- URL lisensi: https://commons.wikimedia.org/wiki/Template:PD-IDGov
-- Tanggal akses: 2026-11-03
-- Sudut: Detail ornamen, jendela dan lengkungan kolong pada fasad.
-- Perubahan berkas referensi: tidak ada; byte asli disimpan. Pratinjau aplikasi/presentasi dapat diperkecil tanpa mengubah isi.
+## `pdikm-carving.jpg`
+
+- Original page: <https://commons.wikimedia.org/wiki/File:Rumitnya_Ukiran_Minang.jpg>
+- File URL: <https://upload.wikimedia.org/wikipedia/commons/9/9d/Rumitnya_Ukiran_Minang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original>
+- Photographer/institution: Official Website of Padangpanjang Indonesia's City
+- Credit/source on page: padangpanjang.go.id
+- Listed photograph date: 2016-08-29
+- License listed on file page: **Public domain**
+- License URL: <https://commons.wikimedia.org/wiki/Template:PD-IDGov>
+- Accessed: 2026-11-03
+- View: Close-up of facade ornament, windows, and undercroft arches.
+- Reference file changes: none; original bytes retained. Application and presentation previews may be resized without changing the original.
 - SHA-256: `1ad8f4215ed94fefddc0d07fae856d899907a876f584f9e0d10702b104caf785`
 
-## pdikm-interior.jpg
-- Halaman asli: https://commons.wikimedia.org/wiki/File:Inside_the_PDIKM.JPG
-- URL berkas: https://upload.wikimedia.org/wikipedia/commons/0/08/Inside_the_PDIKM.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-- Fotografer/lembaga: SpartacksCompatriot
-- Kredit/sumber pada halaman: Own work
-- Tanggal foto yang dicantumkan: 2013-06-15 11:36:11 (according to Exif data)
-- Lisensi pada halaman berkas: **CC BY-SA 3.0**
-- URL lisensi: https://creativecommons.org/licenses/by-sa/3.0
-- Tanggal akses: 2026-11-03
-- Sudut: Ruang dalam (interior) bangunan utama PDIKM; memperlihatkan plafon dan dinding anyaman bambu, deretan tiang kayu dengan umpak dan cincin ukir, lampu gantung antik, meja penerima tamu, prasasti peresmian, etalase koleksi kaca, meja baca perpustakaan, serta bingkai foto dokumentasi.
-- Perubahan berkas referensi: tidak ada; byte asli disimpan. Pratinjau aplikasi/presentasi dapat diperkecil tanpa mengubah isi.
+## `pdikm-interior.jpg`
+
+- Original page: <https://commons.wikimedia.org/wiki/File:Inside_the_PDIKM.JPG>
+- File URL: <https://upload.wikimedia.org/wikipedia/commons/0/08/Inside_the_PDIKM.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original>
+- Photographer/institution: SpartacksCompatriot
+- Credit/source on page: Own work
+- Listed photograph date: 2013-06-15 11:36:11 (according to EXIF data)
+- License listed on file page: **CC BY-SA 3.0**
+- License URL: <https://creativecommons.org/licenses/by-sa/3.0>
+- Accessed: 2026-11-03
+- View: Interior of the main PDIKM building. The image shows the ceiling and woven-bamboo walls, wooden posts with bases and carved rings, a vintage chandelier, reception desk, inauguration plaque, glass display cases, library reading table, and framed documentary photographs.
+- Reference file changes: none; original bytes retained. Application and presentation previews may be resized without changing the original.
 - SHA-256: `8c8247476bd282da9ee00c6ddacf3b9dae08d2212c8d2907af7fa1ab311b3b8e`
 
-## Cakupan dan celah bukti
+## Coverage and evidence gaps
 
-- Tersedia: depan, sudut tiga perempat depan, detail atap, serambi, ornamen, kolong, serta ruang dalam (interior ruang dokumentasi).
-- Belum tersedia: tampak samping murni, belakang, atap dari atas, dan ukuran terukur lapangan. Sisi luar belakang/samping dan tata letak sebagian perabot sudut ruang dalam yang tidak tercakup bingkai foto adalah hipotesis rekonstruksi.
-- Pencarian awal kategori Commons: https://commons.wikimedia.org/wiki/Category:Minangkabau_Culture_Documentation_and_Information_Center
-- Kandidat `Landskap PDIKM.jpg` tidak digunakan: unduhan dibatasi HTTP 429.
-- Status lisensi dicatat sesuai halaman Commons, bukan kesimpulan hukum baru. Foto Detlef Langer dan SpartacksCompatriot digunakan dengan atribusi dan lisensi CC BY-SA 3.0.
-- Ukiran memakai cuplikan foto `pdikm-carving.jpg`; anyaman bambu dan tikar masih pendekatan prosedural. Isi bingkai memakai foto referensi PDIKM, bukan potret sejarah buatan.
+- Available views: front, front three-quarter angle, roof detail, porch, ornament, undercroft, and interior documentation room.
+- Missing views: a true side elevation, rear, roof from above, and measured field dimensions. The rear and side exterior and furniture arrangement in interior corners outside the photograph are reconstruction hypotheses.
+- Initial Commons category search: <https://commons.wikimedia.org/wiki/Category:Minangkabau_Culture_Documentation_and_Information_Center>
+- The candidate `Landskap PDIKM.jpg` was not used because download attempts were rate-limited with HTTP 429.
+- License status is recorded as stated on the Commons page; it is not a new legal determination. Detlef Langer's and SpartacksCompatriot's photographs are used with attribution under CC BY-SA 3.0.
+- Carving uses a crop from `pdikm-carving.jpg`; woven bamboo and mats are procedural approximations. Framed images use PDIKM reference photographs, not invented historical portraits.
 
-## Untuk tugas minggu 10
+## Week 10 assignment note
 
-Lengkapi foto kelompok dari objek yang disetujui dosen. Bila menggunakan foto daring sebagai pengganti, kelompok perlu meminta keputusan dosen; unduhan ini tidak memenuhi otomatis instruksi “take several pictures”.
+Take group photographs of the instructor-approved subject. If online photographs are used instead, ask the instructor for a decision; these downloads do not automatically satisfy an instruction to “take several pictures.”
 
-## Riwayat adaptasi awal — digantikan revisi panel dan HD di bawah
+## Early adaptation history — superseded by later panel and HD revisions
 
-- `src/model/ornament.ts` mengambil bagian dalam panel ukiran pada foto `pdikm-carving.jpg` (1024 × 682), kredit Pemerintah Kota Padang Panjang, lisensi PD-IDGov. Empat titik sumber, urut kiri-atas, kanan-atas, kanan-bawah, kiri-bawah: (608,580), (798,599), (798,647), (608,627). Panel dipetakan ulang ke kanvas 384 × 128 dan diulang dengan skala 0,8 × 0,24 unit. Foto asli tidak diubah. Warna foto mencakup pencahayaan saat pemotretan; bukan albedo terukur atau relief 3D.
-- Identifikasi nama motif tradisional dihapus karena belum diverifikasi. Tekstur berasal dari foto asli, tetapi susunan ulang pada model belum disahkan ahli budaya Minangkabau.
-- Foto `pdikm-official.jpg` (Kemdikbud RI, PD-IDGov) dan `pdikm-view-2.jpg` (Pemkot Padang Panjang, PD-IDGov) ditampilkan dalam bingkai sebagai **foto referensi PDIKM**. Itu bukan inventaris koleksi asli museum. Prasasti model kini berlabel informasi rekonstruksi; bentuk Garuda abstrak dihilangkan sampai tersedia aset yang akurat.
-- Dua posisi grid tiang pada x=0, z=3,65 dan z=0 ditiadakan pada model dan collider, menyisakan 31 tiang. Pita ambang depan berhenti di tepi bukaan; meja penerima tamu digeser 0,75 unit ke kanan. Ini penyesuaian navigasi, bukan kesimpulan denah struktur asli. Perlu foto/denah tambahan sebelum diklaim sebagai rekonstruksi arsitektur presisi.
+- `src/model/ornament.ts` initially sampled an inner carving panel from `pdikm-carving.jpg` (1024 × 682), credited to Padang Panjang City Government under PD-IDGov. The four source points, ordered top-left, top-right, bottom-right, bottom-left, were (608,580), (798,599), (798,647), and (608,627). The panel was remapped to a 384 × 128 canvas and repeated at a scale of 0.8 × 0.24 units. The original photograph was not changed. Photograph colors include capture lighting; they are not measured albedo or 3D relief.
+- Traditional motif names were removed because they had not been verified. The texture came from an original photograph, but its rearrangement on the model had not been reviewed by a Minangkabau cultural expert.
+- `pdikm-official.jpg` (Ministry of Education and Culture, PD-IDGov) and `pdikm-view-2.jpg` (Padang Panjang City Government, PD-IDGov) were displayed in frames as **PDIKM reference photographs**. They were not claimed to be original museum collection inventory. The model plaque was labeled as reconstruction information, and an abstract Garuda shape was removed until an accurate asset became available.
+- Two post-grid positions at x=0, z=3.65 and z=0 were removed from the model and collision geometry, leaving 31 posts. The front sill band stopped at the opening edge, and the reception desk moved 0.75 units to the right. These were navigation adjustments, not claims about the original structural plan. Additional photographs or plans are needed before describing the layout as an accurate architectural reconstruction.
 
+## Panel, scale, and interior revision (December 1, 2026)
 
-## Revisi panel, skala, dan interior (1 Desember 2026)
+The small-crop transformation described above was replaced by complete horizontal and vertical panels. Coordinates, additional research sources, confidence limits on dimensions, and interior assumptions are described in the [research audit](scale-and-interior-research.md). Original photographs were not modified.
 
-Transformasi cuplikan kecil di atas telah digantikan panel horizontal dan vertikal lengkap. Koordinat, sumber penelitian tambahan, batas kepastian ukuran, serta asumsi interior dijelaskan dalam [audit penelitian](research-scale-interior.md). Foto asli tidak dimodifikasi.
+### Additional full-building reference (December 1, 2026)
 
-### Tambahan referensi keseluruhan gedung (1 Desember 2026)
+`photos/pdikm-hd-adhmi.jpg`: [PDIKM Padang Panjang](https://commons.wikimedia.org/wiki/File:PDIKM_Padang_Panjang.jpg), Adhmi, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), 4608 × 3456 pixels. Front view from the gate/yard. The original was not changed; metadata is in `hd-photo-metadata.json`. This photograph supports overall proportions, not close carving detail.
 
-`photos/pdikm-hd-adhmi.jpg`: [PDIKM Padang Panjang](https://commons.wikimedia.org/wiki/File:PDIKM_Padang_Panjang.jpg), Adhmi, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), 4608 × 3456. Tampak depan dari gerbang/halaman. Asli tidak diubah; metadata dalam `hd-photo-metadata.json`. Foto ini untuk proporsi umum, bukan detail ukiran dekat.
+### AI-assisted panel reconstruction atlas
 
-### Atlas panel rekonstruksi berbantuan AI
+HD mode uses a 1254 × 1254 digital atlas created December 1, 2026, with image generation based on `pdikm-center.jpg` (Detlef Langer, CC BY-SA 3.0) and `pdikm-carving.jpg` (Padang Panjang City Government, PD-IDGov). It is **not an original photograph or a validated copy of a motif**. The adaptation is distributed under CC BY-SA 3.0. Photo mode remains available. See [provenance, accuracy limits, and packaging command](generated/README.md).
 
-Mode HD memakai atlas digital 1254 × 1254, dibuat 1 Desember 2026 dengan imagegen dari `pdikm-center.jpg` (Detlef Langer, CC BY-SA 3.0) dan `pdikm-carving.jpg` (Pemkot, PD-IDGov). **Bukan foto asli atau salinan motif yang tervalidasi.** Adaptasi didistribusikan CC BY-SA 3.0. Pilihan mode foto tersedia. [Provenansi, batas akurasi, dan perintah pengemasan](generated/README.md).
+## `pdikm-rhmtdns-depan.jpg`
 
-## pdikm-rhmtdns-depan.jpg
+Rhmtdns photographed the main PDIKM building from the front on June 26, 2018. The original 3955 × 2966 pixel file was saved on December 5, 2026. It shows the relationship among the porch, singkok, and window rows. For the porch singkok material, the wood field was cropped, rectified row by row, and brightened in shadow areas. HD mode combines that crop with vines from the group's selected atlas. The comparison capture includes a credited photograph crop. [Photograph page and original file](https://commons.wikimedia.org/wiki/File:PDIKM_saat_dipotret_digitalisasi.jpg), [CC BY-SA 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/).
 
-Rhmtdns memotret gedung utama PDIKM dari depan pada 26 Juni 2018. Berkas asli 3955 × 2966 piksel disimpan pada 5 Desember 2026. Foto ini memperlihatkan hubungan antara serambi, singkok, dan deret jendela. Untuk material singkok serambi, bidang kayu dicuplik, diluruskan per baris, dan bayangannya dicerahkan. Mode HD memadukan cuplikan ini dengan sulur dari atlas pilihan kelompok. Tangkapan pembanding menyertakan potongan foto dengan kredit. [Halaman foto dan berkas asli](https://commons.wikimedia.org/wiki/File:PDIKM_saat_dipotret_digitalisasi.jpg), [lisensi CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+## Anjuang, windows, and gonjong revision (December 6, 2026)
 
+Amelia Yuli Astuti documented a PDIKM visit on December 3, 2022. Chapter 2 includes building and anjuang photographs and notes that the window shutters open inward. The model's opening direction followed that description. [Astuti, 2023, *Culture and History in West Sumatera*, pp. 52–56](https://repo.unespadang.ac.id/id/eprint/162/3/contents.pdf#page=59).
 
-## Revisi anjuang, jendela dan gonjong, 6 Desember 2026
-
-Amelia Yuli Astuti mendokumentasikan kunjungan ke PDIKM pada 3 Desember 2022. Bab 2 menyertakan foto bangunan dan anjuang, serta menyebut daun jendela membuka ke dalam. Arah buka pada model mengikuti keterangan ini. [Astuti, 2023, *Culture and History in West Sumatera*, hlm. 52–56](https://repo.unespadang.ac.id/id/eprint/162/3/contents.pdf#page=59).
-
-Foto serong dan foto udara yang diberikan kelompok dipakai untuk membaca sayap yang menyempit, sudut bangunan, serta tepian kolong. Sketsa kelompok menjadi dasar simulasi 48 tiang badan dan 37 jendela seragam. Distribusinya 8 di muka aula, 9 di belakang aula, 12 di sisi kedua sayap, dan 8 di kedua ujung serta bahu. Foto belum memberi ukuran terukur untuk semua bukaan atau tinggi puncak. [Denah rekonstruksi](denah-model.svg).
+Oblique and aerial photographs supplied by the group were used to read the narrowing wings, building corners, and undercroft edges. The group sketch informed a simulation with 48 body posts and 37 uniform windows. Distribution was 8 at the hall front, 9 at the hall rear, 12 along the sides of both wings, and 8 at both ends and shoulders. The photographs did not provide measured dimensions for every opening or the ridge height. [Reconstruction plan](../docs/model-floor-plan.svg).

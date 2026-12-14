@@ -1,9 +1,9 @@
 {
-  "name": "rumah-gadang-3d-interaktif",
+  "name": "rumah-gadang-pdikm-3d",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Aplikasi web 3D interaktif Rumah Gadang PDIKM Padang Panjang berbasis Three.js, TypeScript, dan Vite dengan dukungan dwibahasa Indonesia dan Baso Minang.",
+  "description": "Interactive Three.js reconstruction of the Rumah Gadang at PDIKM Padang Panjang with Indonesian and Baso Minang component notes.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
@@ -12,6 +12,7 @@
     "test:e2e": "node scripts/test-browser.mjs",
     "sim:walk": "node scripts/walk-sim.mjs",
     "capture": "node scripts/capture.mjs",
+    "capture:docs": "node scripts/capture-docs.mjs",
     "fetch-refs": "python3 scripts/fetch-references.py",
     "package": "python3 scripts/package-source.py",
     "deploy": "npm run build && firebase deploy --only hosting",

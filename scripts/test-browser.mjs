@@ -1,15 +1,24 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 import { findChromiumExecutable } from './lib/find-chromium.mjs';
 
 const executablePath = findChromiumExecutable();
+const webglBackend = process.env.E2E_WEBGL_BACKEND ?? 'swiftshader';
+const graphicsOptions = {
+  swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  vulkan: ['--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface'],
+};
+if (!Object.hasOwn(graphicsOptions, webglBackend)) {
+  throw new Error(`Unsupported E2E_WEBGL_BACKEND: ${webglBackend}`);
+}
 const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } });
 const browser = await chromium.launch({
   executablePath,
   headless: true,
-  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: ['--no-sandbox', ...graphicsOptions[webglBackend]],
 });
 
 const results = [];
@@ -17,7 +26,8 @@ const errors = [];
 const warnings = [];
 let page;
 
-await fs.mkdir('evidence/final', { recursive: true });
+const outputDir = 'test-results/e2e';
+await fs.mkdir(outputDir, { recursive: true });
 
 const snapshot = () => page.evaluate(() => window.__app.snapshot());
 const distance = (s) => Math.hypot(...s.camera.map((v, i) => v - s.target[i]));
@@ -46,7 +56,7 @@ async function check(name, fn) {
     console.log('PASS', name);
   } catch (e) {
     results.push({ name, status: 'fail', error: e.message });
-    console.error('FAIL', name, e.message);
+    console.error('FAIL', name, e.stack ?? e.message);
   }
 }
 
@@ -71,7 +81,7 @@ async function ready(p) {
   try {
     await p.waitForFunction(() => window.__app?.snapshot().frameCount > 5, {}, { timeout: 25000 });
   } catch (e) {
-    await p.screenshot({ path: 'evidence/final/startup-error.png', timeout: 60000 }).catch(() => {});
+    await p.screenshot({ path: join(outputDir, 'startup-error.png'), timeout: 60000 }).catch(() => {});
     console.error(errors);
     throw e;
   }
@@ -112,7 +122,7 @@ try {
     assert.ok(s.triangles > 1000);
   });
 
-  await capturePng('evidence/final/desktop.png');
+  await capturePng(join(outputDir, 'desktop.png'));
 
   await check('All nine architectural part buttons and museum exhibit buttons select, highlight and describe their component', async () => {
     for (const id of ['roof', 'body', 'pillars', 'stairs', 'doors', 'windows', 'ornaments', 'interior', 'rangkiang', 'museumSongket']) {
@@ -139,7 +149,7 @@ try {
     await page.locator('[data-part="stairs"]').click();
     assert.equal(await page.locator('#detail-title').textContent(), 'Janjang Naiak');
     assert.ok((await page.locator('#detail-description').textContent()).includes('Janjang batu'));
-    await capturePng('evidence/final/minang-ui.png');
+    await capturePng(join(outputDir, 'minang-ui.png'));
     await page.keyboard.press('l');
     assert.equal((await snapshot()).lang, 'id');
     assert.equal(await page.locator('#detail-title').textContent(), 'Tangga Masuk');
@@ -251,7 +261,7 @@ try {
     let s = await snapshot();
     assert.equal(s.doorOpen, true);
     assert.ok(s.doorAngle > 1.4);
-    await capturePng('evidence/final/door-open.png');
+    await capturePng(join(outputDir, 'door-open.png'));
     await page.keyboard.press('d');
     await waitForCondition(() => window.__app.snapshot().doorAngle < 0.03);
     s = await snapshot();
@@ -269,7 +279,7 @@ try {
     assert.ok(s.hemi < before.hemi);
     assert.ok(s.sun < before.sun);
     assert.notEqual(s.sunColor, before.sunColor);
-    await capturePng('evidence/final/night.png');
+    await capturePng(join(outputDir, 'night.png'));
   });
 
   await check('Lamp groups switch by intensity only: eleven lamps, no shader recompiles', async () => {
@@ -364,7 +374,7 @@ try {
     assert.ok(await page.locator('#gesture-hint kbd').count() > 0);
     assert.match(await page.locator('#gesture-hint').textContent(), /W\s*A\s*S\s*D/);
     assert.match(await page.locator('#context-label').textContent(), /Jalan/);
-    await capturePng('evidence/final/walk-entrance.png');
+    await capturePng(join(outputDir, 'walk-entrance.png'));
 
     await page.locator('canvas').hover();
     await holdKey('KeyW', (threshold) => window.__app.walk.snapshot().z < threshold, 33.75);
@@ -400,6 +410,7 @@ try {
   });
 
   await check('Walk mode: click opens the door, doorway veto, threshold, indoor light, part selection, debug', async () => {
+    let restoreAutomaticLighting = false;
     try {
       await page.keyboard.press('KeyJ');
       await waitForCondition(() => window.__app.snapshot().walking);
@@ -424,13 +435,23 @@ try {
       await teleport(.25,wallZ+.60);
       // The threshold reaches past the inner wall face, so keep walking until off it.
       await holdKey('KeyW', (top) => { const w = window.__app.walk.snapshot(); return w.indoors && Math.abs(w.feet - top) < 0.01; }, floorTop);
-      await waitForCondition(() => window.__app.snapshot().lampsEnabled && window.__app.snapshot().lampPositions.length === 11);
-      let w = await walkSnap();
+      // Automatic lamps are off at noon. Switch the indoor group on explicitly.
+      await page.locator('#lamp-indoor').click();
+      restoreAutomaticLighting = true;
+      await waitForCondition(() => {
+        const scene = window.__app.snapshot();
+        return scene.lampIntensity.gantung > 0 && scene.lampIntensity.tabung > 0;
+      });
+      const lighting = await snapshot();
+      assert.equal(lighting.lampAuto, false);
+      assert.equal(lighting.lampPositions.length, 11);
+      assert.equal(lighting.lampIntensity.taman, 0);
+      const w = await walkSnap();
       assert.ok(w.z < wallZ && Math.abs(w.feet - floorTop) < 0.01, `inside the hall on the floor, z=${w.z} feet=${w.feet}`);
       // The interior preset now starts in the centre aisle and faces down the
       // long axis, so the walkthrough screenshot checks the same useful view.
       await teleport(0,0,-Math.PI/2);
-      await capturePng('evidence/final/walk-interior.png');
+      await capturePng(join(outputDir, 'walk-interior.png'));
 
       // Stand directly in front of a human-scale vitrine and click its glass.
       await teleport(2.65*13.5/7.2,-.9*4.5/2.54,0); // museum layout is mapped from the legacy plan
@@ -441,6 +462,7 @@ try {
       await page.keyboard.press('Backquote');
       assert.equal((await walkSnap()).debug, false);
     } finally {
+      if (restoreAutomaticLighting) await page.locator('#lamp-auto').click();
       if ((await snapshot()).walking) {
         await page.keyboard.press('Escape');
         await waitForCondition(() => !window.__app.snapshot().walking);
@@ -494,9 +516,9 @@ try {
     const p = await walkSnap();
     assert.ok(Math.abs(p.x)<0.01 && p.indoors, 'walk through the whole entrance without sidestepping');
     assert.ok(Math.abs(p.eyeY-p.feet-1.64)<0.03, 'human eye height maintained');
-    await capturePng('evidence/final/walk-clear-aisle.png');
+    await capturePng(join(outputDir, 'walk-clear-aisle.png'));
     await teleport(0,wallZ-.45, -0.7);
-    await capturePng('evidence/final/walk-human-scale.png');
+    await capturePng(join(outputDir, 'walk-human-scale.png'));
     await page.setViewportSize({width:1920,height:800});
     await waitForCondition(() => window.__app.snapshot().fov < 52);
     const rect=await page.locator('canvas').boundingBox();
@@ -557,13 +579,13 @@ try {
       );
       for (const view of ['front', 'side', 'back', 'perspective', 'masuk', 'interior', 'kolong', 'ukiran']) {
         await page.evaluate((v) => window.__app.screenshotView(v), view);
-        await capturePng(`evidence/final/${view}.png`);
+        await capturePng(join(outputDir, `${view}.png`));
       }
       await page.evaluate(() => {
         window.__app.screenshotView('perspective');
         window.__app.setCutaway(true);
       });
-      await capturePng('evidence/final/cutaway.png');
+      await capturePng(join(outputDir, 'cutaway.png'));
     } finally {
       await page.evaluate(() => {
         window.__app.setCutaway(false);
@@ -587,7 +609,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       const b = await page.locator('#door-button').boundingBox();
       assert.ok(b.y + b.height <= height);
-      await capturePng(`evidence/final/${label}.png`);
+      await capturePng(join(outputDir, `${label}.png`));
     });
   }
 
@@ -620,7 +642,7 @@ try {
     assert.ok((await snapshot()).doorAngle > 1.4);
     await page.locator('#door-button').tap();
     await waitForCondition(() => window.__app.snapshot().doorAngle < 0.03);
-    await capturePng('evidence/final/mobile.png', true);
+    await capturePng(join(outputDir, 'mobile.png'), true);
   });
 
   await check('One-finger touch orbit', async () => {
@@ -693,7 +715,7 @@ try {
         (await snapshot()).frameCount
       );
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      await capturePng(`evidence/final/mobile-${width}x${height}.png`, true);
+      await capturePng(join(outputDir, `mobile-${width}x${height}.png`), true);
     }
   });
 
@@ -701,12 +723,12 @@ try {
 
   const stats = await snapshot();
   await fs.writeFile(
-    'evidence/test-results.json',
+    join(outputDir, 'results.json'),
     JSON.stringify(
       {
         testedAt: new Date().toISOString(),
         browser: browser.version(),
-        renderer: 'Chromium headless / SwiftShader; touch emulated through CDP',
+        renderer: `Chromium headless / ${webglBackend}; touch emulated through CDP`,
         results,
         errors,
         warnings,
