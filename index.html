@@ -26,6 +26,7 @@
         <small id="brand-sub">PUSAT DOKUMENTASI MINANGKABAU</small>
       </span>
     </a>
+    <p id="context-label" class="context-pill" aria-live="polite"><strong>Orbit</strong> · Perspektif ¾</p>
     <nav class="topnav" aria-label="Utilitas dan bahasa">
       <button id="lang-toggle" class="lang-toggle" type="button" aria-pressed="false" title="Alihkan Bahasa Indonesia / Baso Minang (L)">
         <span class="lang-code active" id="lang-pill-id">ID</span>
@@ -84,11 +85,26 @@
 
     <section class="stage" aria-label="Penampil model 3D">
       <div class="stage-heading">
-        <div class="status-pill">
-          <span class="status-dot"></span>
-          <span id="scene-status">MENYUSUN GEOMETRI</span>
+        <div id="mode-switch" class="mode-switch" role="group" aria-label="Mode tampilan">
+          <button id="mode-orbit" type="button" aria-pressed="true" title="Orbit">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" /><path d="M13.2 2.4v2.8h-2.8" /></svg>
+            <span id="mode-orbit-label">Orbit</span>
+          </button>
+          <button id="mode-walk" type="button" aria-pressed="false" title="Mode jalan (J)">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="10.2" cy="3.1" r="1.5" /><path d="M9.6 6.2 8 10.4l2.6 1.7.5 3.9M9.6 6.2l2.2 2.9 2.4.7M8 10.4l-1.7 5.2M9.2 7.1 6.6 8.3 5.7 10.8" /></svg>
+            <span id="mode-walk-label">Jalan</span>
+          </button>
         </div>
-        <span id="view-label" class="view-badge">Perspektif ¾</span>
+        <div class="view-switch" role="group" aria-label="Sudut pandang">
+          <button data-view="perspective" class="active" aria-pressed="true" type="button">¾</button>
+          <button data-view="front" aria-pressed="false" type="button">Depan</button>
+          <button data-view="side" aria-pressed="false" type="button">Samping</button>
+          <button data-view="back" aria-pressed="false" type="button">Belakang</button>
+          <button data-view="masuk" aria-pressed="false" type="button">Masuk</button>
+          <button data-view="ukiran" aria-pressed="false" type="button">Ukiran</button>
+          <button data-view="interior" aria-pressed="false" type="button">Dalam</button>
+          <button data-view="kolong" aria-pressed="false" type="button">Kolong</button>
+        </div>
       </div>
 
       <div id="viewport">
@@ -99,16 +115,6 @@
       </div>
 
       <div id="walk-hud" class="walk-hud" role="status" aria-live="polite" hidden></div>
-
-      <div class="view-switch" role="group" aria-label="Sudut pandang">
-        <button data-view="perspective" class="active" aria-pressed="true" type="button">¾</button>
-        <button data-view="front" aria-pressed="false" type="button">Depan</button>
-        <button data-view="side" aria-pressed="false" type="button">Samping</button>
-        <button data-view="back" aria-pressed="false" type="button">Belakang</button>
-        <button data-view="ukiran" aria-pressed="false" type="button">Ukiran</button>
-        <button data-view="interior" aria-pressed="false" type="button">Dalam</button>
-        <button data-view="kolong" aria-pressed="false" type="button">Kolong</button>
-      </div>
 
       <div class="scene-caption">
         <span id="caption-left">REKONSTRUKSI PROSEDURAL THREE.JS</span>
@@ -159,12 +165,6 @@
               <svg viewBox="0 0 18 18"><path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" /><path d="M13.2 2.4v2.8h-2.8" /></svg>
             </span>
             <span id="tour-label">Tur kamera</span>
-          </button>
-          <button id="walk-button" aria-pressed="false" title="Mode jalan (J)" type="button">
-            <span class="tool-icon" aria-hidden="true">
-              <svg viewBox="0 0 18 18"><circle cx="10.2" cy="3.1" r="1.5" /><path d="M9.6 6.2 8 10.4l2.6 1.7.5 3.9M9.6 6.2l2.2 2.9 2.4.7M8 10.4l-1.7 5.2M9.2 7.1 6.6 8.3 5.7 10.8" /></svg>
-            </span>
-            <span id="walk-label">Jalan</span>
           </button>
         </div>
         <div class="tool-group">

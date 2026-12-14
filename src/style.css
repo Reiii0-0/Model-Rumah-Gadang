@@ -100,6 +100,7 @@ a {
 
 /* Top Navigation Bar */
 .topbar {
+  position: relative;
   height: 69px;
   display: flex;
   align-items: center;
@@ -155,14 +156,16 @@ a {
   min-height: 36px;
   padding: 4px 12px 4px 6px;
   border-radius: 999px;
-  background: var(--marawa-black);
-  color: #f7f3eb;
+  background: transparent;
+  border: 1px solid #c9baa0;
+  color: var(--ink-secondary);
   font-size: 11px;
   font-weight: 600;
 }
 
 .lang-toggle:hover {
-  background: var(--marawa-red);
+  border-color: var(--marawa-red);
+  color: var(--marawa-red);
 }
 
 .lang-code {
@@ -170,25 +173,50 @@ a {
   border-radius: 999px;
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: #c9bfb0;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .lang-code.active {
-  background: var(--marawa-gold);
-  color: var(--marawa-black);
+  background: var(--marawa-gold-soft);
+  color: var(--ink);
   font-weight: 700;
 }
 
 .lang-divider {
-  color: #6e655b;
+  color: var(--line-strong);
   font-size: 10px;
 }
 
 .lang-caption {
   font-size: 11px;
-  color: #f4efe4;
+  color: inherit;
   padding-left: 2px;
+}
+
+/* Context label: mode · preset or walk area · selected part */
+.context-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  max-width: min(46vw, 560px);
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-pill strong {
+  color: var(--marawa-red);
+  font-weight: 700;
 }
 
 .nav-btn {
@@ -556,47 +584,69 @@ a {
   right: 24px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  font-weight: 700;
-  z-index: 2;
+  align-items: flex-start;
+  gap: 16px;
+  z-index: 3;
   pointer-events: none;
-  color: var(--ink-secondary);
 }
 
-.status-pill {
+.stage-heading > * {
+  pointer-events: auto;
+}
+
+/* Orbit / Walk mode switch: the most prominent control on the stage */
+.mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--marawa-black);
+  border: 2px solid var(--marawa-gold);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(28, 24, 21, 0.22);
+}
+
+.mode-switch button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px;
-  background: var(--bg-card);
-  border-radius: 4px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  color: #f4efe4;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--marawa-red);
+.mode-switch button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.view-badge {
-  padding: 5px 10px;
-  background: var(--bg-card);
-  border-radius: 4px;
+.mode-switch button:hover {
+  background: rgba(184, 137, 46, 0.22);
+}
+
+.mode-switch button[aria-pressed="true"] {
+  background: var(--marawa-gold);
+  color: var(--marawa-black);
+}
+
+.mode-switch button:focus-visible {
+  outline-color: var(--marawa-gold);
 }
 
 .view-switch {
-  position: absolute;
-  right: 24px;
-  top: 56px;
-  z-index: 3;
   display: flex;
   gap: 2px;
   padding: 4px;
-  background: var(--bg-card);
-  border-radius: 5px;
+  background: #f6f1e6ed;
+  border: 1px solid #c9baa0;
+  border-radius: 8px;
 }
 
 .view-switch button {
@@ -776,7 +826,7 @@ body.night .icon-moon {
 /* Walk Mode (first-person) */
 .walk-hud {
   position: absolute;
-  top: 58px;
+  top: 88px;
   left: 24px;
   max-width: min(46ch, calc(100% - 48px));
   padding: 8px 12px;
@@ -938,16 +988,11 @@ body.night .gesture-hint {
   color: #c2cbc6;
 }
 
-body.night .status-dot {
-  background: var(--marawa-gold);
-}
-
 /* Clean Screenshot Capture Mode */
 .capture .marawa-ribbon,
 .capture .topbar,
 .capture .sidebar,
 .capture .stage-heading,
-.capture .view-switch,
 .capture .scene-caption,
 .capture .toolbar,
 .capture .walk-hud,
@@ -1036,8 +1081,8 @@ body.night .status-dot {
     left: 16px;
     right: 16px;
   }
-  .view-switch {
-    right: 16px;
+  .context-pill {
+    display: none;
   }
   .gesture-hint {
     font-size: 8.5px;
@@ -1095,11 +1140,7 @@ body.night .status-dot {
     padding: 20px 16px;
   }
   .stage-heading {
-    font-size: 8.5px;
     top: 14px;
-  }
-  .view-switch {
-    top: 48px;
   }
   .view-switch button {
     padding: 6px 8px;

@@ -8,7 +8,7 @@ import { createDaylight } from './scene/daylight';
 import { buildGarden } from './scene/garden';
 import { createHumanScale } from './scene/humanScale';
 import { PLAYER_HEIGHT, EYE_HEIGHT } from './walk/collision';
-import { BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,HOUSE_LENGTH,PORCH,PORCH_ROOF,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
+import { ANJUANG_EDGE_X,BEAM_BOTTOM,DOOR,FLOOR_TOP,GROUND_Y,HALF_DEPTH,HALL_HALF,PORCH,PORCH_ROOF,STAIRS,WALL,WING_END,WING_HALF_DEPTH } from './model/layout';
 import { WalkMode } from './walk/walkMode';
 import { partInfo, uiText } from './model/parts';
 import type { Lang, PartId } from './model/parts';
@@ -50,8 +50,9 @@ scene.background = new THREE.Color('#e8e2d5');
 // Fog starts behind the farthest orbit preset (about 160 m out), so the house and the
 // 66 × 66 m site stay clear; it hides the edge of the open ground plane.
 scene.fog = new THREE.Fog('#e8e2d5', 162, 400);
-/** Orbit framing grows with the house: the presets were tuned for a 22.4-unit-long blockout. */
-const VIEW = HOUSE_LENGTH / 22.4;
+/** Orbit distance range for the whole-house presets, in metres. */
+const ORBIT_MIN = 22.5;
+const ORBIT_MAX = 178;
 /** Orbit target height for the whole-house views: a little above the wall heads. */
 const ORBIT_TARGET_Y = FLOOR_TOP + 3.5;
 
@@ -120,9 +121,9 @@ const kolongShade = (() => {
 })();
 scene.add(kolongShade);
 
-type View = 'perspective' | 'front' | 'side' | 'back' | 'interior' | 'kolong' | 'ukiran';
+type View = 'perspective' | 'front' | 'side' | 'back' | 'masuk' | 'interior' | 'kolong' | 'ukiran';
 /** Close-up presets: their own framing, not the whole-house orbit distance. */
-const isCloseView = (v: View) => v === 'interior' || v === 'kolong' || v === 'ukiran';
+const isCloseView = (v: View) => v === 'interior' || v === 'kolong' || v === 'ukiran' || v === 'masuk';
 let lang: Lang = params.get('lang') === 'min' ? 'min' : 'id';
 let activeView: View = 'perspective';
 let selected: PartId | null = null;
@@ -278,9 +279,34 @@ function updateDetailCard() {
   el('detail-evidence').textContent = tr.evidence;
 }
 
+type Zone = keyof (typeof uiText)['id']['zones'];
+/** Area name for the walk-mode context label, from simple bounds in layout.ts. */
+function walkZone(): Zone {
+  const w = walk.snapshot();
+  const x = w.x ?? 0, z = w.z ?? 0, feet = w.feet ?? FLOOR_TOP;
+  const wing = Math.abs(x) > HALL_HALF;
+  if (feet < FLOOR_TOP - 0.5 && Math.abs(x) < WING_END && Math.abs(z) < (wing ? WING_HALF_DEPTH : HALF_DEPTH)) return 'kolong';
+  if (w.indoors) return Math.abs(x) > ANJUANG_EDGE_X ? 'anjuang' : 'aula';
+  if (Math.abs(x) <= PORCH.halfWidth && z >= PORCH.zMin && z <= STAIRS.firstZ + STAIRS.depth / 2) return 'serambi';
+  return z > HALF_DEPTH ? 'halamanDepan' : 'halaman';
+}
+
+let shownZone: Zone | null = null;
+/** Header pill: mode · preset or walk area · selected part. */
+function updateContextLabel() {
+  const t = uiText[lang];
+  const label = el('context-label');
+  const mode = document.createElement('strong');
+  mode.textContent = walk.active ? t.modeWalk : t.modeOrbit;
+  shownZone = walk.active ? walkZone() : null;
+  const rest: string[] = [shownZone ? t.zones[shownZone] : t.views[activeView]];
+  if (selected) rest.push(partInfo[selected][lang].title);
+  label.replaceChildren(mode, ` · ${rest.join(' · ')}`);
+}
+
 function updateViewLabels() {
   const t = uiText[lang];
-  el('view-label').textContent = walk.active ? t.views.walk : t.views[activeView];
+  updateContextLabel();
   el('assumption-label').textContent = walk.active
     ? t.assumptions.walk
     : activeView === 'back'
@@ -311,7 +337,6 @@ function updateToolbarLabels() {
   el('door-label').textContent = door.open ? t.doorCloseLabel : t.doorOpenLabel;
   el('cutaway-label').textContent = cutaway ? t.cutawayCloseLabel : t.cutawayOpenLabel;
   el('tour-label').textContent = touring ? t.tourStopLabel : t.tourStartLabel;
-  el('walk-label').textContent = walk.active ? t.walkStopLabel : t.walkStartLabel;
   el('reset-label').textContent = t.resetLabel;
   el('exposure-label').textContent = t.exposureLabel;
 }
@@ -342,6 +367,11 @@ function setLanguage(nextLang: Lang) {
   el('lang-pill-id').classList.toggle('active', !isMin);
   el('lang-pill-min').classList.toggle('active', isMin);
   el('lang-label').textContent = t.langLabel;
+  el('mode-switch').setAttribute('aria-label', t.modeGroup);
+  el('mode-orbit-label').textContent = t.modeOrbit;
+  el('mode-walk-label').textContent = t.modeWalk;
+  el('mode-orbit').title = t.modeOrbitTitle;
+  el('mode-walk').title = t.modeWalkTitle;
 
   el('brand-sub').textContent = t.brandSub;
   el('references-label').textContent = t.referencesBtn;
@@ -354,7 +384,6 @@ function setLanguage(nextLang: Lang) {
   el('clear-label').textContent = t.clearSelection;
   el('proverb-title').textContent = `“${t.proverbTitle}”`;
   el('proverb-sub').textContent = t.proverbSub;
-  el('scene-status').textContent = t.sceneStatusReady;
   el('caption-left').textContent = t.captionLeft;
   el('gesture-hint').textContent = walk.active ? t.walkHint : t.gestureHint;
 
@@ -401,7 +430,7 @@ function setCutaway(open: boolean) {
     const prevDamping = controls.enableDamping;
     controls.enableDamping = false;
     controls.target.set(0, FLOOR_TOP + 1.2, 0);
-    camera.position.set(12.5*VIEW, FLOOR_TOP + 1.2 + 24.4*VIEW, 21.5*VIEW);
+    camera.position.set(23.4, FLOOR_TOP + 1.2 + 45.75, 40.3);
     controls.update();
     controls.enableDamping = prevDamping;
     camera.updateMatrixWorld();
@@ -428,7 +457,7 @@ function setView(view: View) {
     camera.fov = 36;
     camera.updateProjectionMatrix();
     controls.minDistance = 1;
-    controls.maxDistance = 36*VIEW;
+    controls.maxDistance = 67.5;
     // Facing the carved porch gable under the porch roof.
     const gableY = (PORCH_ROOF.eaveY + PORCH_ROOF.tipY) / 2;
     controls.target.set(0, gableY, PORCH.zMax);
@@ -439,7 +468,7 @@ function setView(view: View) {
     camera.fov = 52;
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
-    controls.maxDistance = 16*VIEW;
+    controls.maxDistance = 30;
     const eyeY=FLOOR_TOP+EYE_HEIGHT;
     // Start in the central aisle, between the inner support rows, and look down
     // the long axis. The previous pose was only 1.3 m behind the front pillars,
@@ -448,24 +477,36 @@ function setView(view: View) {
     controls.target.set(HALL_HALF-1.5,eyeY-.25,0);
     camera.position.set(0,eyeY,0);
     controls.update();
+  } else if (view === 'masuk') {
+    // Standing on the porch a step in from the stair head, facing the entrance door.
+    if (cutaway) setCutaway(false);
+    camera.fov = 52;
+    camera.updateProjectionMatrix();
+    controls.minDistance = 0.5;
+    controls.maxDistance = 12;
+    const eyeY = PORCH.top + EYE_HEIGHT;
+    controls.target.set(0, eyeY - 0.15, DOOR.hingeZ);
+    camera.position.set(0, eyeY, PORCH.zMax - 0.4);
+    controls.update();
   } else if (view === 'kolong') {
     // Low view from the front-right yard, under the skirt and along the column rows.
     camera.fov = 52;
     camera.updateProjectionMatrix();
     controls.minDistance = 0.5;
-    controls.maxDistance = 20*VIEW;
+    controls.maxDistance = 37.5;
     controls.target.set(6, GROUND_Y + 1.0, -1);
     camera.position.set(20, GROUND_Y + 1.3, 16);
     controls.update();
   } else {
     camera.fov = 34;
     camera.updateProjectionMatrix();
-    controls.minDistance = 12*VIEW;
-    controls.maxDistance = 95*VIEW;
+    controls.minDistance = ORBIT_MIN;
+    controls.maxDistance = ORBIT_MAX;
     const aspect = camera.aspect;
+    // Distance that fits about 64 m of width, kept between 66 and 167 m.
     const distance = Math.min(
-      89,
-      Math.max(35, 17 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect))
+      167,
+      Math.max(65.6, 31.9 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect))
     );
     const direction =
       view === 'front'
@@ -476,9 +517,9 @@ function setView(view: View) {
             ? new THREE.Vector3(1, 0.2, 0.0001)
             : new THREE.Vector3(-1.38, .20, 1.2);
     const d =
-      view === 'side' ? Math.max(32, distance * 0.8) : view === 'perspective' ? distance * 1.16 : distance;
+      view === 'side' ? Math.max(60, distance * 0.8) : view === 'perspective' ? distance * 1.16 : distance;
     controls.target.set(0, ORBIT_TARGET_Y, 0);
-    camera.position.copy(direction.normalize().multiplyScalar(d*VIEW).add(controls.target));
+    camera.position.copy(direction.normalize().multiplyScalar(d).add(controls.target));
     controls.update();
   }
   controls.update();
@@ -501,7 +542,7 @@ function resize() {
   if(!walk.active && !isCloseView(activeView)) {
     const offset=camera.position.clone().sub(controls.target);
     const length=offset.length();
-    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,35*VIEW,95*VIEW)/length));
+    if(length>0) camera.position.copy(controls.target).add(offset.multiplyScalar(THREE.MathUtils.clamp(length*camera.aspect/nextAspect,65.6,ORBIT_MAX)/length));
   }
   camera.aspect = nextAspect;
   camera.updateProjectionMatrix();
@@ -523,6 +564,7 @@ function selectPart(id: PartId | null) {
     b.setAttribute('aria-pressed', String(on));
   });
   updateDetailCard();
+  updateContextLabel();
   if (!id) return;
   const clones = new Map<THREE.Material, THREE.Material>();
   house.parts[id].traverse((obj) => {
@@ -618,7 +660,8 @@ function selectFromObject(hitObject: THREE.Object3D | null, instance?:number, po
 function syncWalkUi() {
   const on = walk.active;
   document.body.classList.toggle('walking', on);
-  el('walk-button').setAttribute('aria-pressed', String(on));
+  el('mode-walk').setAttribute('aria-pressed', String(on));
+  el('mode-orbit').setAttribute('aria-pressed', String(!on));
   // Zoom and the orbit tour have no meaning in first person.
   for (const id of ['zoom-in', 'zoom-out', 'tour-button']) el<HTMLButtonElement>(id).disabled = on;
   // No orbit preset is active while walking; setView() re-marks the chosen one on exit.
@@ -653,11 +696,6 @@ function exitWalk() {
   if (!walk.active) return;
   leaveWalk();
   setView(activeView);
-}
-
-function toggleWalk() {
-  if (walk.active) exitWalk();
-  else enterWalk();
 }
 
 controls.addEventListener('start', stopTour);
@@ -738,7 +776,8 @@ el('door-button').addEventListener('click', () => {
 });
 el('cutaway-button').addEventListener('click', toggleCutaway);
 el('tour-button').addEventListener('click', toggleTour);
-el('walk-button').addEventListener('click', toggleWalk);
+el('mode-walk').addEventListener('click', enterWalk);
+el('mode-orbit').addEventListener('click', exitWalk);
 el('clear-selection').addEventListener('click', () => selectPart(null));
 el('zoom-in').addEventListener('click', () => zoom(0.82));
 el('zoom-out').addEventListener('click', () => zoom(1.22));
@@ -849,14 +888,16 @@ function frame(time: number) {
   el('solar-time').textContent=`${String(Math.floor(hours)).padStart(2,'0')}:${String(Math.floor(hours%1*60)).padStart(2,'0')}`;
 
   // Walking keeps the tighter 50 ms step: larger steps could tunnel through thin colliders.
-  if (walk.active) walk.update(Math.min(rawDt, 0.05));
+  if (walk.active) {
+    walk.update(Math.min(rawDt, 0.05));
+    if (walkZone() !== shownZone) updateContextLabel();
+  }
   else controls.update(dt);
   renderer.render(scene, camera);
   if (!renderPaused) requestAnimationFrame(frame);
 }
 
 el('loading').remove();
-el('scene-status').textContent = uiText[lang].sceneStatusReady;
 requestAnimationFrame(frame);
 
 const diagnostics = {
