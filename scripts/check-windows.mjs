@@ -5,7 +5,7 @@ import {PerspectiveCamera, Vector3} from 'three';
 import {preview} from 'vite';
 import {findChromiumExecutable} from './lib/find-chromium.mjs';
 
-const dir='evidence/anjuang';
+const dir='evidence/anjuang-study';
 await fs.mkdir(dir,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4187,strictPort:true}});
 const browser=await chromium.launch({executablePath:findChromiumExecutable(),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});

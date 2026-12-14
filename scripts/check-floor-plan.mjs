@@ -89,7 +89,7 @@ try {
   for(const {x,z} of L.supports)
     rect(x-L.COLUMN.size/2,z-L.COLUMN.size/2,L.COLUMN.size,L.COLUMN.size,'#423730');
   for(const sign of [-1,1]) label(sign*(L.HALL_HALF+L.WALL.endX)/2,.18,'Anjuang');
-  label(0,-1.8,'Aula');
+  label(0,-1.8,'Main hall');
   rect(-L.PORCH.halfWidth,L.PORCH.zMin,2*L.PORCH.halfWidth,L.PORCH.zMax-L.PORCH.zMin,'#d8bd9a','#443426');
   for(const x of [-1,1]) rect(x*L.PORCH.post.x-L.PORCH.post.size/2,L.PORCH.post.z-L.PORCH.post.size/2,L.PORCH.post.size,L.PORCH.post.size,'#423730');
   for(const x of [-L.DOOR.hingeX,L.DOOR.hingeX])
@@ -97,11 +97,11 @@ try {
   for(let i=0;i<L.STAIRS.steps;i++) rect(-L.STAIRS.width/2,L.stepCenterZ(i)-L.STAIRS.pitch/2,L.STAIRS.width,L.STAIRS.pitch,'#ede0cf','#826951');
   const stairEnd=L.STAIRS.firstZ+L.STAIRS.depth/2;
   zones.push(`<path d="M0 ${stairEnd+.4} V${L.WALL.z-1.2}" stroke="#963a2c" fill="none" stroke-width=".09" stroke-dasharray=".18 .12"/><path d="M-.17 ${L.WALL.z-1} 0 ${L.WALL.z-1.35} .17 ${L.WALL.z-1}" fill="none" stroke="#963a2c" stroke-width=".09"/>`);
-  label(0,stairEnd+1,'Tangga masuk');
-  label(0,-L.WALL.z-1,`Lantai pamer utama · badan ${2*L.WALL.endX} × ${2*L.WALL.z} m, kisi ${L.GRID} m`);
-  label(0,stairEnd+2,'Biru: jendela   ·   Cokelat: perabot   ·   Garis merah: akses',.45);
+  label(0,stairEnd+1,'Entrance stairs');
+  label(0,-L.WALL.z-1,`Main gallery · footprint ${2*L.WALL.endX} × ${2*L.WALL.z} m, grid ${L.GRID} m`);
+  label(0,stairEnd+2,'Blue: windows   ·   Brown: furniture   ·   Red line: entrance route',.45);
   const pad=2, minX=-L.WALL.endX-pad, minZ=-L.WALL.z-2.5, w=2*(L.WALL.endX+pad), h=stairEnd+3-minZ;
   await mkdir('docs',{recursive:true});
-  await writeFile('docs/denah-model.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minZ} ${w} ${h}" width="${Math.round(w*22)}" height="${Math.round(h*22)}" role="img"><title>Lantai pamer utama PDIKM dan jalur masuk, ukuran rekonstruksi</title><rect x="${minX}" y="${minZ}" width="${w}" height="${h}" fill="#fcf8f1"/>${zones.join('\n')}</svg>\n`);
+  await writeFile('docs/model-floor-plan.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minZ} ${w} ${h}" width="${Math.round(w*22)}" height="${Math.round(h*22)}" role="img"><title>PDIKM main gallery and entrance route (approximate dimensions)</title><rect x="${minX}" y="${minZ}" width="${w}" height="${h}" fill="#fcf8f1"/>${zones.join('\n')}</svg>\n`);
   console.log(`PASS: 48 tiang, ${openings} bukaan, ${2*openings} daun, panel fasad, anjuang dan jalur masuk. Denah model tersimpan.`);
 } finally {await server.close();}

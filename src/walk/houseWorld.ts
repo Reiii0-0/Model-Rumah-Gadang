@@ -46,7 +46,7 @@ import type { Collidable, WalkWorld } from './types';
 /**
  * Dunia jalan Rumah Gadang PDIKM: collider AABB + fungsi tinggi pijakan, dalam meter dunia.
  *
- * Tampak atas dapat dilihat pada docs/denah-model.svg, yang diturunkan dari geometri.
+ * Tampak atas dapat dilihat pada docs/model-floor-plan.svg, yang diturunkan dari geometri.
  * Tangga berada di +Z. Anjuang menjorok di kedua ujung sumbu X.
  *
  * Kolong (tanah = puncak platform) terbuka di bawah aula dan serambi: tiang menghalangi,
