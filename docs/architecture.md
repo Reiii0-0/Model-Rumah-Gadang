@@ -1,7 +1,5 @@
 # Architecture
 
-This document maps the browser application from its HTML entry point to the 3D scene and its interaction systems. Source paths are relative to the repository root.
-
 ## Runtime structure
 
 ```mermaid
@@ -24,7 +22,7 @@ flowchart TD
 
 `index.html` supplies the semantic page structure: the header, language toggle, component sidebar, viewport, mode switch, view presets, lighting panels, toolbar, settings menu, and help/reference dialogs. `src/style.css` provides the visual system, responsive layout, and touch-aware behavior.
 
-`src/main.ts` is the composition root. It creates the WebGL renderer, camera, scene, and OrbitControls; builds the house and garden; attaches daylight, door, and walk systems; binds interface events; and runs the animation and render loop. It owns UI state such as the active view, selected component, language, cutaway, tour, and lighting presets. It coordinates shared actions so buttons, keyboard shortcuts, and first-person interactions update the same state.
+`src/main.ts` starts the application. It creates the WebGL renderer, camera, Three.js scene, and OrbitControls. It builds the house and garden, connects daylight, doors, and Walk mode, and starts the render loop. It owns UI state such as the active view, selected component, language, cutaway, tour, and lighting presets. It coordinates shared actions so buttons, keyboard shortcuts, and first-person interactions update the same state.
 
 The component catalogue and bilingual interface content live in `src/model/parts.ts`. Each component has a stable identifier and Indonesian/Baso Minang descriptions, categories, and evidence notes. `main.ts` uses those records to construct the two component tabs and update the detail card. Museum collection entries are explanatory modeled categories; they are not an inventory of verified physical artifacts.
 
@@ -64,7 +62,7 @@ Vite is invoked directly by the scripts in `package.json`; TypeScript is configu
 Additional repository areas support the runtime:
 
 - `scripts/` contains capture, browser-check, walk-simulation, reference-sync, and packaging utilities.
-- `references/` stores photographs, source metadata, research notes, generated texture provenance, and rejected candidates.
+- `references/` stores photographs, source metadata, texture provenance, and rejected reference candidates.
 - `evidence/` stores screenshots and machine-readable results from previously run checks. These files record earlier runs and do not imply that a check was run for the current change.
 - `.github/workflows/ci.yml` defines the automated project workflow.
 - `firebase.json` and `.firebaserc` configure Firebase Hosting.
@@ -72,7 +70,7 @@ Additional repository areas support the runtime:
 ## Data and interaction flow
 
 1. The page shell loads `src/main.ts`.
-2. The composition root creates a Three.js scene and builds the model from shared layout constants.
+2. `src/main.ts` creates a Three.js scene and builds the model from shared layout constants.
 3. The UI and scene reference the same component catalogue and shared door/window state.
 4. Orbit input and view actions update the camera or select semantic model groups.
 5. Walk mode takes over the camera while active and reuses the model layout and interior furniture bounds for floors and collisions.

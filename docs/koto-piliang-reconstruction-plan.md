@@ -1,6 +1,6 @@
 # Koto Piliang PDIKM research and implementation plan
 
-**Historical research note, December 5, 2026.** The subject is the main PDIKM museum building in Padang Panjang. This document records the evidence review and proposed work at that time. It is an archival design record, not a specification for the current implementation. Check the current source and the project guides before making changes.
+**Historical research note, December 5, 2026.** This plan records the proposed changes to the main PDIKM museum building in Padang Panjang as of December 5, 2026. See the [architecture guide](architecture.md) for the current model.
 
 ## Evidence review method
 

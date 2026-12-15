@@ -1,6 +1,6 @@
 # Documentation index
 
-This index links the project documentation by audience and purpose. Markdown documentation is maintained in English. Indonesian and Baso Minang remain the application languages; local architectural terms and quoted source titles are retained where translation would lose context.
+The app is available in Indonesian and Baso Minang. The English guides retain local architectural terms such as *gonjong* and *anjuang*.
 
 ## Use the application
 

@@ -1,6 +1,6 @@
 # PDIKM Rumah Gadang carving map
 
-**December 5, 2026 · Focused source review.** The research asks which carvings on the main PDIKM building can be traced, which motifs can be named, and how the details can be represented as wood textures that read as carved. This document expands the material section of the [Koto Piliang research plan](koto-piliang-reconstruction-plan.md). It records evidence and interpretation; it is not expert validation of cultural identification.
+**December 5, 2026 · Focused source review.** The research asks which carvings on the main PDIKM building can be traced, which motifs can be named, and how the details can be represented as wood textures that read as carved. See the [Koto Piliang research plan](koto-piliang-reconstruction-plan.md) for how these findings informed the model. Motif identifications are provisional.
 
 ## Sources and comparison method
 

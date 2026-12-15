@@ -1,6 +1,6 @@
 # Verification guide
 
-The project has three automated verification layers: TypeScript typechecking, a deterministic walking simulation, and a Playwright browser suite. The GitHub Actions workflow runs all three before a hosting deployment. This page documents how to reproduce those checks; it does not assert that they were run for any particular change.
+Before deployment, GitHub Actions checks TypeScript types, runs the deterministic Walk simulation, and executes the Playwright browser suite.
 
 ## Local verification
 

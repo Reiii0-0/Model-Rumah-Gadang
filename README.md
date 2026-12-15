@@ -21,7 +21,7 @@ The model is an educational visualization based on photographs, project research
 - Browse nine architectural groups and 16 interpretive collection models across six display cases.
 - Inspect the roof, body, pillars, stairs, doors and porch, windows, ornaments, interior, and rangkiang groups.
 - Switch between orbit viewing and a desktop first-person walkthrough.
-- Use camera presets for perspective, front, side, rear, entrance, carvings, interior, and the undercroft below the raised floor.
+- Use camera presets for perspective, front, side, rear, entrance, carvings, interior, and the undercroft.
 - Open the roof cutaway to view the interior. Adjust the simulated time, indoor and outdoor lights, exposure, and texture comparison.
 - Read component descriptions in Indonesian or Baso Minang.
 
@@ -56,7 +56,7 @@ npm run build
 npm run test:e2e
 ```
 
-The browser suite exercises the production build and writes test results and screenshots under `evidence/`. See the [verification guide](./docs/verification.md) for prerequisites, commands, and interpretation of recorded evidence.
+The browser suite tests the production build and saves `results.json` and screenshots in `test-results/e2e/`. See the [verification guide](./docs/verification.md) for details.
 
 ## Documentation
 
@@ -69,7 +69,7 @@ src/                 Three.js scene, procedural model, UI, and walkthrough
 public/textures/     Textures used by the application
 scripts/             Build support, reference syncing, checks, and packaging
 docs/                User, architecture, maintenance, research, and presentation docs
-references/          Source photos, metadata, attribution, and research notes
+references/          Source photos, metadata, attribution, and texture provenance
 evidence/            Screenshots and recorded verification artifacts
 ```
 

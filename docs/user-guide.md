@@ -1,6 +1,6 @@
 # User guide
 
-This guide explains how to explore the Rumah Gadang PDIKM reconstruction in the browser. The model is an educational, photo-informed reconstruction. Its dimensions and details are not a measured survey of the building.
+The 3D model uses reference photographs. Its dimensions are approximate.
 
 ## Open the application
 

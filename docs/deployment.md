@@ -26,8 +26,6 @@ CI deployment status depends on repository settings and secrets. Check the workf
 
 The npm `deploy` script runs `npm run build` followed by `firebase deploy --only hosting`. It targets the Firebase project configured in `.firebaserc`. Use it only from an authorized environment with the Firebase CLI installed and credentials for the intended project. A deployment changes the public site, so confirm the target and approval before running this command.
 
-This guide describes the configured procedure. It does not claim that a deployment has been performed or that the live site currently matches this checkout.
-
 ## Hosting configuration
 
 Firebase serves the contents of `dist/`. The configuration applies long-lived immutable caching to `/assets/**` and sets a Content Security Policy, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` headers. Review these settings when adding external assets, APIs, embedded content, or new browser capabilities. The current content policy restricts scripts and connections to the same origin.

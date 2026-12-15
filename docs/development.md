@@ -1,6 +1,6 @@
 # Development guide
 
-This guide covers the local workflow for the Rumah Gadang PDIKM 3D application. The project uses TypeScript, Three.js, and Vite. Its npm scripts are defined in [`package.json`](../package.json).
+Project commands are defined in [`package.json`](../package.json).
 
 ## Requirements
 
@@ -42,7 +42,7 @@ The `prebuild` and `pretest:e2e` hooks also synchronize reference files. The CI 
 - `src/scene/` contains daylight and garden behavior.
 - `src/walk/` contains first-person movement, collision handling, door interaction, and walking-mode UI.
 - `public/` contains static application assets, including textures.
-- `references/` records source photographs, attribution, research, generated material provenance, and rejected lookalike references.
+- `references/` records source photographs, attribution, generated material provenance, and rejected lookalike references.
 - `docs/` contains project and implementation documentation.
 - `evidence/` contains captured comparisons and verification artifacts.
 
